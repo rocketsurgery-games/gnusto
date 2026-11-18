@@ -14,13 +14,11 @@ tags:
 needs: human
 ---
 
----
-▸ 2026-07-14T20:52:20Z
+#### 2026-07-14T20:52:20Z
 
 Defect B from the explorer diagnosis (see gnusto-otr.12). The forward explorer's fingerprint is only sound if the tracked-ref set includes EVERY ref that gates the path to the target; miss one (e.g. kitchen-window:open, lamp:lit, troll:dead) and distinct states collapse and the reachable transition is pruned -> false NO. Default reach tracks only target+player. Fix: seed the tracked set from the target's TRANSITIVE precondition closure via BackwardAnalyzer (achievers -> preconditions -> their achievers ...), plus navigation-barrier refs and hazard/darkness survival refs. Depends on A (gnusto-otr.13): the closure is only discoverable now that put/inc/dec/set-in/expose are modeled. Empirically confirmed the mechanism is otherwise sound: adding window:open unlocked the house interior (16 -> 19 rooms).
 
----
-▸ 2026-07-14T21:48:25Z
+#### 2026-07-14T21:48:25Z
 
 DESIGN CHANGE (supersedes the earlier 'track the transitive precondition closure of refs' plan). Attack defect B via a REGION QUOTIENT rather than by tracking more concrete refs.
 
@@ -36,8 +34,7 @@ Soundness conditions (must all hold; err toward classifying an operator as irrev
 
 Generalization (tracked in the new design doc + gnusto-zbg cross-ref): the same quotient applies to any reversible+independent operator (object placement among reachable containers, door open/close, NPC positioning), subject to state-dependent reversibility and independence (NB: Zork inventory limit breaks take-independence). This is the model-checking toolkit -- partial-order reduction, bisimulation quotient, symmetry reduction, abstraction refinement. Full generality is out of scope for B; build the room core with interfaces that allow later extension, and document the theory. See docs/design/reachability-quotient.md.
 
----
-▸ 2026-07-14T21:59:06Z
+#### 2026-07-14T21:59:06Z
 
 Built the shared core (src/frotz/reachability.py: build_room_graph, reachable_rooms, is_reachable, required_barriers, sccs/regions, dark_rooms) + design doc docs/design/reachability-quotient.md + 7 tests (all green). Also landed frotz requires slice-1 (cli.py) but did NOT wire it to the core yet.
 
@@ -45,8 +42,9 @@ KEY EMPIRICAL FINDING on Zork (predicted by design-doc conditions 1/2/4): pure S
 
 CONSEQUENCE: to be rigorously sound for backward required-barriers AND for the region quotient, the movement model must carry DIRECTIONAL / gate-state honesty, not naive static exits. Two candidate fixes to decide with the user: (A) game-authoritative annotation of one-way/asymmetric exits (drop the spurious free reverse edge; model return via the gate) -- fits the deterministic/explicit philosophy; or (B) derive directional traversability from initial gate state + barrier :through side + room :on-enter slam analysis (monotone forward reachability treating barrier-opening as progress). Did NOT wire requires to the core yet, to avoid shipping the under-approximation. Paused here to discuss (per user's stop-and-test cadence).
 
----
-▸ 2026-09-14T03:44:25Z [claude]
+#### 2026-09-14T03:44:25Z
+
+*claude*
 
 DECISION NEEDED before the region quotient (layer 4.3) or backward requires can be trusted on a real game. Re-stating the 2026-07-14 finding for a fresh read:
 

@@ -19,8 +19,7 @@ Render the LIVE ground-truth side (what's here / where am I / affordances) in co
 
 Depends on gnusto-4ac5.1 (stream) and gnusto-8c77 (auto-map backbone).
 
----
-▸ 2026-06-20T23:45:00Z
+#### 2026-06-20T23:45:00Z
 
 HERD STATUS — this is the ONLY un-shorn child of Epic B; everything else (.1 .3 .4 .5 .6 .7 .8 .9 .10 .11) is shorn. BLOCKED: the defining deliverable (summonable inked MAP PAGE + locator) depends on the auto-map (gnusto-8c77 -> gnusto-6ba8), a separate track not in this herd.
 CARVE-OUT OPPORTUNITY (for when we revisit): the three parts split cleanly by dependency —
@@ -29,8 +28,7 @@ CARVE-OUT OPPORTUNITY (for when we revisit): the three parts split cleanly by de
   (c) light object/character presence cues — independent, small.
 DEFERRED (design judgement, wants a human): (a)/(c) introduce SUMMON-AFFORDANCE UX choices (where the satchel/map buttons live, the spread layout, how unobtrusive) that the design doc flags as open, and the inventory is empty at game start so a satchel can't be visually validated without play. Held back from the unsupervised plow-through for that reason. Suggest: when revisited, carve (a)+(c) into a ready child and build the satchel on EntityInset; leave (b) blocked on 8c77.
 
----
-▸ 2026-06-21T00:30:00Z
+#### 2026-06-21T00:30:00Z
 
 DESIGN DISCUSSION (exits / visible objects / inventory, holistically). Treat them by cadence/scope, NOT as one widget.
 
@@ -48,8 +46,7 @@ OPEN QUESTIONS: (1) buy the full frame, or restyle a single edge strip for objec
 
 LIKELY RESHAPE of .2 once confirmed: children for (a) satchel [ready, independent], (b) the frame: exits marginalia + visible-objects props shelf [live-only], (c) click->prefill + remove action-enumeration UI. Map page stays under .2 but blocked on 8c77.
 
----
-▸ 2026-06-21T00:55:00Z
+#### 2026-06-21T00:55:00Z
 
 SHAVING. User confirmed the column-vs-frame model + decisions (history pages hide ALL frame affordances — show only on the live/most-recent page; add a current-room-name locator we currently lack; keep mobile simple for now; delete the old action-menu code). Carved the BLOCKED map page to gnusto-4ac5.2.1 (depends 8c77) so .2 covers the READY parts. Build order in slices:
   SLICE 1 (this) — click->prefill + delete the action-menu experiment.
@@ -58,13 +55,11 @@ SHAVING. User confirmed the column-vs-frame model + decisions (history pages hid
 
 SLICE 1 done (pending commit): clicking any entity now just PREFILLS its name into the input (handleEntityClick -> inputPrefill = resolveEntityName; reuses the existing InputBar prefill effect) — no action enumeration. Deleted EntityPopover.svelte, ObjectDetailOverlay.svelte, lib/commands.ts (behavior->command helpers), and the verb-TARGETING flow (enter/complete/cancelTargeting, targeting state + body class, InputBar targetingPrompt/cancel UI). Trimmed the dead behavior store from entities.svelte (updateBehaviors/resolveEntityBehaviors/entityBehaviors) and the dead targeting CSS from global.css. Net: svelte-check 0 errors / 0 warnings (the long-standing ObjectDetailOverlay 'entityId unused' error is gone with the file), build OK, bundle shrank. NOTE: couldn't visual-smoke (local servers were stopped); the prefill path is the pre-existing mechanism, just repointed.
 
----
-▸ 2026-06-21T01:10:00Z
+#### 2026-06-21T01:10:00Z
 
 SLICE 2 done (satchel). New SatchelOverlay.svelte: the summonable inventory as a comic SPREAD of EntityInset specimen plates (reuses the .6 primitive; art when available, name-card fallback otherwise), empty-state caption when carrying nothing. Clicking an item prefills its name and closes (slice-1 convention). Opened via a persistent "journal" FAB (small inked stamp, bottom-left, carried-count badge) — the unified journal affordance; the MAP joins as a tab once gnusto-4ac5.2.1 lands. Wired into App's overlay chain (activeOverlay='satchel'), items = currentRoom.inventory. Verified: svelte-check 0/0, build OK. NOTE: no visual smoke (local servers down; inventory is empty at start anyway) — populated spread to be eyeballed on next run. The FAB is always-visible for now; slice 3 gates frame/affordance visibility to the live page.
 
----
-▸ 2026-06-21T01:40:00Z
+#### 2026-06-21T01:40:00Z
 
 SLICE 3 done (the live frame) — and .2 SHORN for its ready scope. Replaced the desktop sidebar with the "column vs frame" live ground-truth rail: a persistent LOCATOR (room-name inked stamp — the affordance we lacked), WAYS OUT (exits; click prefills "go <dir>"), and HERE (visible objects as small inked specimen cards matching the satchel's language; click prefills the name). Dropped the Inventory section (now the satchel). The WHOLE frame + the journal FAB + the mobile peek tab are LIVE-PAGE-ONLY: PagedStream now surfaces follow/history via onfollowingchange -> App viewingLive -> gates the frame, so history pages show pure frozen prose with no current-state mixing. Clicks are prefill-only throughout (slice-1 convention). LIVE-VERIFIED on a fresh :8000 server against lurkinghorror: frame renders on the live page; paging Older hides the entire frame + FAB; Newer/Now restores it; exit click -> input "go south"; object click -> "hacker"; satchel opens (empty-state). No console errors; /game/theme.css 200 (fresh backend has the .9 route). svelte-check 0/0, build OK. Screenshot: experiments/webtoon-mock/_shot-frame-live.png.
 

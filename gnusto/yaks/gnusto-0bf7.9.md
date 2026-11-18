@@ -10,8 +10,7 @@ tags:
 - bug
 ---
 
----
-▸ 2026-07-13T04:26:42Z
+#### 2026-07-13T04:26:42Z
 
 Found via the grue-death playthrough. After the grue 'eats' the player, the game just keeps going: a second 'wait' re-fires the grue death, and 'look' still works -- you play on as a corpse. Neither GameSession.process_input nor the TUI run loop ever checks the end state.
 
@@ -23,7 +22,6 @@ DESIGN QUESTION for user (why this is filed, not fixed):
   - Also: once dead, further actions/events should be suppressed until resolved (the grue re-firing each turn is a symptom).
 Proposed minimal first cut (pending your call): after each turn check @player :dead / :won; on death emit a game-over SystemMessage + stop accepting game commands (offer /reset); on victory emit the ending + stop. Layer Zork resurrection on top later if desired. Raised to user.
 
----
-▸ 2026-07-13T04:53:16Z
+#### 2026-07-13T04:53:16Z
 
 FIXED (minimal terminal end-state, per user). Runtime: added _check_victory_context (mirrors _check_death_context) so (victory true) records @player :won, called alongside death check in _do_impl and _evaluate_event. Harness: GameSession._end_state() reads :dead/:won; process_input early-returns a game-over banner if already ended (refuses corpse-play), guards the top of the action batch, and after each batch presents '*** You have died/won ***' + stops the loop. In-world ending text still comes from the engine (grue description / barrow :on-enter). Regression tests: test_death_midturn_ends_the_game, test_commands_refused_after_game_over. Verified via harness (grue death now terminal; subsequent commands refused) and repl (go in -> barrow sets :won). CONVERSION NOTE added to the translate-zil skill ('Death, victory, and JIGS-UP') documenting terminal-death vs ZIL JIGS-UP resurrection, with a pointer in zork1/grue-hazard.grue. 816 pytest + 691 grue-test green. (Zork-style resurrection deferred; not needed for our analyzable-conversion purposes.)

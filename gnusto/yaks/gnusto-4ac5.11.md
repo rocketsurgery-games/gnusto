@@ -22,8 +22,7 @@ Goals:
 
 NON-goal: no Svelte, no build, no backend wiring — pure static mock for visual iteration. Outcome: screenshots + a written list of concepts/decisions (and anything new it shakes out) to carry into .1/.7. Delete or archive after.
 
----
-▸ 2026-06-20T15:30:16Z
+#### 2026-06-20T15:30:16Z
 
 Mock built + iterated (experiments/webtoon-mock/, uncommitted throwaway). Two TLH scenes, all panel roles + both fallbacks, desktop + mobile verified by screenshot. Full findings in that dir's README.md.
 

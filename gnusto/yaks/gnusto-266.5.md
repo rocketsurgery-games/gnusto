@@ -11,8 +11,7 @@ tags:
 - tooling
 ---
 
----
-▸ 2026-07-15T03:32:33Z
+#### 2026-07-15T03:32:33Z
 
 Ground-up restart of winnability/reachability analysis (supersedes explorer.py + deferred/). Built the reference KERNEL: src/frotz/kernel.py (concrete BFS oracle over the exact state graph) + games/mini/ (hand-enumerable fixture) + tests/frotz/test_kernel.py (5 tests) + docs/design/state-graph-kernel.md (the formal LTS, the layered sound-abstraction stack, correctness methodology).
 
@@ -20,7 +19,8 @@ Two lessons the kernel surfaced immediately: (1) 'fully concrete' is INFINITE --
 
 Abstraction stack (each = sound transformer + differential test vs kernel): 4.1 cone-of-influence projection (the rigorous 'tracked refs'; fixes the old over-aggressive collapse), 4.2 value-domain/numeric-interval abstraction (ties to 266.3, l8k, 81s), 4.3 reversibility/independence quotient (otr.14, reachability.py), 4.4 residual concrete search. Next proposed increment: a differential-test harness (kernel vs a layer over a corpus of tiny games), then land 4.1 as the first proven layer. explorer.py/deferred stay until parity, then hard-cutover.
 
----
-▸ 2026-09-28T16:35:41Z [Joel Webber]
+#### 2026-09-28T16:35:41Z
+
+*Joel Webber*
 
 PROGRESS. Children .1 (oracle-honesty) and .2 (differential harness + corpus) are SHORN. .1: enumerate_actions is now a true sound superset -- multi-arg cartesian + source-literal value-arg pool (LH login / combination locks enumerable; foreknowledge-only residual -> .4). .2: src/frotz/differential.py (static_atoms probe set, kernel answer key, differential() classifying false-NO=unsound vs over-approx=imprecise) + tests/frotz/corpus.py (8 tiny games seeded to stress each layer, hand-verified anchors) + tests, frotz suite 152 green. NEXT INCREMENT: 4.1 cone-of-influence, filed as child gnusto-5c82 (ready; deps .2). Deferred: .3 bisimulation mode B, .4 hidden-knowledge args. Follow-up idea (unfiled): a frotz kernel / frotz differential CLI to eyeball a games answer key on demand (the throwaway demo that produced the example output was deleted).

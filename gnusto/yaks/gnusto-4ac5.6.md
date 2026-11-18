@@ -19,8 +19,7 @@ Guarantee panels never break when imagery is missing.
 
 Relates to the expanded vocabulary (gnusto-4ac5.5) and the keyed-asset pipeline (gnusto-eaec). Can be built/tested with placeholders.
 
----
-▸ 2026-06-20T22:55:00Z
+#### 2026-06-20T22:55:00Z
 
 SHORN. Graceful degradation completed; the "wants art but has none" path never breaks.
 - NEW EntityInset.svelte: the framed 'specimen plate' for deploy=inset (object/character single-subject art on a light plate). DEGRADES to a CAPTION INSET (italic placeholder card, same footprint) when the asset key resolves to no file OR the URL 404s (onerror -> failed state). This is the mock's .inset--noart, now live.

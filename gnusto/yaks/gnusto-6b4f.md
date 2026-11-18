@@ -11,8 +11,7 @@ tags:
 - runtime
 ---
 
----
-▸ 2026-07-14T02:17:55Z
+#### 2026-07-14T02:17:55Z
 
 Root design theme (hoisted out of the Zork epic gnusto-fa93). Infocom games lean on RNG everywhere: the thief's wandering/thieving/melee (I-THIEF), the grue death roll, combat hit/miss and knockout/flee outcomes, monster movement, dig counts, etc. Our conversions DROP or replace that randomness so the world stays statically analyzable (frotz reach / deadends / winnability), since RNG makes the state space unsound to explore.
 

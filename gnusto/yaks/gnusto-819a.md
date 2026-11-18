@@ -27,8 +27,7 @@ Candidate mechanisms to probe (style held fixed via world :visual-style):
 
 Deliverable: experiments/consistency/ harness that runs each case x mechanism, lays out comparison contact-sheets, and prototypes the dependency DAG (frozen roots -> dependents, no cycles). Dry-run prints DAG + prompts with no API spend. Feed findings into gnusto-a07e.7 and the render docs.
 
----
-▸ 2026-06-21T15:14:58Z
+#### 2026-06-21T15:14:58Z
 
 Built experiments/consistency/ harness (probe.py + README). Mechanisms M1 prompt / M2 frozen-ref / M3 in-place edit / M4 model-sheet grid / M5 master-plate crop+reframe, run as a topo-sorted DAG (frozen roots -> dependents, cycle-checked). Real briefs lifted from the game. --dry-run prints DAG+prompts+call counts with no spend; --sheet builds per-case contact sheets.
 
@@ -38,8 +37,7 @@ Ran case 1 (microwave, 8 calls, Nano Banana Pro ~1K). Findings: M3 edit = excell
 
 Model implication: object state variants want a 'base + deltas' :rdesc model (one frozen root, others derived as edits/refs), not N independent briefs. rooms (6 calls) + professor (25 calls) cases built but not yet run pending spend go-ahead.
 
----
-▸ 2026-06-21T20:12:03Z
+#### 2026-06-21T20:12:03Z
 
 Ran rooms (6) + professor (24) cases. Full findings in experiments/consistency/README.md.
 
@@ -53,7 +51,6 @@ CYCLES IN THE WILD: room visibility graph is cyclic/symmetric, won't topo-sort. 
 
 FOLLOW-UPS to spin out: closed-microwave brief wording ('opaque closed door'); edit detail-creep style-reassertion/chain cap; style preamble wording 'rough mockup' gets painted as literal caption text; M4 grid deprioritized (failed).
 
----
-▸ 2026-06-21T20:28:07Z
+#### 2026-06-21T20:28:07Z
 
 SHORN: experiment complete across all 3 cases. Mechanism is picked by requirement shape; common thread is a frozen ROOT that dependents reference (never each other) -> acyclic. M1 prompt-only fails on identity; M4 grid dead; M5 crop demoted to opportunistic optimization (NOT a cycle-breaker) per discussion. Findings + recommended Grue model in experiments/consistency/README.md. Next: sketch the modeling design as a yak herd (base+deltas rdesc, :ref edges + cycle lint, locale plates/portal seams, wording fixes) feeding gnusto-a07e.7.

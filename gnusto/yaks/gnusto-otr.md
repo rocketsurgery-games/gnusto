@@ -96,8 +96,9 @@ All tools share common flags:
 - `--max-states N` - Limit exploration
 - `--timeout N` - Time limit in seconds
 
----
-▸ 2026-09-14T03:44:31Z [claude]
+#### 2026-09-14T03:44:31Z
+
+*claude*
 
 SEQUENCING DECISION, surfaced while surveying the herd.
 

@@ -10,8 +10,7 @@ tags:
 - bug
 ---
 
----
-▸ 2026-07-13T03:30:57Z
+#### 2026-07-13T03:30:57Z
 
 Found during Zork deposit-loop playthrough. 'look'/'look around'/'look' all deterministically map to (wait) -> 'Time passes.'.
 
@@ -19,7 +18,6 @@ Root cause: ActionRequest.tool (llm.py) and PARSING_ONLY_PROMPT both include a '
 
 Fix: add 'look' to the enum. GAME_TOOLS (function-calling) is legacy/unused, so no change needed there. Verify look re-describes the room via the LLM harness.
 
----
-▸ 2026-07-13T03:32:30Z
+#### 2026-07-13T03:32:30Z
 
 FIXED. Added 'look' to AGENT_RESPONSE_SCHEMA tool enum (+ clarified the enum description to steer away from 'wait' for looking). Regression tests in tests/gnusto/test_llm_schema.py: test_tool_enum_matches_action_request_literal (enum must equal ActionRequest.tool Literal, so neither can drift) + test_look_is_emittable. Verified via harness: 'look'/'look around' now re-describe the current room instead of 'Time passes.'. 813 pytest + 688 grue-test green.

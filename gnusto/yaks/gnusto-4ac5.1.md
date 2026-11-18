@@ -15,8 +15,7 @@ Convert the pinned room header into a frozen, point-in-time ESTABLISHING PANEL t
 - This is the foundational refactor the rest of Epic B builds on. Other B children depend on this.
 - Can proceed against placeholder art; consumes the keyed-asset + fallback contract from gnusto-eaec.2/.4 once available.
 
----
-▸ 2026-06-20T20:12:31Z
+#### 2026-06-20T20:12:31Z
 
 SHORN. Un-pinned the room render into a frozen establishing panel in the stream, verified end-to-end against games/lurkinghorror (server smoke test: intro prose above, establishing panel with stage art + location label + description, no pinned header, sidebar live affordances intact).
 
