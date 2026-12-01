@@ -1,7 +1,7 @@
 ---
 id: gnusto-266.5
 title: 'State-graph kernel restart: concrete reference oracle + layered sound abstraction'
-status: shaving
+status: hairy
 type: task
 priority: 2
 created: '2026-07-15T03:32:22Z'
@@ -23,3 +23,9 @@ Abstraction stack (each = sound transformer + differential test vs kernel): 4.1 
 *Joel Webber*
 
 PROGRESS. Children .1 (oracle-honesty) and .2 (differential harness + corpus) are SHORN. .1: enumerate_actions is now a true sound superset -- multi-arg cartesian + source-literal value-arg pool (LH login / combination locks enumerable; foreknowledge-only residual -> .4). .2: src/frotz/differential.py (static_atoms probe set, kernel answer key, differential() classifying false-NO=unsound vs over-approx=imprecise) + tests/frotz/corpus.py (8 tiny games seeded to stress each layer, hand-verified anchors) + tests, frotz suite 152 green. NEXT INCREMENT: 4.1 cone-of-influence, filed as child [gnusto-5c82](/gnusto/yaks/5c/gnusto-5c82.md) (ready; deps .2). Deferred: .3 bisimulation mode B, .4 hidden-knowledge args. Follow-up idea (unfiled): a frotz kernel / frotz differential CLI to eyeball a games answer key on demand (the throwaway demo that produced the example output was deleted).
+
+#### 2026-12-01T21:53:45Z
+
+*Joel Webber · kind: move · from: shaving · to: hairy*
+
+moved: shaving -> hairy
