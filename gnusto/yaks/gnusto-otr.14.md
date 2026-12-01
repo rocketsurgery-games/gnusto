@@ -1,7 +1,7 @@
 ---
 id: gnusto-otr.14
 title: '''Explorer defect B: sound ref selection — auto-track the target''''s transitive'
-status: shaving
+status: hairy
 type: task
 priority: 2
 created: '2026-07-14T20:52:06Z'
@@ -58,3 +58,9 @@ Which fix?
 MY READ: (A) is more in keeping with the rest of the design -- explicit formal interfaces over inference cleverness -- and it converts the unsoundness from an analyzer limitation into an author error a linter can catch. But this is a language call, and (B) is the only option that fixes the already-converted games without editing them. A defensible hybrid: (A) as the source of truth, (B) as a lint heuristic that flags exits it believes are asymmetric but undeclared.
 
 Not blocking everything: [gnusto-otr.2](/gnusto/yaks/gnusto-otr.2.md) (requires) and the other backward-analyzer tools, plus the new [gnusto-de89](/gnusto/yaks/de/gnusto-de89.md) (cone-of-influence layer), can all proceed while this sits.
+
+#### 2026-12-01T21:53:49Z
+
+*Joel Webber · kind: move · from: shaving · to: hairy*
+
+moved: shaving -> hairy
