@@ -5,7 +5,6 @@ status: shorn
 type: bug
 priority: 1
 created: '2026-01-10T11:02:22.794361-05:00'
-updated: '2026-02-08T19:07:10.97702Z'
 ---
 
 ## Problem

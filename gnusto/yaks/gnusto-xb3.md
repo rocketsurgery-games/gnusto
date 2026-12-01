@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-19T12:22:17.096724-05:00'
-updated: '2026-02-08T19:07:11.007156Z'
 ---
 
 The agent state serialization currently presents visible objects as a flat list, losing containment relationships. The agent doesn't know that @menu-box is "in" @pc.

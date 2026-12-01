@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 2
 created: '2026-06-16T02:18:16Z'
-updated: '2026-06-20T21:42:46Z'
 ---
 
 Expand the LLM's content-block vocabulary so it can direct PRESENTATION INTENT, while the engine keeps ownership of geometry. Boundary: LLM = semantics + pacing + asset selection from a catalog; engine = pixels/responsiveness/degradation.

@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-11T01:41:49.472846-05:00'
-updated: '2026-02-08T19:07:11.07689Z'
 ---
 
 Several .grue files still use the old case syntax:

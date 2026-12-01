@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-06-20T23:52:00Z'
-updated: '2026-06-20T23:52:00Z'
 ---
 
 The LLM presentation-intent fields (`beat`, `group`, `deploy`) accreted as

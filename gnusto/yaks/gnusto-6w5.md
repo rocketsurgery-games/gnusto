@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-01-16T11:26:33.37785-05:00'
-updated: '2026-02-08T19:07:10.96389Z'
 ---
 
 Implement a "monad-lite" effects system that enables static state analysis by enforcing purity in game logic.

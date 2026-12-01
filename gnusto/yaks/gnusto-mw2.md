@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-09T12:27:13.000277-05:00'
-updated: '2026-02-08T19:07:11.061175Z'
 depends_on:
 - gnusto-bkv
 - gnusto-4fa

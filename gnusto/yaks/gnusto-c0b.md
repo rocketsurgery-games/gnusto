@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-11T11:49:22.464211-05:00'
-updated: '2026-02-08T19:07:11.054981Z'
 ---
 
 Create formal documentation of GRUE language semantics:

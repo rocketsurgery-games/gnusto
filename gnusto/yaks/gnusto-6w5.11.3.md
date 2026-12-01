@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-17T10:05:24.029161-05:00'
-updated: '2026-02-21T01:43:01Z'
 ---
 
 Finish migrations blocked by incompatible patterns once architectural issues are resolved:

@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 4
 created: '2026-07-12T18:51:05Z'
-updated: '2026-07-14T02:18:24Z'
 tags:
 - design
 ---

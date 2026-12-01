@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 2
 created: '2026-09-28T16:34:56Z'
-updated: '2026-09-28T16:35:41Z'
 parent: gnusto-266.5
 depends_on:
 - gnusto-266.5.2

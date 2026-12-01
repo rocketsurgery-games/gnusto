@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-03-01T18:01:09Z'
-updated: '2026-03-02T01:30:51Z'
 commit: 1ae7fff
 ---
 

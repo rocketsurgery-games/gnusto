@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-18T15:47:17.264291-05:00'
-updated: '2026-02-08T19:07:11.009232Z'
 ---
 
 Aggressive cleanup of legacy flag and global systems that are no longer used or intended to be used.

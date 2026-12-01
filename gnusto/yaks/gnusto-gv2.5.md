@@ -5,7 +5,6 @@ status: shorn
 type: bug
 priority: 1
 created: '2026-01-21T12:25:10.226544-05:00'
-updated: '2026-02-08T19:07:10.957825Z'
 ---
 
 The current precondition inference in backward.py _extract_preconditions() has a bug: it infers preconditions from what behaviors READ, not what they REQUIRE. For example, 'unlock' reads 'locked' to check current state, but the heuristic incorrectly infers 'locked=False' as a precondition (the opposite of what's needed).

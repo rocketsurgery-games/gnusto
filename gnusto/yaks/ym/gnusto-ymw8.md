@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-02-08T16:50:46.535111-05:00'
-updated: '2026-02-08T18:14:41.211966-05:00'
 ---
 
 Implement the tiered history + progressive summarization design for agent context management.

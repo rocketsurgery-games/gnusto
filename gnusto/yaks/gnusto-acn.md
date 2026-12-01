@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-16T11:24:26.639146-05:00'
-updated: '2026-02-08T19:07:11.022639Z'
 depends_on:
 - gnusto-pwq
 ---

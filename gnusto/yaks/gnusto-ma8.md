@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-10T13:28:21.564269-05:00'
-updated: '2026-02-08T19:07:11.059771Z'
 ---
 
 Create a Tree-sitter grammar for the GRUE DSL to enable syntax highlighting and code navigation in Neovim. This includes:

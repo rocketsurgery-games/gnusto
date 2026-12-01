@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-07-13T15:32:52Z'
-updated: '2026-07-13T15:33:15Z'
 tags:
 - tooling
 ---

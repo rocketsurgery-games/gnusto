@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 3
 created: '2026-01-22T16:19:25.316818-05:00'
-updated: '2026-07-12T00:45:33Z'
 tags:
 - lang
 - analysis

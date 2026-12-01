@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-21T00:06:52.378238-05:00'
-updated: '2026-02-08T19:07:11.002905Z'
 ---
 
 Detect black holes: states from which victory is unreachable.

@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 2
 created: '2026-01-23T20:44:52.344186-05:00'
-updated: '2026-02-08T19:07:10.997871Z'
 ---
 
 Queue countdowns (e.g., waxer-moves timer) create many distinct states with values 0,1,2,3,4,5...

@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 2
 created: '2026-07-11T22:53:22Z'
-updated: '2026-07-11T23:29:17Z'
 tags:
 - testing
 - lang

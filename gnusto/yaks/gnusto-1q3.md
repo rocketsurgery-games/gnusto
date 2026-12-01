@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-11T01:19:06.619378-05:00'
-updated: '2026-02-08T19:07:11.058767Z'
 ---
 
 Move the _do_go() movement logic from Python into defaults.grue.

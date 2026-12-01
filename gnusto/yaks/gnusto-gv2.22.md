@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-24T23:46:46.411105-05:00'
-updated: '2026-02-08T19:07:10.994002Z'
 ---
 
 When extracting preconditions from behaviors, inject implicit visibility constraints for ?self and arguments. Runtime enforces visible? check on all player interactions (builtins.grue:82), so backward analysis should generate these as constraints.

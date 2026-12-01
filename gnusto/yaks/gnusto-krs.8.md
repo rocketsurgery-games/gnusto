@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-17T17:54:26.592481-05:00'
-updated: '2026-02-08T19:07:11.014107Z'
 ---
 
 Convert all Lurking Horror globals to properties on appropriate objects.

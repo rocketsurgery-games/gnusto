@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-24T10:44:14.726163-05:00'
-updated: '2026-02-08T19:07:11.067641Z'
 ---
 
 Implemented monotonic state pruning for exploration:

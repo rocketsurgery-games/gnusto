@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-11T09:59:06.266946-05:00'
-updated: '2026-02-08T19:07:11.058199Z'
 ---
 
 Translate the simple sensory and social behaviors for the HACKER NPC.

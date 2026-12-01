@@ -5,7 +5,6 @@ status: shaving
 type: task
 priority: 4
 created: '2026-01-25T10:51:31.341008-05:00'
-updated: '2026-09-14T03:44:31Z'
 needs: human
 ---
 

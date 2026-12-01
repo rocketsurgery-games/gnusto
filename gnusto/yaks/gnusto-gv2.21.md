@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-24T16:30:52.824141-05:00'
-updated: '2026-02-08T19:07:10.996554Z'
 ---
 
 When computing state refs for exploration, we currently track refs that behaviors MODIFY but not refs that behaviors READ as preconditions. This causes exploration to fail when navigation barriers check conditions we're not tracking.

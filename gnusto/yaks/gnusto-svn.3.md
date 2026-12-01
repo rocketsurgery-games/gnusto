@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-18T15:09:33.275356-05:00'
-updated: '2026-02-08T19:07:11.00955Z'
 ---
 
 Move these simple predicates from Python to Grue:

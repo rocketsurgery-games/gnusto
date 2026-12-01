@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-21T15:28:32.742832-05:00'
-updated: '2026-02-08T19:07:11.00122Z'
 ---
 
 Static backward analysis currently only finds ONE path through OR-conditions (e.g., unlock with key OR lockpick). This causes alternate solutions to be flagged as anomalies.

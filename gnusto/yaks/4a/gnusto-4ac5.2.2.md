@@ -5,7 +5,6 @@ status: hairy
 type: feature
 priority: 4
 created: '2026-06-21T01:40:00Z'
-updated: '2026-08-28T04:15:07Z'
 parent: gnusto-4ac5
 ---
 

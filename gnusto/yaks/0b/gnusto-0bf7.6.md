@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 2
 created: '2026-07-13T03:21:50Z'
-updated: '2026-08-28T04:11:58Z'
 parent: gnusto-0bf7
 tags:
 - harness

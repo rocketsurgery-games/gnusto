@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-02-13T18:18:04.650438-05:00'
-updated: '2026-02-20T02:30:27Z'
 ---
 
 Iterated on layout CSS and block vocabulary. Key changes:

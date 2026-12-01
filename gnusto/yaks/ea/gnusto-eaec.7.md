@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 2
 created: '2026-06-19T22:30:07Z'
-updated: '2026-06-20T00:49:56Z'
 tags:
 - render
 - lang

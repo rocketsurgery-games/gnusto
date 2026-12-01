@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-21T12:25:25.429736-05:00'
-updated: '2026-02-08T19:07:11.002595Z'
 ---
 
 Cluster game states by which puzzle-relevant constraints are satisfied. This reduces state graph complexity while preserving puzzle structure.

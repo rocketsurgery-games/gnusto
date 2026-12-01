@@ -5,7 +5,6 @@ status: shorn
 type: bug
 priority: 1
 created: '2026-01-14T23:05:42.927512-05:00'
-updated: '2026-02-08T19:07:10.966486Z'
 ---
 
 When a behavior returns (success :context ((key symbol))), the symbol is returned as a string instead of being evaluated.

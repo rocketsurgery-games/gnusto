@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 2
 created: '2026-06-20T20:39:44Z'
-updated: '2026-06-20T20:45:13Z'
 ---
 
 Add an optional :swatches keyword-map (token -> hex) to (world :visual-style), so the game's color identity is declared ONCE and both the generated art (filfre brief) and the web chrome (CSS --game-* vars) derive from it — they can't drift. :prompt/:palette prose stay as stylistic guidance. Parsing: nested keyword-map needs explicit handling in _parse_world (generic parse_properties/sexpr_to_value flattens nested maps to lists). Backend injects swatches as CSS vars via a websocket 'theme' message; filfre appends the hexes to the style preamble. Powers the [gnusto-4ac5.9](/gnusto/yaks/4a/gnusto-4ac5.9.md) palette-single-source goal. NOTE (generalization opportunity): nested keyword-maps not parsing as dicts in parse_properties is a broader language gap — handled locally here; revisit generalizing parse_properties (carefully, ntr.22 keyword/string semantics are sensitive).

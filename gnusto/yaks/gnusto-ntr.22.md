@@ -5,7 +5,6 @@ status: shorn
 type: bug
 priority: 2
 created: '2026-06-19T22:09:29Z'
-updated: '2026-06-19T22:28:16Z'
 tags:
 - lang
 - render

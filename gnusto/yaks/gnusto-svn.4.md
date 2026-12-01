@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-18T15:09:37.722388-05:00'
-updated: '2026-02-08T19:07:11.073279Z'
 ---
 
 Move these sequence convenience functions from Python to Grue:

@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-07-13T02:17:55Z'
-updated: '2026-07-13T02:19:41Z'
 tags:
 - conversion
 ---

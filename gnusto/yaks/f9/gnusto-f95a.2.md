@@ -5,7 +5,6 @@ status: shorn
 type: idea
 priority: 3
 created: '2026-07-11T14:37:53Z'
-updated: '2026-07-12T00:09:29Z'
 tags:
 - lurkinghorror
 - elevator

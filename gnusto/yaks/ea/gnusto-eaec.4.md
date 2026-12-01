@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 2
 created: '2026-06-16T02:17:03Z'
-updated: '2026-06-19T22:28:16Z'
 depends_on:
 - gnusto-eaec.3
 ---

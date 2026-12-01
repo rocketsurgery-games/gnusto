@@ -5,7 +5,6 @@ status: shaving
 type: task
 priority: 2
 created: '2026-07-15T03:32:22Z'
-updated: '2026-09-28T16:35:41Z'
 parent: gnusto-266
 tags:
 - tooling

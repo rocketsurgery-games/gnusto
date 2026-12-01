@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 4
 created: '2026-01-17T23:42:42.527111-05:00'
-updated: '2026-07-12T19:47:28Z'
 depends_on:
 - gnusto-ntr
 tags:

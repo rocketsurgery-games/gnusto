@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-11T12:08:58.13239-05:00'
-updated: '2026-02-08T19:07:11.053576Z'
 ---
 
 Manually update existing .grue files to use the new @lowercase naming convention:

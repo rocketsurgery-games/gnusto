@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-18T15:47:50.010087-05:00'
-updated: '2026-02-08T19:07:11.07302Z'
 ---
 
 The grue.md documentation has extensive references to the old flag system:

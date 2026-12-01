@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-07-13T15:24:04Z'
-updated: '2026-07-13T15:24:45Z'
 tags:
 - harness
 ---

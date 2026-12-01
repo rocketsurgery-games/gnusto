@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-23T12:04:56.384507-05:00'
-updated: '2026-02-08T19:07:10.998413Z'
 ---
 
 Current behavior: collect_navigation_refs() excludes mobile object LocationRefs by default to prevent state explosion.

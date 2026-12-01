@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-19T12:47:22.976795-05:00'
-updated: '2026-02-08T19:07:11.006912Z'
 ---
 
 Separate agent context (technical) from player display (natural). Currently render_game_state() shows implementation details like object IDs (@pc), action lists, and exit directions.

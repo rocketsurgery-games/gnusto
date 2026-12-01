@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 3
 created: '2026-02-24T12:00:00Z'
-updated: '2026-03-01T18:01:17Z'
 depends_on:
 - gnusto-6ba8
 ---

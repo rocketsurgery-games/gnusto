@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 2
 created: '2026-07-13T20:58:12Z'
-updated: '2026-09-28T16:35:42Z'
 parent: gnusto-otr
 depends_on:
 - gnusto-otr.14

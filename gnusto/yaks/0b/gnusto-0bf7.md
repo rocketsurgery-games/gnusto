@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 2
 created: '2026-07-11T14:36:52Z'
-updated: '2026-07-14T02:31:49Z'
 tags:
 - harness
 - runtime

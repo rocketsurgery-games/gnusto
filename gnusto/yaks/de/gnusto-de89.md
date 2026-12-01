@@ -4,7 +4,6 @@ title: 'Layer 4.1: cone-of-influence projection (first proven abstraction layer)
 type: task
 priority: 2
 created: '2026-09-14T03:43:51Z'
-updated: '2026-09-14T03:43:51Z'
 parent: gnusto-266.5
 depends_on:
 - gnusto-266.5.2

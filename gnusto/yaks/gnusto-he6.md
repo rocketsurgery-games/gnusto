@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-07T23:46:36.009658867-05:00'
-updated: '2026-02-08T19:07:11.0634Z'
 depends_on:
 - gnusto-luk
 ---

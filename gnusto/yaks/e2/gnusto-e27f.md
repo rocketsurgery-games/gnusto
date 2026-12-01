@@ -4,7 +4,6 @@ title: 'frotz kernel/differential CLI: print a game''s concrete answer key'
 type: task
 priority: 3
 created: '2026-09-14T03:44:01Z'
-updated: '2026-09-14T03:44:01Z'
 parent: gnusto-266.5
 tags:
 - tooling

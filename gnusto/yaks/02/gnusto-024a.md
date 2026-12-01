@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-07-12T04:07:15Z'
-updated: '2026-07-12T04:07:27Z'
 tags:
 - lurkinghorror
 ---

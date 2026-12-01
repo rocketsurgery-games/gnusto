@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-19T11:10:56.500669-05:00'
-updated: '2026-02-08T19:07:11.007576Z'
 ---
 
 Enable the LLM player to execute multi-step commands like \"take the chair and leave with it\" or \"take the chair down the elevator to the first floor\".

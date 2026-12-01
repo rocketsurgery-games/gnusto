@@ -4,7 +4,6 @@ title: reachability-quotient.md documents a backward integration that was never 
 type: task
 priority: 3
 created: '2026-09-14T03:44:11Z'
-updated: '2026-09-14T03:44:11Z'
 parent: gnusto-otr.14
 tags:
 - docs

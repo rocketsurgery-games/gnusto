@@ -5,7 +5,6 @@ status: hairy
 type: feature
 priority: 2
 created: '2026-06-21T20:29:26Z'
-updated: '2026-07-11T14:28:05Z'
 tags:
 - render
 - image

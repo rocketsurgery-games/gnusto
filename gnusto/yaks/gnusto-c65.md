@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-11T11:49:40.374877-05:00'
-updated: '2026-02-08T19:07:11.076272Z'
 ---
 
 Current parser.py does two jobs:

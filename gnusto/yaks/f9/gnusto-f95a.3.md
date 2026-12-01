@@ -5,7 +5,6 @@ status: shorn
 type: bug
 priority: 3
 created: '2026-07-11T14:58:01Z'
-updated: '2026-07-12T00:01:23Z'
 tags:
 - lurkinghorror
 - elevator

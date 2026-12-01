@@ -5,7 +5,6 @@ status: hairy
 type: feature
 priority: 2
 created: '2026-06-20T21:27:40Z'
-updated: '2026-08-28T04:12:26Z'
 parent: gnusto-a07e
 depends_on:
 - gnusto-819a

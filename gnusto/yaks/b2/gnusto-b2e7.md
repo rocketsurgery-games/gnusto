@@ -5,7 +5,6 @@ status: shorn
 type: bug
 priority: 1
 created: '2026-02-21T00:01:55Z'
-updated: '2026-02-24T00:00:00Z'
 ---
 
 When the agent needs to pass entity references as behavior arguments (e.g.,

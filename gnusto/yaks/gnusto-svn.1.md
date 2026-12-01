@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-18T15:09:22.614817-05:00'
-updated: '2026-02-08T19:07:11.01008Z'
 ---
 
 has-flag and has-flag? are now redundant since flags became properties.

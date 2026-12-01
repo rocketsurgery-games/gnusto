@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-17T14:06:31.20969-05:00'
-updated: '2026-02-08T19:07:11.016428Z'
 ---
 
 Line 817 in walkthrough: (clear-flag! @bolt-cutters INVISIBLE)

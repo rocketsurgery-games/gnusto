@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-02-25T18:00:00Z'
-updated: '2026-02-25T18:00:00Z'
 ---
 
 Use an LLM to generate contextual action suggestions based on current game state,

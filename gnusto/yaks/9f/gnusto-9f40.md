@@ -5,7 +5,6 @@ status: hairy
 type: feature
 priority: 3
 created: '2026-07-07T21:51:39Z'
-updated: '2026-07-12T00:44:31Z'
 depends_on:
 - gnusto-7256.4
 tags:

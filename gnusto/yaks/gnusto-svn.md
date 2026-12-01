@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-18T15:09:16.926648-05:00'
-updated: '2026-02-08T19:07:11.010326Z'
 ---
 
 Move simple predicate functions from Python expr.py to Grue builtins.grue. This clarifies the boundary between language primitives (Python) and IF convenience functions (Grue).

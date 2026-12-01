@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-01-11T01:36:58.685168-05:00'
-updated: '2026-02-08T19:07:10.974828Z'
 depends_on:
 - gnusto-aws
 ---

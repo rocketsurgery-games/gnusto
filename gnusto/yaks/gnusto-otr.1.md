@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-01-25T10:58:31.619472-05:00'
-updated: '2026-08-28T04:27:55Z'
 parent: gnusto-otr
 ---
 

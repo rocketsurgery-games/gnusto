@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-19T15:06:12.198432-05:00'
-updated: '2026-02-08T16:50:54.559805-05:00'
 ---
 
 Give the agent tools to maintain persistent notes about the game world.

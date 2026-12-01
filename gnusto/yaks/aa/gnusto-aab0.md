@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-07-11T14:36:57Z'
-updated: '2026-07-11T14:58:58Z'
 tags:
 - lang
 - runtime

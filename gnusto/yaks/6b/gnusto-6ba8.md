@@ -5,7 +5,6 @@ status: hairy
 type: feature
 priority: 3
 created: '2026-03-01T18:00:59Z'
-updated: '2026-06-21T20:56:17Z'
 commit: 1ae7fff
 ---
 

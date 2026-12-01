@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-07-13T03:16:13Z'
-updated: '2026-07-13T03:20:28Z'
 tags:
 - bug
 ---

@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-21T18:05:19.461516-05:00'
-updated: '2026-02-08T19:07:11.070857Z'
 ---
 
 Circular prerequisites appear in the constraint hierarchy:

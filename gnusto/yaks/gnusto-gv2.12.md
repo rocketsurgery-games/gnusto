@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-22T18:04:58.577338-05:00'
-updated: '2026-02-08T19:07:11.000062Z'
 ---
 
 Three improvements to backward precondition extraction:

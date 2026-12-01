@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-01-12T12:02:22.588603-05:00'
-updated: '2026-02-08T19:07:10.972898Z'
 ---
 
 Add support for :on-enter hooks on rooms, triggered when the player enters a room.

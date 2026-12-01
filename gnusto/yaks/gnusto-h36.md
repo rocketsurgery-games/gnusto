@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-01-10T18:27:21.171111-05:00'
-updated: '2026-02-08T19:07:10.975113Z'
 ---
 
 Convert TERMINAL-ROOM and its HACKER-EXIT barrier from Lurking Horror to verified Grue. This is the starting room and serves as our first real-world conversion test case.

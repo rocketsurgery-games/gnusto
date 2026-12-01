@@ -5,7 +5,6 @@ status: shorn
 type: bug
 priority: 3
 created: '2026-02-08T17:17:14.694012-05:00'
-updated: '2026-02-13T15:57:05.830232-05:00'
 ---
 
 The RenderResult class was updated to use `prompt_parts` instead of `prompt`, but the tests still reference `.prompt`:

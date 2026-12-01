@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-11T17:44:00.840665-05:00'
-updated: '2026-02-08T19:07:11.052749Z'
 ---
 
 Add support for declaring and initializing global variables in GRUE world files.

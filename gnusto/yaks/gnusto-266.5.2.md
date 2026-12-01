@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-07-31T03:45:49Z'
-updated: '2026-08-28T04:53:32Z'
 parent: gnusto-266.5
 depends_on:
 - gnusto-266.5.1

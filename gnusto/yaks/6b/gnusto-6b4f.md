@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 3
 created: '2026-07-14T02:17:40Z'
-updated: '2026-07-14T02:18:24Z'
 tags:
 - design
 - runtime

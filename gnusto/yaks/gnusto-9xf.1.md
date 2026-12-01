@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-17T14:05:56.712281-05:00'
-updated: '2026-02-08T19:07:11.019168Z'
 ---
 
 Line 708 in walkthrough: (move! @player @inf-1)

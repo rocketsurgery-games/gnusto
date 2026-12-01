@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 3
 created: '2026-01-24T18:32:05.349031-05:00'
-updated: '2026-08-28T04:15:24Z'
 parent: gnusto-3g0
 ---
 

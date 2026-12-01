@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-02-13T18:17:24.601389-05:00'
-updated: '2026-02-13T18:17:41.027336-05:00'
 ---
 
 - Move from flat LLM prose to 'graphic novel' style rendering with distinct visual streams for narration, dialogue, thought, atmosphere, and discovery.

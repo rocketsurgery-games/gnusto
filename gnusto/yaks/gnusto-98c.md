@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-12T19:12:46.03885-05:00'
-updated: '2026-02-08T19:07:11.036688Z'
 ---
 
 Make events and behaviors use the same evaluation model.

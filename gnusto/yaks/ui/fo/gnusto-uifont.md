@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-10-14T15:20:14Z'
-updated: '2026-10-14T15:26:00Z'
 tags:
 - webui
 ---

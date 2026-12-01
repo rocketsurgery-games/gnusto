@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-11T11:49:49.038048-05:00'
-updated: '2026-02-08T19:07:11.054398Z'
 ---
 
 Current REPL (repl.py) has special-case handling for each command type:

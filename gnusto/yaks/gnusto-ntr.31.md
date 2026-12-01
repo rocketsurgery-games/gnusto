@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 1
 created: '2026-07-06T05:13:16Z'
-updated: '2026-07-06T05:16:27Z'
 tags:
 - runtime
 - agent

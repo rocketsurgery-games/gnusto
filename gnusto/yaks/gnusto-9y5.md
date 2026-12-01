@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-17T23:59:21.496042-05:00'
-updated: '2026-02-08T19:07:11.073546Z'
 depends_on:
 - gnusto-aa1
 - gnusto-oav

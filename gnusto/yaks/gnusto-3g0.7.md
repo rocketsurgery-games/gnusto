@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-24T20:09:14.470237-05:00'
-updated: '2026-02-08T19:07:10.994529Z'
 ---
 
 The decomposer currently treats all runtime:go actions as having NO preconditions (fix from frotzlm-3g0.8), but this misses room-specific barrier constraints.

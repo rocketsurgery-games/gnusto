@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-11T19:17:23.612536-05:00'
-updated: '2026-02-08T19:07:11.075765Z'
 ---
 
 The hacker behaviors in terminal-room.grue use ?object to refer to the item being given/traded, but this is not a standard binding.

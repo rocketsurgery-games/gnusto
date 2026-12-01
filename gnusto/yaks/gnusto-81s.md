@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 3
 created: '2026-01-23T20:45:10.367448-05:00'
-updated: '2026-02-08T19:07:11.070045Z'
 ---
 
 Current HELD abstraction only distinguishes {held by player, not held}.

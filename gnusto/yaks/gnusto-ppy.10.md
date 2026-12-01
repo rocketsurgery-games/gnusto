@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-11T17:44:11.805451-05:00'
-updated: '2026-02-08T19:07:11.052411Z'
 depends_on:
 - gnusto-ppy.9
 - gnusto-ppy.3

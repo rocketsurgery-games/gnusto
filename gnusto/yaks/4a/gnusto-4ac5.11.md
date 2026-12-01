@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-06-20T15:23:04Z'
-updated: '2026-06-20T20:05:15Z'
 ---
 
 Throwaway, hand-built static HTML/CSS mock to settle panel-stream GEOMETRY and the ESTABLISHING-PANEL look BEFORE refactoring the real Svelte UI (de-risks [gnusto-4ac5.1](/gnusto/yaks/4a/gnusto-4ac5.1.md) + .7). Build 2-3 hand-built Lurking Horror scenes using real assets/ art.

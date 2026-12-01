@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-12T17:20:32.176394-05:00'
-updated: '2026-02-08T19:07:11.046011Z'
 tags:
 - lh
 ---

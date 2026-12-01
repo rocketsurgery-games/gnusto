@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-07-07T21:51:39Z'
-updated: '2026-07-12T00:10:36Z'
 depends_on:
 - gnusto-7256.1
 tags:

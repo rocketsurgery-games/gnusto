@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-19T11:58:16.816931-05:00'
-updated: '2026-02-08T19:07:11.007366Z'
 ---
 
 Currently _format_action_result() in frotz/agent.py only extracts 'description' from ActionDone context, ignoring other user-facing values like 'message' and 'screen-contents'.

@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-24T18:24:28.293072-05:00'
-updated: '2026-02-08T19:07:10.995075Z'
 ---
 
 When a behavior checks (= ?tool @axe), this implies the player must be holding @axe. Currently we don't track this.

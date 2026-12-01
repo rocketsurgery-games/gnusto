@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-16T11:24:13.229675-05:00'
-updated: '2026-02-08T19:07:11.022925Z'
 ---
 
 Refactor the test infrastructure based on purity model discussion:

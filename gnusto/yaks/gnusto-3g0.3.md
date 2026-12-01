@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-24T18:24:19.117808-05:00'
-updated: '2026-02-08T19:07:10.995358Z'
 ---
 
 When runtime:take achieves @X:location = @player, the decomposer shows NO preconditions. But:

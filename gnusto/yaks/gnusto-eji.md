@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-10T23:59:28.753431-05:00'
-updated: '2026-02-08T19:07:11.059006Z'
 ---
 
 The runtime's _try_default_behavior(), do(), _do_go(), and _evaluate_behavior() methods contain logic that could be expressed in Grue code instead of Python.

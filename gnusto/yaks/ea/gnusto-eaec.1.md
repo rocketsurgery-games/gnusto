@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-06-16T02:16:27Z'
-updated: '2026-06-16T03:33:56Z'
 ---
 
 Pure-win cleanup that unblocks the rest of Epic A. No behavior change.

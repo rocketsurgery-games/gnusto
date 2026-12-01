@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-02-24T12:00:00Z'
-updated: '2026-02-24T12:00:00Z'
 ---
 
 Populate the right sidebar with structured, interactive game state. This is where

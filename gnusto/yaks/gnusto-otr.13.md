@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-07-14T20:20:32Z'
-updated: '2026-08-28T04:27:49Z'
 parent: gnusto-otr
 tags:
 - tooling

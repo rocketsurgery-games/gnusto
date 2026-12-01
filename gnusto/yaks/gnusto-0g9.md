@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-18T17:11:26.23306-05:00'
-updated: '2026-02-08T19:07:11.008062Z'
 ---
 
 Move REPL functionality into Grue where possible:

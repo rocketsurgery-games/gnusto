@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-17T10:04:28.697351-05:00'
-updated: '2026-02-08T19:07:11.020868Z'
 ---
 
 Allow functions to be called from effect lists that themselves return effect lists.

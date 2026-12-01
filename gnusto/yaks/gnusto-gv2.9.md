@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-21T15:28:40.115978-05:00'
-updated: '2026-02-08T19:07:11.000909Z'
 ---
 
 Replace exhaustive BFS with constraint-guided exploration. Goals:

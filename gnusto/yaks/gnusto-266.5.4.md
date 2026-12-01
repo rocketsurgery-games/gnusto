@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 3
 created: '2026-07-31T03:45:50Z'
-updated: '2026-08-28T04:10:53Z'
 parent: gnusto-266.5
 tags:
 - tooling

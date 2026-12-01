@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 3
 created: '2026-06-16T02:17:22Z'
-updated: '2026-06-20T20:45:13Z'
 ---
 
 Abstract presentation style per-game without contorting CSS into Grue. Part of the panel-stream UI work (Epic B).

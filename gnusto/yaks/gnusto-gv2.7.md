@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-21T12:25:31.905744-05:00'
-updated: '2026-02-08T19:07:11.07141Z'
 ---
 
 ## Status: ACTIVE - Subproblem decomposition

@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-07-11T22:52:54Z'
-updated: '2026-07-11T23:45:04Z'
 tags:
 - testing
 - runtime

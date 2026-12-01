@@ -5,7 +5,6 @@ status: shorn
 type: feature
 priority: 2
 created: '2026-06-16T02:18:34Z'
-updated: '2026-06-20T20:50:16Z'
 depends_on:
 - gnusto-4ac5.1
 ---

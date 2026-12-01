@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-01-18T15:47:32.337146-05:00'
-updated: '2026-02-08T19:07:11.008937Z'
 ---
 
 Remove legacy flag effects and the WorldState methods they depend on:

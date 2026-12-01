@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-17T14:12:35.133004-05:00'
-updated: '2026-02-08T19:07:11.074076Z'
 depends_on:
 - gnusto-9xf
 ---

@@ -5,7 +5,6 @@ status: hairy
 type: task
 priority: 2
 created: '2026-06-16T02:16:06Z'
-updated: '2026-07-11T14:28:34Z'
 ---
 
 Completely rethink the gnusto web UI around a graphic-novel PANEL STREAM, removing traditional pinned-panel chrome in favor of a comic presentation throughout.

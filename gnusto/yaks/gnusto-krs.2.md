@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 1
 created: '2026-01-17T17:54:07.954905-05:00'
-updated: '2026-02-08T19:07:10.960705Z'
 ---
 
 Add a (set @obj :prop value) effect for mutating object properties.

@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 2
 created: '2026-02-24T12:00:00Z'
-updated: '2026-02-25T17:40:00Z'
 ---
 
 Make the UI interactive beyond typing. Players should be able to click on things

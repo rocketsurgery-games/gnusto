@@ -5,7 +5,6 @@ status: shorn
 type: task
 priority: 3
 created: '2026-01-17T23:59:21.707216-05:00'
-updated: '2026-02-08T19:07:11.078292Z'
 ---
 
 Future improvement: Consider whether hardcoded runtime behaviors should be declarative.
