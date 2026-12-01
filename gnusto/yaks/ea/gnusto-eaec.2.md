@@ -8,7 +8,7 @@ created: '2026-06-16T02:16:39Z'
 updated: '2026-06-18T04:05:37Z'
 ---
 
-Extend the Grue :render model from a bare filename string into a static, keyed, brief-bearing spec. Language work — also track under the language epic (gnusto-ntr per CLAUDE.md).
+Extend the Grue :render model from a bare filename string into a static, keyed, brief-bearing spec. Language work — also track under the language epic ([gnusto-ntr](/gnusto/yaks/gnusto-ntr.md) per CLAUDE.md).
 
 - :render evaluates (statically and at runtime) to an asset KEY. State-conditional (fn () (cond ...)) forms already return distinct filenames per state — that codomain IS the keyset.
 - Reintroduce :rdesc — a render BRIEF distinct from player-facing :description, may be state-aware (a fn). Drives generation prompts / artist briefs.

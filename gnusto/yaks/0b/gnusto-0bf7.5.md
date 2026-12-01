@@ -12,7 +12,7 @@ tags:
 
 #### 2026-07-13T03:16:21Z
 
-Found during Zork playthrough validation (gnusto-fa93.19). Exits store canonical tokens (north/south/east/west + ne/nw/se/sw + up/down/in/out), but _get_exit_from_room matches with exact string ==, so the agent's natural '(go northeast)' hit no-exit at NS Passage (which lists an 'ne' exit to Deep Canyon). Agent then got lost and never reached the dam.
+Found during Zork playthrough validation ([gnusto-fa93.19](/gnusto/yaks/fa/gnusto-fa93.19.md)). Exits store canonical tokens (north/south/east/west + ne/nw/se/sw + up/down/in/out), but _get_exit_from_room matches with exact string ==, so the agent's natural '(go northeast)' hit no-exit at NS Passage (which lists an 'ne' exit to Deep Canyon). Agent then got lost and never reached the dam.
 
 IF convention (and Zork itself) accepts direction synonyms. Fix: engine-level normalize_direction() mapping synonyms -> canonical token (n->north, northeast->ne, u->up, inside/enter->in, ...), applied at the go choke point in _do_single (before the room :before-action check so handlers see the canonical token) and idempotently at the top of _do_go for direct callers. Normalize both sides when matching so games authored with either form work.
 

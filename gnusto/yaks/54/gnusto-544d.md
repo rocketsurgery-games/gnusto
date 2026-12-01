@@ -11,7 +11,7 @@ tags:
 - docs
 ---
 
-We no longer use Claude Code. Move to the standard agent layout: AGENTS.md for project instructions (was CLAUDE.md) and project-local skills under .agents/skills/<name>/SKILL.md (name+description frontmatter). Current state: root CLAUDE.md; stale .claude/commands/translate-zil.md (obsolete syntax + says 'do not copy text', which contradicts the engine-authoritative decision in gnusto-7256); a .claude/skills/tunnel/ skill with a TS client. Rewrite translation guidance and add a testing skill covering the patterns we keep re-deriving.
+We no longer use Claude Code. Move to the standard agent layout: AGENTS.md for project instructions (was CLAUDE.md) and project-local skills under .agents/skills/<name>/SKILL.md (name+description frontmatter). Current state: root CLAUDE.md; stale .claude/commands/translate-zil.md (obsolete syntax + says 'do not copy text', which contradicts the engine-authoritative decision in [gnusto-7256](/gnusto/yaks/72/gnusto-7256.md)); a .claude/skills/tunnel/ skill with a TS client. Rewrite translation guidance and add a testing skill covering the patterns we keep re-deriving.
 
 #### 2026-07-11T23:17:33Z
 

@@ -32,6 +32,6 @@ When pending buffer fills:
 - [ ] Tune parameters (batch size, summary prompt)
 
 ## Consolidates
-- gnusto-c5b (LLM-generated narrative) - agent interprets faithfully, stitches coherently
-- gnusto-8eu (Note-taking) - knowledge embedded in summaries
-- gnusto-bgb (LLM latitude) - conservative approach works for now
+- [gnusto-c5b](/gnusto/yaks/gnusto-c5b.md) (LLM-generated narrative) - agent interprets faithfully, stitches coherently
+- [gnusto-8eu](/gnusto/yaks/gnusto-8eu.md) (Note-taking) - knowledge embedded in summaries
+- [gnusto-bgb](/gnusto/yaks/gnusto-bgb.md) (LLM latitude) - conservative approach works for now

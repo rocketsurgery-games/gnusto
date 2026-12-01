@@ -16,7 +16,7 @@ needs: human
 
 #### 2026-07-14T20:52:20Z
 
-Defect B from the explorer diagnosis (see gnusto-otr.12). The forward explorer's fingerprint is only sound if the tracked-ref set includes EVERY ref that gates the path to the target; miss one (e.g. kitchen-window:open, lamp:lit, troll:dead) and distinct states collapse and the reachable transition is pruned -> false NO. Default reach tracks only target+player. Fix: seed the tracked set from the target's TRANSITIVE precondition closure via BackwardAnalyzer (achievers -> preconditions -> their achievers ...), plus navigation-barrier refs and hazard/darkness survival refs. Depends on A (gnusto-otr.13): the closure is only discoverable now that put/inc/dec/set-in/expose are modeled. Empirically confirmed the mechanism is otherwise sound: adding window:open unlocked the house interior (16 -> 19 rooms).
+Defect B from the explorer diagnosis (see [gnusto-otr.12](/gnusto/yaks/gnusto-otr.12.md)). The forward explorer's fingerprint is only sound if the tracked-ref set includes EVERY ref that gates the path to the target; miss one (e.g. kitchen-window:open, lamp:lit, troll:dead) and distinct states collapse and the reachable transition is pruned -> false NO. Default reach tracks only target+player. Fix: seed the tracked set from the target's TRANSITIVE precondition closure via BackwardAnalyzer (achievers -> preconditions -> their achievers ...), plus navigation-barrier refs and hazard/darkness survival refs. Depends on A ([gnusto-otr.13](/gnusto/yaks/gnusto-otr.13.md)): the closure is only discoverable now that put/inc/dec/set-in/expose are modeled. Empirically confirmed the mechanism is otherwise sound: adding window:open unlocked the house interior (16 -> 19 rooms).
 
 #### 2026-07-14T21:48:25Z
 
@@ -32,7 +32,7 @@ Soundness conditions (must all hold; err toward classifying an operator as irrev
 3. Darkness/hazards -> reachability carries a light bit (a lit lightable in inventory as a gate); dark rooms are lethal without light.
 4. Gate-dependence -> the SCC/region structure is PARAMETERIZED by the barrier-state vector; recompute when a gate flips (opening the grating merges regions). Static regions = unsound.
 
-Generalization (tracked in the new design doc + gnusto-zbg cross-ref): the same quotient applies to any reversible+independent operator (object placement among reachable containers, door open/close, NPC positioning), subject to state-dependent reversibility and independence (NB: Zork inventory limit breaks take-independence). This is the model-checking toolkit -- partial-order reduction, bisimulation quotient, symmetry reduction, abstraction refinement. Full generality is out of scope for B; build the room core with interfaces that allow later extension, and document the theory. See docs/design/reachability-quotient.md.
+Generalization (tracked in the new design doc + [gnusto-zbg](/gnusto/yaks/gnusto-zbg.md) cross-ref): the same quotient applies to any reversible+independent operator (object placement among reachable containers, door open/close, NPC positioning), subject to state-dependent reversibility and independence (NB: Zork inventory limit breaks take-independence). This is the model-checking toolkit -- partial-order reduction, bisimulation quotient, symmetry reduction, abstraction refinement. Full generality is out of scope for B; build the room core with interfaces that allow later extension, and document the theory. See docs/design/reachability-quotient.md.
 
 #### 2026-07-14T21:59:06Z
 
@@ -58,4 +58,4 @@ Which fix?
 
 MY READ: (A) is more in keeping with the rest of the design -- explicit formal interfaces over inference cleverness -- and it converts the unsoundness from an analyzer limitation into an author error a linter can catch. But this is a language call, and (B) is the only option that fixes the already-converted games without editing them. A defensible hybrid: (A) as the source of truth, (B) as a lint heuristic that flags exits it believes are asymmetric but undeclared.
 
-Not blocking everything: gnusto-otr.2 (requires) and the other backward-analyzer tools, plus the new gnusto-de89 (cone-of-influence layer), can all proceed while this sits.
+Not blocking everything: [gnusto-otr.2](/gnusto/yaks/gnusto-otr.2.md) (requires) and the other backward-analyzer tools, plus the new [gnusto-de89](/gnusto/yaks/de/gnusto-de89.md) (cone-of-influence layer), can all proceed while this sits.

@@ -11,4 +11,4 @@ tags:
 - debug
 ---
 
-Triggered events render as '[triggered event]' / '[EVENT: event]' with no name in debug mode. Diagnosing the elevator soft-lock required reading source to tell which of three events was firing. Thread the event name from runtime.process_events (it iterates self.state.queues keys) through the ActionResult so the compact debug formatter can show '[event: elevator-door-opens]'. Same gap flagged in the gnusto-7256.4 handoff; this bug is a concrete argument for closing it.
+Triggered events render as '[triggered event]' / '[EVENT: event]' with no name in debug mode. Diagnosing the elevator soft-lock required reading source to tell which of three events was firing. Thread the event name from runtime.process_events (it iterates self.state.queues keys) through the ActionResult so the compact debug formatter can show '[event: elevator-door-opens]'. Same gap flagged in the [gnusto-7256.4](/gnusto/yaks/72/gnusto-7256.4.md) handoff; this bug is a concrete argument for closing it.

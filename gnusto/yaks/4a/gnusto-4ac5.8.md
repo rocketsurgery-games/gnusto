@@ -14,9 +14,9 @@ Make the player's own input part of the comic.
 
 - Style the command input as the protagonist's in-world narrator caption box.
 - On submit, the command lands in the stream as a player CAPTION PANEL ('You try the door.'), so the player's actions are part of the narrative strip.
-- Reinforces continuity (gnusto-4ac5.3) and immersion; helps the stream read as a continuous account rather than a Q&A log.
+- Reinforces continuity ([gnusto-4ac5.3](/gnusto/yaks/4a/gnusto-4ac5.3.md)) and immersion; helps the stream read as a continuous account rather than a Q&A log.
 
-Depends on gnusto-4ac5.1.
+Depends on [gnusto-4ac5.1](/gnusto/yaks/4a/gnusto-4ac5.1.md).
 
 #### 2026-06-20T20:50:16Z
 

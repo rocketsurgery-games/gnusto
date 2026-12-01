@@ -24,4 +24,4 @@ Debug-formatter de-drift (user-reported): _format_compact_debug is a third resul
 
 #### 2026-07-12T00:10:36Z
 
-Finishing per user call. Core delivered + committed (9aa2481, c92bce6): engine-authoritative text is the default (parsing_only None->True; --llm-narration opt-in); TUI/web renderers de-drifted (Caption/Splash/Sfx + fallback; drift-guard test over NarrativeBlock.__subclasses__); debug formatter unified across result types. Deferred 'declare vocabulary once' registry + Svelte-side reconciliation promoted to root todo gnusto-26e7.
+Finishing per user call. Core delivered + committed (9aa2481, c92bce6): engine-authoritative text is the default (parsing_only None->True; --llm-narration opt-in); TUI/web renderers de-drifted (Caption/Splash/Sfx + fallback; drift-guard test over NarrativeBlock.__subclasses__); debug formatter unified across result types. Deferred 'declare vocabulary once' registry + Svelte-side reconciliation promoted to root todo [gnusto-26e7](/gnusto/yaks/26/gnusto-26e7.md).

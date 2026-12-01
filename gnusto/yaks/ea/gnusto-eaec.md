@@ -10,7 +10,7 @@ updated: '2026-06-20T01:08:50Z'
 
 Replace the retired dynamic-composition approach with a reliable STATIC pre-generation pipeline driven by Grue's static analysis.
 
-Core stance: the image model only ever renders SINGLE SUBJECTS or empty/global-state stages. All multi-element composition happens in the UI layout (DOM/CSS), never in the image model. This sidesteps the composition-drift and cross-product-explosion problems that killed the dynamic system (see gnusto-dk41 / gnusto-9711, src/filfre/IMPLEMENTATION-NOTES.md, experiments/composition/REPORT.md).
+Core stance: the image model only ever renders SINGLE SUBJECTS or empty/global-state stages. All multi-element composition happens in the UI layout (DOM/CSS), never in the image model. This sidesteps the composition-drift and cross-product-explosion problems that killed the dynamic system (see [gnusto-dk41](/gnusto/yaks/dk/gnusto-dk41.md) / [gnusto-9711](/gnusto/yaks/97/gnusto-9711.md), src/filfre/IMPLEMENTATION-NOTES.md, experiments/composition/REPORT.md).
 
 Key framing — STAGE-LEVEL vs SUBJECT-LEVEL state:
 - Stage-level state changes the whole panel (lights on/off, flooded, power, destruction) -> bake into scene VARIANTS; the room render keys on a small set of declared global axes.

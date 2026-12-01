@@ -17,7 +17,7 @@ Abstract presentation style per-game without contorting CSS into Grue. Part of t
 
 PALETTE SINGLE SOURCE: the game palette is already declared once in Grue as (world :visual-style :palette) where it drives image generation. The UI theme must DERIVE its CSS color vars from that single declared identity rather than re-stating the colors, so the generated art and the chrome can't drift apart.
 
-Consumed by the panel/gutter/SFX styling (gnusto-4ac5.3, .7). Parallel foundation: no hard dep, but the first panel work (gnusto-4ac5.1) pulls it in.
+Consumed by the panel/gutter/SFX styling ([gnusto-4ac5.3](/gnusto/yaks/4a/gnusto-4ac5.3.md), .7). Parallel foundation: no hard dep, but the first panel work ([gnusto-4ac5.1](/gnusto/yaks/4a/gnusto-4ac5.1.md)) pulls it in.
 
 #### 2026-06-20T20:27:05Z
 

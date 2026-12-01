@@ -15,7 +15,7 @@ Let inter-room continuity fall out of the panel stream and delete the special-ca
 - Remove the special-cased 'transition' plumbing (the partially-working preserve-exposition mechanism). In a stream, the panels that got you here sit directly above the new establishing panel — continuity is automatic.
 - Add only a SCENE-BREAK visual treatment on establishing panels (wide/full-bleed panel, divider, 'page turn' feel) so a new room/scene reads as a beat change. Pure CSS, no state plumbing.
 
-Depends on gnusto-4ac5.1.
+Depends on [gnusto-4ac5.1](/gnusto/yaks/4a/gnusto-4ac5.1.md).
 
 #### 2026-06-20T21:34:23Z
 

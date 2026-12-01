@@ -9,7 +9,7 @@ updated: '2026-06-20T23:52:00Z'
 ---
 
 The LLM presentation-intent fields (`beat`, `group`, `deploy`) accreted as
-per-dataclass boilerplate across the render blocks during gnusto-4ac5.5: each
+per-dataclass boilerplate across the render blocks during [gnusto-4ac5.5](/gnusto/yaks/4a/gnusto-4ac5.5.md): each
 new intent meant ~9 dataclass edits + ~9 `block_to_dict` branches + parser /
 converter / types.ts churn. Factor the shared shape out so the model is easier
 to follow and adding the next intent field is a single edit.

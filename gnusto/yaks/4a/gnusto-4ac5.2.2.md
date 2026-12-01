@@ -9,7 +9,7 @@ updated: '2026-08-28T04:15:07Z'
 parent: gnusto-4ac5
 ---
 
-Follow-on/refinement from gnusto-4ac5.2. The live frame currently presents exits
+Follow-on/refinement from [gnusto-4ac5.2](/gnusto/yaks/4a/gnusto-4ac5.2.md). The live frame currently presents exits
 as a "Ways out" list in the right rail (clicks prefill "go <dir>"). The user
 floated a more graphic-novel idea worth trying WITH visual iteration: position
 exits as DIRECTIONAL MARGINALIA around the outer edge of the viewport (north top,
@@ -25,4 +25,4 @@ Considerations to work through visually:
 - Mobile collapse (keep simple; the rail already slides over today).
 
 Held for visual iteration (the user was ambivalent on the idea and it's
-layout-fiddly). The rail version shipped in gnusto-4ac5.2 is the robust baseline.
+layout-fiddly). The rail version shipped in [gnusto-4ac5.2](/gnusto/yaks/4a/gnusto-4ac5.2.md) is the robust baseline.

@@ -10,7 +10,7 @@ tags:
 - tooling
 ---
 
-Follow-up noted but never filed when the differential harness landed (gnusto-266.5.2): there is no way to run the kernel or the harness from the command line. frotz reach/analyze still call the old explorer.py (defects B and C live), and kernel.py + differential.py are reachable only from tests.
+Follow-up noted but never filed when the differential harness landed ([gnusto-266.5.2](/gnusto/yaks/gnusto-266.5.2.md)): there is no way to run the kernel or the harness from the command line. frotz reach/analyze still call the old explorer.py (defects B and C live), and kernel.py + differential.py are reachable only from tests.
 
 WANT: a subcommand -- frotz kernel GAME -- that runs the concrete BFS and prints the answer key: reached-state count, the hit_limit honesty flag, and the True/False/unknown label for every static_atoms probe. So a game's ground truth can be eyeballed on demand and diffed against whatever the production tools claim. Second mode: frotz differential GAME, comparing the production analysis against the oracle and printing unsound vs merely-imprecise disagreements.
 

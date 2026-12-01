@@ -29,4 +29,4 @@ In scope for this yak (Grue-side static pipeline):
 
 Deferred to Epic B (panel stream UI): actually DISPLAYING beat panels in the UI (content block carrying the beat asset). This yak just makes beats declared, enumerable, lintable, and fillable.
 
-Builds on gnusto-ntr.22 (keyword tags) and gnusto-eaec.2/.3/.4 (variant model, manifest, fill).
+Builds on [gnusto-ntr.22](/gnusto/yaks/gnusto-ntr.22.md) (keyword tags) and gnusto-eaec.2/.3/.4 (variant model, manifest, fill).

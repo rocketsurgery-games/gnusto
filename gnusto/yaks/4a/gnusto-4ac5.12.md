@@ -11,10 +11,10 @@ depends_on:
 - gnusto-dae1
 ---
 
-Follow-on from gnusto-4ac5.4 (bounded comic pages). The lean .4 slice paginates
+Follow-on from [gnusto-4ac5.4](/gnusto/yaks/4a/gnusto-4ac5.4.md) (bounded comic pages). The lean .4 slice paginates
 the IN-MEMORY block stream (App.svelte `blocks` array). The design intent is for
 pages to be a VIEW over the PERSISTED turn log (knowledge graph / journal,
-gnusto-dae1) so history survives reloads and very long sessions don't hold the
+[gnusto-dae1](/gnusto/yaks/da/gnusto-dae1.md)) so history survives reloads and very long sessions don't hold the
 whole stream in memory.
 
 Scope:
@@ -26,4 +26,4 @@ Scope:
 - Frozen panels must render identically on every revisit (deterministic,
   non-destructive view — already the invariant).
 
-Depends on gnusto-dae1 (persisted turn history).
+Depends on [gnusto-dae1](/gnusto/yaks/da/gnusto-dae1.md) (persisted turn history).

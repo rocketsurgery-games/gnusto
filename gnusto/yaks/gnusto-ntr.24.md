@@ -8,7 +8,7 @@ created: '2026-06-20T21:14:56Z'
 updated: '2026-06-20T21:23:04Z'
 ---
 
-Generalize the world :visual-style with an optional :kinds nested map keyed by entity kind (room|object|event), each a keyword-map that can override/extend style fields. Composition: :prompt is ADDITIVE (base + kind), :aspect-ratio OVERRIDES the default, :palette/:swatches inherited. Fixes: rooms breathe (2:1) vs square objects; objects forced to a consistent flat black background (kills white/black inconsistency incl. microwave-states). Touches: grue/forms parse, render.assemble_style/assemble_brief become kind-aware + new render_aspect helper, filfre fill/brief resolve per-entry kind, lurkinghorror.grue :kinds, EstablishingBlock native-wide display, docs, tests. Powers gnusto-4ac5 establishing panels.
+Generalize the world :visual-style with an optional :kinds nested map keyed by entity kind (room|object|event), each a keyword-map that can override/extend style fields. Composition: :prompt is ADDITIVE (base + kind), :aspect-ratio OVERRIDES the default, :palette/:swatches inherited. Fixes: rooms breathe (2:1) vs square objects; objects forced to a consistent flat black background (kills white/black inconsistency incl. microwave-states). Touches: grue/forms parse, render.assemble_style/assemble_brief become kind-aware + new render_aspect helper, filfre fill/brief resolve per-entry kind, lurkinghorror.grue :kinds, EstablishingBlock native-wide display, docs, tests. Powers [gnusto-4ac5](/gnusto/yaks/4a/gnusto-4ac5.md) establishing panels.
 
 #### 2026-06-20T21:23:04Z
 

@@ -14,11 +14,11 @@ tags:
 
 Land section 4.1 of docs/design/state-graph-kernel.md: the first PROVEN abstraction layer over the concrete kernel.
 
-WHAT: drop every state variable not transitively read by a transition guard or by the goal predicate. SOUND because an untracked variable cannot influence any tracked transition or the goal -- it is a bisimulation w.r.t. the tracked set. This is the rigorous version of the old explorer's 'tracked refs', and the fix for where it went wrong (it projected too aggressively and collapsed non-bisimilar states -> false NO; see gnusto-otr.12 defect B).
+WHAT: drop every state variable not transitively read by a transition guard or by the goal predicate. SOUND because an untracked variable cannot influence any tracked transition or the goal -- it is a bisimulation w.r.t. the tracked set. This is the rigorous version of the old explorer's 'tracked refs', and the fix for where it went wrong (it projected too aggressively and collapsed non-bisimilar states -> false NO; see [gnusto-otr.12](/gnusto/yaks/gnusto-otr.12.md) defect B).
 
 WHY FIRST: it is not merely an optimization, it is what makes the state space finite at all. The engine writes @player:moves on every successful action, so the raw concrete space is infinite. kernel.BOOKKEEPING_PROPS is the hand-coded degenerate case that this layer generalizes.
 
-INPUT: frotz.effects now gives a complete reads/modifies relation (gnusto-otr.13), so the dependency closure is computable statically: seed with the vars read by the goal, then close under 'vars read by any guard of a behavior that modifies a var already in the set', to fixpoint.
+INPUT: frotz.effects now gives a complete reads/modifies relation ([gnusto-otr.13](/gnusto/yaks/gnusto-otr.13.md)), so the dependency closure is computable statically: seed with the vars read by the goal, then close under 'vars read by any guard of a behavior that modifies a var already in the set', to fixpoint.
 
 ACCEPTANCE:
 1. A written soundness argument in the design doc (the bisimulation obligation, discharged).

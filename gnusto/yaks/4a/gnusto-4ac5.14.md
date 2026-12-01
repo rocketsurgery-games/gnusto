@@ -9,7 +9,7 @@ updated: '2026-08-28T04:14:42Z'
 parent: gnusto-4ac5
 ---
 
-Follow-on from gnusto-4ac5.9. The per-game theme.css LOADER and the
+Follow-on from [gnusto-4ac5.9](/gnusto/yaks/4a/gnusto-4ac5.9.md). The per-game theme.css LOADER and the
 `--font-letter` hook are in place (the backend serves <game_dir>/theme.css; the
 frontend injects it after the bundled styles), but no actual display face is
 shipped — SFX lettering + splash typography currently fall back to a system

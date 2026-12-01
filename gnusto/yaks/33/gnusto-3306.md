@@ -11,7 +11,7 @@ tags:
 - runtime
 ---
 
-Herd for test/debug improvements motivated by the elevator soft-lock (gnusto-f95a.1) slipping past ~30 single-turn unit tests. The gap: tests asserted single-turn post-conditions from hand-built setups; nothing rode multiple turns or ran an event long enough to expose 'fires forever', and no static check flagged the missing dequeue/re-queue.
+Herd for test/debug improvements motivated by the elevator soft-lock ([gnusto-f95a.1](/gnusto/yaks/f9/gnusto-f95a.1.md)) slipping past ~30 single-turn unit tests. The gap: tests asserted single-turn post-conditions from hand-built setups; nothing rode multiple turns or ran an event long enough to expose 'fires forever', and no static check flagged the missing dequeue/re-queue.
 
 #### 2026-07-11T23:45:04Z
 

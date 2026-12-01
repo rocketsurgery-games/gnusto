@@ -17,7 +17,7 @@ Guarantee panels never break when imagery is missing.
 - Insets/focus with no asset degrade to caption insets.
 - Wire to the keyed-asset contract from gnusto-eaec.2/.4: missing key -> fallback treatment, never a broken image.
 
-Relates to the expanded vocabulary (gnusto-4ac5.5) and the keyed-asset pipeline (gnusto-eaec). Can be built/tested with placeholders.
+Relates to the expanded vocabulary ([gnusto-4ac5.5](/gnusto/yaks/4a/gnusto-4ac5.5.md)) and the keyed-asset pipeline ([gnusto-eaec](/gnusto/yaks/ea/gnusto-eaec.md)). Can be built/tested with placeholders.
 
 #### 2026-06-20T22:55:00Z
 

@@ -17,4 +17,4 @@ Use frotz / abstract interpretation to enumerate the finite set of render config
 - EXPLOSION-GUARD LINT (the key correctness property, in the spirit of this project): via abstract interpretation, enforce that a ROOM render reads only its declared room-global axes, and an OBJECT render reads only its own state. A room render that reads e.g. (:open @microwave) is a lint error. This is what keeps the scene-variant cross-product tiny by construction rather than by hope.
 - Output: a render manifest (list of {asset-key, brief, optional refs}) consumed by the filfre fill tool.
 
-Depends on the static :render model (gnusto-eaec.2).
+Depends on the static :render model ([gnusto-eaec.2](/gnusto/yaks/ea/gnusto-eaec.2.md)).

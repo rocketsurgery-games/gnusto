@@ -11,7 +11,7 @@ tags:
 - image
 ---
 
-Model image-model consistency-references in Grue/filfre, per the experiment findings in experiments/consistency/README.md (yak gnusto-819a).
+Model image-model consistency-references in Grue/filfre, per the experiment findings in experiments/consistency/README.md (yak [gnusto-819a](/gnusto/yaks/81/gnusto-819a.md)).
 
 Core principle proven by the probes: a related set of images stays consistent when every dependent references a single FROZEN ROOT (base image / character plate / locale plate / portal seam) rather than referencing each other. That invariant is what keeps the generation graph acyclic even though the room visibility graph is cyclic.
 
@@ -22,4 +22,4 @@ Mechanism per requirement shape:
 - locked-camera cutscene  -> M3 edit-chain (opt-in)
 - style only              -> existing :visual-style preamble
 
-Children break this into the manifest/lint plumbing, the filfre generation modes, and the three applications, plus wording fixes. gnusto-a07e.7 (event :rdescs reference room/objects) is the beats application and depends on .1/.2.
+Children break this into the manifest/lint plumbing, the filfre generation modes, and the three applications, plus wording fixes. [gnusto-a07e.7](/gnusto/yaks/a0/gnusto-a07e.7.md) (event :rdescs reference room/objects) is the beats application and depends on .1/.2.

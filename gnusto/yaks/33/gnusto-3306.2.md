@@ -10,7 +10,7 @@ tags:
 - testing
 ---
 
-Make multi-turn/event behavior easy to assert. (1) Encourage/scaffold the (until PRED (wait)) DSL loop for timed mechanics (used in elevator.test.grue 'full ride'). (2) A lifecycle assertion pattern: after a one-shot fires, (not-queued? X) -- the direct regression that would have caught the leak. Consider a small helper like (advance N) (wait N turns) and/or (assert-fires-once EVENT). Document in the grue-testing skill (gnusto-544d) and docs/frotz.md/grue.md as appropriate.
+Make multi-turn/event behavior easy to assert. (1) Encourage/scaffold the (until PRED (wait)) DSL loop for timed mechanics (used in elevator.test.grue 'full ride'). (2) A lifecycle assertion pattern: after a one-shot fires, (not-queued? X) -- the direct regression that would have caught the leak. Consider a small helper like (advance N) (wait N turns) and/or (assert-fires-once EVENT). Document in the grue-testing skill ([gnusto-544d](/gnusto/yaks/54/gnusto-544d.md)) and docs/frotz.md/grue.md as appropriate.
 
 #### 2026-07-11T23:45:04Z
 
