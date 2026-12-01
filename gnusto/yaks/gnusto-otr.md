@@ -1,7 +1,7 @@
 ---
 id: gnusto-otr
 title: IF Design Tools
-status: shaving
+status: hairy
 type: task
 priority: 4
 created: '2026-01-25T10:51:31.341008-05:00'
@@ -114,3 +114,9 @@ Why it matters now: option (1) is the only winnability work that is not blocked 
 MY READ: (1), but scoped. The backward analyzer answers 'what must be true to achieve X', which the forward kernel does not and structurally will not -- so the two are complementary, not redundant. I would not build all five. I would do [gnusto-otr.2](/gnusto/yaks/gnusto-otr.2.md) (requires) properly, end to end, and let it prove out whether the backward path holds up before committing to the other four.
 
 Caveat worth your attention: requires slice-1 already shipped in cli.py but was deliberately NOT wired to the reachability core, so today it answers without room-graph knowledge. Finishing it well probably does depend on [gnusto-otr.14](/gnusto/yaks/gnusto-otr.14.md) after all -- in which case the honest answer may be that the backward tools are less unblocked than the dependency graph claims.
+
+#### 2026-12-01T21:53:47Z
+
+*Joel Webber · kind: move · from: shaving · to: hairy*
+
+moved: shaving -> hairy
