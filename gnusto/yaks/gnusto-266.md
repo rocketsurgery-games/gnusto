@@ -1,7 +1,7 @@
 ---
 id: gnusto-266
 title: Abstract interpretation framework for winnability analysis
-status: shaving
+status: hairy
 type: task
 priority: 1
 created: '2026-01-23T17:55:22.253816-05:00'
@@ -21,3 +21,9 @@ Phases:
 2. Unified state model (StatePath + builtin specs)
 3. Value domain inference from reduced expressions
 4. Exploration with inferred domains
+
+#### 2026-12-01T21:53:44Z
+
+*Joel Webber · kind: move · from: shaving · to: hairy*
+
+moved: shaving -> hairy
