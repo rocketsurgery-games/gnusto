@@ -14,3 +14,9 @@ tags:
 ---
 
 A grue directive like (generate "brief" :refs (...)) that the harness expands by calling the LLM and splicing the produced block(s) into the same ordered stream, in order. Explicit, local, opt-in text generation — mostly for new games. Deferred until P1-P4 land.
+
+#### 2026-12-02T03:49:57Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Build it in the Rust agent loop [gnusto-f8c3](/gnusto/yaks/f8/gnusto-f8c3.md).
