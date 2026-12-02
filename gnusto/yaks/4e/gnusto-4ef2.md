@@ -29,3 +29,10 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `world-1` on `rust-port`. Evidence: a Python `--dump-world` JSON emitter (in `scripts/`, not `src/`) and a Rust test whose dump is identical for every game, plus `scripts/check` green. Judge: coordinator.
+
+#### 2026-12-02T05:30:47Z
+
+*world-1*
+
+Start: 2026-12-02T05:30Z (date -u). Toplevel: /Users/joel/Library/Application Support/delta/worktrees/vq1zbdtk5key/gnusto
+Friction: branch `rust-port` did not exist locally or in `local` remote refs by name; `git checkout rust-port` failed. Found commit 3fd38c4 (gnusto-91f3, on top of 1a144bd cargo workspace) via `git ls-remote local` and created `rust-port` there. docs/grue-semantics.md exists only on main (read via git show main:...).
