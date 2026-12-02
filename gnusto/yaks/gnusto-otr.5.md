@@ -25,3 +25,9 @@ Implementation notes:
 - Analyze all paths to goal
 - Find objects/states that appear in ALL paths (chokepoints)
 - Distinguish required items from optional helpers
+
+#### 2026-12-02T03:49:38Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Build it in Rust on the ported backward analyzer [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md).
