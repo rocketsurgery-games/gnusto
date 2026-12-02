@@ -13,7 +13,10 @@ pub struct Name(Spur);
 ///
 /// One interner is shared by everything read for a program, so names from
 /// different files compare equal.
-#[derive(Debug, Default)]
+///
+/// Cloning an interner keeps every [`Name`] valid in the copy, which is how an
+/// evaluator gets its own interner for the names it adds at run time.
+#[derive(Clone, Debug, Default)]
 pub struct Interner(Rodeo);
 
 impl Interner {

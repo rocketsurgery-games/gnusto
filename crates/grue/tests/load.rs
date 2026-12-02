@@ -238,3 +238,20 @@ fn params_keep_their_question_mark() {
         .collect();
     assert_eq!(names, ["?x", "?y"]);
 }
+
+#[test]
+fn definitions_keep_def_and_defn_in_source_order() {
+    use grue::DefKind::{Def, Defn};
+    let world = load_sources(&[(
+        "t.grue",
+        "(def a 1) (defn f () a) (def b (f)) (defn f () 2)",
+    )])
+    .unwrap();
+    let names: Vec<_> = world
+        .definitions
+        .iter()
+        .map(|(k, n)| (*k, n.as_str()))
+        .collect();
+    // A name defined twice appears twice; the built-ins are not listed.
+    assert_eq!(names, [(Def, "a"), (Defn, "f"), (Def, "b"), (Defn, "f")]);
+}

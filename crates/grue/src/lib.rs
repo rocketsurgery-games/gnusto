@@ -1,9 +1,12 @@
-//! The Grue language core. For now: the world model and the loader.
+//! The Grue language core: the world model, the loader and the evaluator.
 //!
-//! A port of `src/grue/forms.py` and `src/grue/parser.py`. [`load_dir`] reads a
-//! game directory into a [`GrueWorld`]; [`load_sources`] does the same for
-//! text already in memory. Behavior bodies and conditions stay as
-//! [`grue_syntax::Expr`] trees for the evaluator to come.
+//! A port of `src/grue/forms.py`, `src/grue/parser.py` and the pure part of
+//! `src/grue/expr.py`. [`load_dir`] reads a game directory into a
+//! [`GrueWorld`]; [`load_sources`] does the same for text already in memory.
+//! Behavior bodies and conditions stay as [`grue_syntax::Expr`] trees, which
+//! [`Interp`] evaluates to [`Value`]s against a [`WorldState`]. The semantics
+//! are those of `docs/grue-semantics.md`; `tests/conformance/eval.grue` is
+//! their executable form.
 //!
 //! ```
 //! let world = grue::load_sources(&[(
@@ -17,6 +20,16 @@
 //! assert_eq!(world.rooms.len(), 2);
 //! ```
 //!
+//! Evaluating needs no game at all:
+//!
+//! ```
+//! let mut interp = grue::Interp::bare();
+//! let v = interp.eval_source("(let ((?x 20)) (+ ?x 22))").unwrap();
+//! assert_eq!(grue::readable(&v, interp.names()), "42");
+//! let err = interp.eval_source("(/ 1 0)").unwrap_err();
+//! assert_eq!(err.kind, grue::ErrorKind::DivByZero);
+//! ```
+//!
 //! Bad input is reported with the file, line and column:
 //!
 //! ```
@@ -24,15 +37,34 @@
 //! assert_eq!(err.to_string(), "bad.grue:1:1: room requires a name");
 //! ```
 
+mod builtins;
 mod dump;
+mod effects;
+mod env;
+mod error;
+mod eval;
 mod forms;
 mod load;
+mod print;
 mod source;
+mod state;
+mod value;
 mod world;
 
+pub use effects::{
+    CONSTRUCTORS, Effect, EffectList, Mutation, MutationKind, Outcome, Output, as_effect_list,
+    build_effects, construct, flatten_effects,
+};
+pub use env::Env;
+pub use error::{ErrorKind, GrueError, MAX_CALL_DEPTH, Result};
+pub use eval::{ACTION_BINDINGS, Interp};
 pub use load::{LoadError, load_dir, load_sources, parse_sources};
+pub use print::{display, quote_string, readable, write_display, write_quoted, write_readable};
 pub use source::{Diagnostic, SourceFile, SourceMap};
+pub use state::{ENGINE_ENTITIES, EmptyWorld, MemoryWorld, WorldState};
+pub use value::{Builtin, BuiltinFn, Closure, Function, List, Map, Value};
 pub use world::{
-    Context, ExitTarget, GrueBehavior, GrueDefeat, GrueEvent, GrueExit, GrueFunction, GrueObject,
-    GrueRoom, GrueVictory, GrueWorld, Param, ParamType, Properties, Rdesc, ScopedForm, VisualStyle,
+    Context, DefKind, ExitTarget, GrueBehavior, GrueDefeat, GrueEvent, GrueExit, GrueFunction,
+    GrueObject, GrueRoom, GrueVictory, GrueWorld, Param, ParamType, Properties, Rdesc, ScopedForm,
+    VisualStyle,
 };
