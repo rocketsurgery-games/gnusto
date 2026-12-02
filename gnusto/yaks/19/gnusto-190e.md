@@ -1,7 +1,7 @@
 ---
 id: gnusto-190e
 title: 'grue: runtime (state, visibility, do, events, rollback)'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:31Z'
@@ -60,3 +60,15 @@ Decision: `score`/`moves` bare names are provided by the world (`WorldState::glo
 Decision: the engine's own flag reads (`:invisible`, `:surface`, `:open`, `:vehicle`, `:furniture`, capability flags) use Python truthiness (`Value::is_flag_set`: 0 and "" and () are unset), because that is what runtime.py does with `properties.get(...)`. Grue code still uses `is_truthy`. Recorded so the divergence is visible if the spec ever pins it.
 Decision: a `:describe` behavior (room or object description) is evaluated purely: its effect list's `:description` context is read, its mutations are NOT applied (Python applied them through `_evaluate_behavior`, a latent bug: a query that mutates). Flagged for the conformance diff; no game's :describe mutates today.
 Decision: `Runtime::apply_setup` returns `bad-effect` for outcomes and output in setup, per spec section 6.
+
+#### 2026-12-02T16:42:31Z
+
+*runtime-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI-2CpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T16:42:31Z
+
+*runtime-1 · kind: change · section: none*
+
+No user-facing change.
