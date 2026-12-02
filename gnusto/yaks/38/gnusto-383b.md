@@ -29,3 +29,10 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `world-2` on `rust-port`. Evidence: `scripts/check` green, with world dumps identical for 4/4 games. Judge: coordinator.
+
+#### 2026-12-02T07:37:30Z
+
+*world-2*
+
+Start: 2026-12-02T07:37Z (date -u). toplevel: /Users/joel/Library/Application Support/delta/worktrees/fewawpna05p0/gnusto
+Friction: branch `rust-port` did not exist in this checkout (only main/yaks). I fetched it from a sibling Delta worktree (q73zmx8qy6r6/gnusto, rust-port == 31b4f64) via `git fetch <path> rust-port:rust-port`, then checked out. HEAD now 31b4f64 as expected.
