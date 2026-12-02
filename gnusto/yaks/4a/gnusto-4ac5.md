@@ -30,3 +30,9 @@ EPIC B HERD STATUS. Shorn this pass: .4 (bounded comic pages — lean client-sid
 #### 2026-06-21T01:45:00Z
 
 EPIC STATUS UPDATE. The panel-stream UI MVP is delivered end-to-end. ALL original children shorn (.1 .2 .3 .4 .5 .6 .7 .8 .9 .10 .11). .2 (comic-idiom live state) landed this pass: click->prefill + deleted the action-menu experiment; summonable satchel; and the LIVE-ONLY "column vs frame" rail (room-name locator + ways-out exits + here objects), all live-verified. Also did ntr.27 (presentation-intent NarrativeBlock base — DRY cleanup). REMAINING under the epic = follow-ons/enhancements, not core: .2.1 map page (BLOCKED on auto-map 8c77), .2.2 spatial edge-exits (held for visual iteration), .12 dae1-backed page history, .13 scene-break authority (Grue/LLM), .14 per-game lettering font, .15 deploy=background. Parent stays SHAVING until those resolve. Suites green: pytest 765, grue-test 477, svelte-check 0/0, build OK.
+
+#### 2026-12-02T03:50:04Z
+
+*rust-port-planner*
+
+Port note: the Svelte UI isn't ported, but the open follow-ons are held by the freeze until the Rust web server [gnusto-54d5](/gnusto/yaks/54/gnusto-54d5.md) serves it. .13's Grue scene hints are a language change, so they wait for the core too.
