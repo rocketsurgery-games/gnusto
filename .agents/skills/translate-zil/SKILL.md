@@ -23,7 +23,7 @@ conversion — mirror its style. ZIL source lives under
    not leave translated ZIL lingering as comments.
 5. **Add Grue tests as you go** (`*.test.grue`; see the `grue-testing` skill).
 6. **Run `frotz lint <game>` and keep both suites green** (`grue-test`, `pytest`)
-   before moving on — the lint catches undeclared-property writes and dropped
+   before moving on — the lint catches undeclared-property reads and writes and dropped
    event chains in cold paths the tests never hit.
 7. **File bugs found in *already-converted* code as P1 yaks** so they're fixed
    before continuing the conversion.
@@ -85,7 +85,7 @@ defer prose to the LLM.
 | Onomatopoeia / sound lettering | `(sfx "...")` |
 
 Structural descriptions stay structural: room `:describe` and object
-`:describe` return `(success :context ((description "...")))`; object
+`:describe` return `(success :context {:description "..."})`; object
 `:examine` uses `(focus ...)`.
 
 When the text is built from bindings or `(str ...)`, use quasiquote/unquote:
@@ -118,6 +118,9 @@ consult it when converting an object. Two rules that bite:
   default). A stray write in a *cold* branch passes the tests and only crashes
   in real play — **`frotz lint <game>` catches these statically** (see
   `docs/frotz.md`). Fix by declaring the property or deleting the stray write.
+  A *read* of a property an entity may not declare takes a default instead:
+  `(:invisible ?x false)`, `(:outside ?room false)`. The default is used only
+  when the property is undeclared, so declared values are never masked.
 - **Drop parser vocab** (`SYNONYM`/`ADJECTIVE`/article flags): the LLM resolves
   names and the formal `(do @x :verb @arg)` interface needs no adjectives.
 
@@ -190,8 +193,8 @@ hazard construct) without breaking analysis — is tracked in **`gnusto-6b4f`**
 Signal an end-state from game code with a **result-context flag**; the engine
 records it on the player. A `(death true)` context sets `@player :dead`
 (`_check_death_context`); a `(victory true)` context sets `@player :won`
-(`_check_victory_context`). A hazard/death emits `(blocked :context ((death
-true) (description "…")))`; a win emits `(success :context ((victory true)))`
+(`_check_victory_context`). A hazard/death emits `(blocked :context {:death
+true :description "…"})`; a win emits `(success :context {:victory true})`
 (e.g. a sentinel end-room's `:on-enter`). Keep the declarative `(victory :when
 …)` world clause too — it's the analyzable mirror frotz reads.
 
@@ -218,6 +221,27 @@ only `nil` and `false` are falsy; `0`/`""`/`[]`/`{}` are truthy. So a ZIL
 `<COND (<GET ...> ...)>` on a numeric maps cleanly to `(if (:prop @x) ...)` and
 `(and ?floor ...)` works even when `?floor` is `0`. Still prefer explicit
 compares (`(= x 0)`, `(> x 0)`) or `(empty? x)` / `(nil? x)` when you mean them.
+
+## Value types (Grue is strictly typed; ZIL atoms are not)
+
+Every Grue value has one type, and `=` is true only for the same type and
+value: `(= 1 true)`, `(= 'foo "foo")` and `(= @door "@door")` are all `false`.
+ZIL atoms (`TAKEBIT`, `NORTH`, `HIGH`) have no automatic Grue counterpart, and
+**nothing evaluates to its own name**: a bare `FOO` is an `unbound` error.
+
+- A ZIL object/room atom becomes an entity `@foo`.
+- Property names and options become keywords `:foo`; flags become boolean
+  properties (`:takeable true`).
+- A fixed set of named choices (a dial setting) is a *symbol* (`'high`),
+  taken by a `:symbol` behavior parameter; compare with `(= ?level 'high)`.
+- Free text (a password) is a *string*, taken by a `:string` parameter.
+- `?verb` and a direction `?target` in `:before-action` are **strings**
+  (`(= ?verb "go")`, `(= ?target "south")`); an entity `?target` is an entity
+  (`(= ?target @more-box)`, not `"@more-box"`).
+- Arithmetic and `< > <= >=` take integers only (no booleans, no strings) and
+  `< > <= >= = not=` accept any number of arguments.
+- `?x` and `x` are different variables; always write parameters and `let`
+  bindings with the `?`.
 
 ## Conversion pitfalls (spot these — they generalize across Infocom games)
 

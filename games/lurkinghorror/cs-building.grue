@@ -86,7 +86,7 @@
     :on-enter (fn (?from-room)
       (cond
         ; Coming from inside - start freezing
-        ((not (:outside ?from-room))
+        ((not (:outside ?from-room false))
           '((queue freezing)
             (success)))
         (true (success))))))
@@ -104,7 +104,7 @@
   :behaviors (
     :on-enter (fn (?from-room)
       (cond
-        ((not (:outside ?from-room))
+        ((not (:outside ?from-room false))
           '((queue freezing)
             (success)))
         (true (success))))))
@@ -144,15 +144,14 @@
   :on-turn
     (cond
       ; Only freeze if player is outside
-      ((not (:outside (loc @player)))
+      ((not (:outside (loc @player) false))
         '((dequeue freezing)
           (set @player :freeze-count 0)
           (success)))
       ; Death after 5 stages
       ((>= (:freeze-count @player) 5)
         (blocked :reason death
-                 :context ((death true)
-                           (description "You are suffused with a warm, blissful numbness. It is marred only by the knowledge that before you wake again, you will die."))))
+                 :context {:death true :description "You are suffused with a warm, blissful numbness. It is marred only by the knowledge that before you wake again, you will die."}))
       ; Advance freezing
       (true
         (let ((?new-count (+ (:freeze-count @player) 1)))

@@ -65,30 +65,35 @@ and generates narrative from outcomes. This separation allows:
 ### Basic Forms
 
 ```scheme
-; Atoms
-@entity         ; entities (objects, rooms) - @ prefix, lowercase
-?binding        ; context bindings - ? prefix
-:keyword        ; keywords (self-evaluating, Clojure-style)
-"string"        ; string literals (see String Syntax below)
-42              ; numbers
-true false      ; booleans
+; Atoms (every value has exactly one type; see grue-semantics.md section 1)
+@entity         ; entity: a room/object/event/topic - @ prefix, lowercase
+?binding        ; variable: `?` is an ordinary character, so ?x and x differ
+:keyword        ; keyword (self-evaluating, Clojure-style)
+"string"        ; string literal (see String Syntax below)
+42              ; integer (signed 64-bit; overflow is an error)
+true false nil  ; boolean, boolean, nil (read case-insensitively)
 
 ; Lists
 (form arg1 arg2 ...)
 
 ; Quote (data, not code)
-'(a b c)        ; literal list, not a function call
-'@entity        ; literal symbol
+'(a b c)        ; literal list of symbols, not a function call
+'foo            ; a symbol value (not a string; (= 'foo "foo") is false)
+'@entity        ; the entity itself (same as @entity)
 
 ; Keyword arguments (Clojure-style)
 (form :key1 value1 :key2 value2)
 
-; Keyword as function (Clojure-style)
-(:key obj)         ; lookup :key on obj (error if missing)
-(:key obj default) ; lookup :key, return default if missing
+; Map literal (immutable, insertion-ordered; keys are any value, usually keywords)
+{:a 1 :b "two"}    ; an odd number of forms is a read error
+{}                 ; the empty map (truthy, like every non-nil value)
 
-; Result/response maps
-(outcome :status blocked :reason locked)
+; Keyword as function (Clojure-style)
+(:key m)           ; lookup :key in map m (nil if absent)
+(:key m default)   ; lookup :key, return default if absent
+(:key @obj)        ; read property :key of an entity (undeclared-property error if not declared)
+(:key @obj default) ; ... or `default` when :key is not declared on the entity
+(:key '(:key 1))   ; type-error: a list is not a map
 ```
 
 ### String Syntax
@@ -128,12 +133,14 @@ This follows ZIL convention where source formatting is for readability, not outp
 
 ```scheme
 ; Object queries - properties are accessed with keyword-as-function syntax
-(:locked @door)               ; get property (error if missing)
-(:locked @door false)         ; get property with default
-(:score @player)              ; get property value (error if missing)
+(:locked @door)               ; get property (undeclared-property error if not declared)
+(:locked @door false)         ; get property, or the default if it is not declared
+(:score @player)              ; get property value (error if not declared)
 (:score @player 0)            ; get property with default
 (loc @key)                    ; get object's location
-(= ?with @master-key)         ; equality
+(= ?with @master-key)         ; equality: same type and same value
+(= 1 1 1)                     ; variadic: all equal
+(not= ?with @master-key)      ; negation of =
 
 ; Location predicates
 (in-room? @player @lobby @hallway)  ; is object in any listed room?
@@ -153,7 +160,7 @@ This follows ZIL convention where source formatting is for readability, not outp
 (every? (fn (?x) (:small ?x)) (contents @chest))
 
 ; Event queue
-(queued? HACKER-HELPS)        ; is event currently active?
+(queued? hacker-helps)        ; is event currently active?
 ```
 
 ### Effects (State Deltas)
@@ -440,12 +447,12 @@ an action targets the object (or references it via `:with`, etc.).
         (blocked :reason locked-from-outside))
 
       (true
-        (success :context ((note auto-closing)))))
+        (success :context {:note "auto-closing"})))
 
     :unlock (cond
       ((and (:outside (loc (player))) (= ?with @master-key))
         (blocked :reason wrong-key-type
-                 :context ((detail electronic-lock))))
+                 :context {:detail "electronic-lock"}))
 
       ((:outside (loc (player)))
         (blocked :reason locked-from-outside))
@@ -469,9 +476,9 @@ an action targets the object (or references it via `:with`, etc.).
 
 **Clause structure:**
 Each `cond` clause is `(CONDITION OUTCOME-FORM)` where OUTCOME-FORM is one of:
-- `(success :context (...))` - action succeeds with no state change
+- `(success :context {...})` - action succeeds with no state change
 - `'((effect ...) (success))` - action succeeds with effects (quoted list)
-- `(blocked :reason SYMBOL :context (...))` - action fails with semantic reason
+- `(blocked :reason SYMBOL :context {...})` - action fails with semantic reason
 - `(redirect :action EXPR)` - delegate to another action
 - `(default :action EXPR)` - fall through to default behavior
 
@@ -499,15 +506,15 @@ The `?topic` binding contains the topic being discussed.
   :behaviors (
     :ask-about (cond
       ((= ?topic @keys)
-        (success :context ((response "Keys? I've got the master key for the building."))))
+        (success :context {:response "Keys? I've got the master key for the building."}))
       ((= ?topic @food)
-        (success :context ((response "I'm starving. Got anything to eat?"))))
+        (success :context {:response "I'm starving. Got anything to eat?"}))
       (true
         (blocked :reason unknown-topic)))
 
     :tell-about (cond
       ((= ?topic @assignment)
-        (success :context ((response "I don't care about your homework."))))
+        (success :context {:response "I don't care about your homework."}))
       (true
         (blocked :reason not-interested)))))
 ```
@@ -541,12 +548,12 @@ The world model:
 ; Success
 (result :outcome success
         :effects-applied ("moved @key to @player")
-        :context ((first-time true)))
+        :context {:first-time true})
 
 ; Blocked
 (result :outcome blocked
         :reason locked
-        :context ((lock-type electronic)))
+        :context {:lock-type "electronic"})
 
 ; Error (unknown object, undeclared property write, uncaught exception, etc.)
 (result :outcome error
@@ -581,13 +588,13 @@ Event queues track ongoing situations that affect behavior. They map to ZIL's
 
 ```scheme
 ; Check if an event is active
-(queued? HACKER-HELPS)        ; is the hacker currently helping?
-(queued? COMPULSION)          ; is player under compulsion?
+(queued? hacker-helps)        ; is the hacker currently helping?
+(queued? compulsion)          ; is player under compulsion?
 
 ; Activate/deactivate events in effects
-(queue HACKER-HELPS)          ; indefinite: fires every turn until dequeued
-(queue LANTERN 200)           ; one-shot: fires once, 200 turns from now
-(dequeue HACKER-HELPS)        ; end the event
+(queue hacker-helps)          ; indefinite: fires every turn until dequeued
+(queue lantern 200)           ; one-shot: fires once, 200 turns from now
+(dequeue hacker-helps)        ; end the event
 ```
 
 **Queue contract (ZIL-faithful).** The countdown determines whether an event
@@ -611,10 +618,9 @@ Events are commonly used to alter behavior based on ongoing situations:
   :behaviors (
     :turn-off (cond
       ; Hacker blocks turning off PC while helping
-      ((queued? HACKER-HELPS)
+      ((queued? hacker-helps)
         (blocked :reason hacker-interference
-                 :context ((blocker @hacker)
-                           (message "You'll mung the bits, chomper!"))))
+                 :context {:blocker @hacker :message "You'll mung the bits, chomper!"}))
       (true
         '((set ?self :power false) (success))))))
 ```
@@ -630,16 +636,16 @@ to ZIL's interrupt routines (`I-HACKER-HELPS`, `I-FOOD-HINT`, etc.).
   :on-turn (cond
     ((= (:help-stage @hacker) 0)
       '((set @hacker :help-stage 1)
-        (success :context ((stage 1) (description "The hacker glances at your screen...")))))
+        (success :context {:stage 1 :description "The hacker glances at your screen..."})))
     ((= (:help-stage @hacker) 1)
       '((set @hacker :help-stage 2)
-        (success :context ((stage 2) (description "The hacker leans closer...")))))
+        (success :context {:stage 2 :description "The hacker leans closer..."})))
     ((= (:help-stage @hacker) 2)
       '((set @hacker :help-stage 3)
-        (success :context ((stage 3) (description "The hacker starts typing...")))))
+        (success :context {:stage 3 :description "The hacker starts typing..."})))
     (true
       '((dequeue hacker-helps) (move @hacker @terminal-room)
-        (success :context ((stage 4) (description "The hacker finishes and steps back.")))))))
+        (success :context {:stage 4 :description "The hacker finishes and steps back."})))))
 ```
 
 **Event structure:**
@@ -668,9 +674,9 @@ interrupts running every turn.
 ; Multi-stage cutscene (use object property for counter)
 (event cutscene
   :on-turn (cond
-    ((= (:stage @game) 0) '((set @game :stage 1) (success :context ((stage 1)))))
-    ((= (:stage @game) 1) '((set @game :stage 2) (success :context ((stage 2)))))
-    (true '((dequeue cutscene) (success :context ((complete true)))))))
+    ((= (:stage @game) 0) '((set @game :stage 1) (success :context {:stage 1})))
+    ((= (:stage @game) 1) '((set @game :stage 2) (success :context {:stage 2})))
+    (true '((dequeue cutscene) (success :context {:complete true})))))
 
 ; Delayed event (re-queues itself with countdown)
 (event reminder
@@ -678,14 +684,14 @@ interrupts running every turn.
     ((< (:hint-count @game) 3)
       '((set @game :hint-count (+ (:hint-count @game) 1))
         (queue reminder 5)
-        (success :context ((hint "Don't forget the key...")))))
+        (success :context {:hint "Don't forget the key..."})))
     (true
       '((dequeue reminder) (success)))))
 
 ; Location-gated event
 (event room-atmosphere
   :location @dark-cave
-  :on-turn (success :context ((ambience "Water drips in the darkness..."))))
+  :on-turn (success :context {:ambience "Water drips in the darkness..."}))
 ```
 
 ### Time and Turns
@@ -751,16 +757,16 @@ live from turn 1 without a game having to bootstrap it from a room `:on-enter`.
 (victory
   :when (and (>= (:score @player) 100)
              (:defeated-evil @player))
-  :context ((ending good)))
+  :context {:ending "good"})
 
 (defeat eaten-by-grue
   :when (:dead @player)                ; set by the grue-lurks hazard's (death true) context
-  :context ((death-type grue)))
+  :context {:death-type "grue"})
 
 (defeat fell-in-pit
   :when (and (= (loc @player) @dark-pit)
              (not (:tied @rope)))
-  :context ((death-type falling)))
+  :context {:death-type "falling"})
 ```
 
 ## LLM Integration
@@ -784,7 +790,7 @@ User: "Can I unlock it?"
 
 LLM tries: `(do :verb unlock :object @outside-door :with @key)`
 
-World returns: `(result :outcome blocked :reason wrong-key-type :context ((detail electronic-lock)))`
+World returns: `(result :outcome blocked :reason wrong-key-type :context {:detail "electronic-lock"})`
 
 LLM: "You try your key, but this appears to be an electronic lock - a physical key won't work."
 
@@ -937,14 +943,14 @@ Rooms can define special behaviors that intercept or respond to player actions:
       (cond
         ((= ?from-room @platform-room)
           '((queue hacker-helps)
-            (success :context ((nightmare-wake true)))))
+            (success :context {:nightmare-wake true})))
         (true (success))))
 
     ; Intercept actions - can block or allow them to proceed
     :before-action (fn (?verb ?target)
       (cond
         ((and (queued? compulsion)
-              (not (= ?target "@more-box")))
+              (not (= ?target @more-box)))
           (blocked :reason possessed))
         (true (default))))))
 ```
@@ -957,7 +963,7 @@ intercept and block actions based on game state (e.g., possession mechanics).
 Object definition. Objects are named entities with:
 - `:description` / `:ldesc` - Descriptions (can be string or fn)
 - `:location` - Where the object is (room, container, or entity name)
-- `:flags` - Boolean markers (e.g., `TAKEBIT`, `LOCKED`, `PERSON`)
+- `:flags` - Boolean markers (e.g., `takeable`, `locked`, `person`)
 - `:properties` - Key-value properties
 - `:behaviors` - Verb-to-handler mappings (see Behaviors section)
 - `:render` - Variant selector (only needed when the object has more than one
@@ -1012,10 +1018,10 @@ room-global state (lights, flood, power), while an object selector keys only on
 its own state; per-object state is shown as separate floated panels, never baked
 into the room. See [`render.md`](render.md) for the full pipeline and design.
 
-#### `(victory :when EXPR :context (...))`
+#### `(victory :when EXPR :context {...})`
 Win condition. The `:when` expression is evaluated each turn.
 
-#### `(defeat NAME :when EXPR :context (...))`
+#### `(defeat NAME :when EXPR :context {...})`
 Lose condition. Named for narrative purposes.
 
 #### `(default VERB (cond ...))`
@@ -1123,12 +1129,17 @@ using a keyword after the parameter name:
 
 ```scheme
 (fn (?seconds :number) (+ ?seconds 60))
-(fn (?level :symbol) (= ?level 'high))
+(fn (?level :symbol) (= ?level 'high))     ; ?level arrives as a symbol
 (fn (?value :string) (str "You typed: " ?value))
 (fn (?target :entity) (= ?target @door))   ; explicit, same as default
 ```
 
-Available types: `:entity`, `:string`, `:number`, `:symbol`.
+Available types: `:entity`, `:string`, `:number`, `:symbol`. The runtime gives
+an argument the type its parameter declares when the action is invoked: a
+`:symbol` parameter receives a symbol (`high` or `'high` becomes `'high`), a
+`:string` parameter receives a string (a bare `xyzzy` becomes `"xyzzy"`), and
+an `@name` is an entity. Compare a `:symbol` parameter with a quoted symbol
+(`(= ?level 'warm)`) and a `:string` parameter with a string.
 
 For **behavior parameters**, the default type is `:entity` — the agent will
 resolve natural language references to `@object` IDs before passing them.
@@ -1176,7 +1187,7 @@ defines a scoped value visible only within that entity's behaviors.
   (def key-required @master-key)
 
   :behaviors (
-    :examine (fn () (success :context ((description door-desc))))))
+    :examine (fn () (success :context {:description door-desc}))))
 ```
 
 Entity-scoped `def` and `defn` can appear anywhere in the entity body (before
@@ -1313,9 +1324,9 @@ Conditional threading (last position). Like `cond->` but threads as LAST argumen
 #### Outcome Forms: `(success ...)`, `(blocked ...)`, `(redirect ...)`, `(default ...)`
 Outcome declarations within `cond` clauses. Can be returned directly or as part of
 a quoted effect list:
-- `(success :context (...))` - Action succeeds with no effects
+- `(success :context {...})` - Action succeeds with no effects
 - `'((effect ...) (success))` - Action succeeds with effects (quoted list)
-- `(blocked :reason SYMBOL :context (...))` - Action fails with semantic reason
+- `(blocked :reason SYMBOL :context {...})` - Action fails with semantic reason
 - `(redirect :action EXPR)` - Delegate to another action
 - `(default :action EXPR)` - Fall through to default, optionally with explicit action
 
@@ -1395,11 +1406,14 @@ Universal quantifier. Returns true if `(PRED x)` is truthy for all elements.
 ```
 
 #### `'EXPR` or `(quote EXPR)`
-Quote prevents evaluation. Returns EXPR as Python data (symbols become strings):
+Quote prevents evaluation and returns EXPR as data. A quoted symbol is a
+**symbol** (its own type, never equal to a string), `@name` is the entity, and
+`nil` is nil:
 ```scheme
-'(a b c)           ; => ["a", "b", "c"]
-'@hacker           ; => "@hacker" (string)
-'(:foo "bar")      ; => [Keyword("foo"), "bar"]
+'(a b c)           ; => (a b c), a list of three symbols
+'@hacker           ; => @hacker (the entity)
+'(:foo "bar")      ; => (:foo "bar")
+(= 'a "a")         ; => false
 ```
 
 #### `(list EXPR ...)`
@@ -1423,13 +1437,46 @@ Generate integer sequence (Clojure-style).
 
 #### `(:keyword OBJ [DEFAULT])` — Property Access
 Keyword as function (Clojure-style). **This is the preferred way to read properties.**
-Works for runtime properties and quoted keyword-value lists.
+Works on entities (runtime properties) and on maps. A list is not a map: looking
+a keyword up in a list is a `type-error`.
+
 ```scheme
 (:timer @microwave)                 ; => 0 (read property)
 (:heat @food)                       ; => 12 (read property)
 (:missing @obj "default")           ; => "default" (with fallback)
-(:foo '(:foo "bar" :baz "qux"))     ; => "bar" (quoted list lookup)
+(:foo {:foo "bar" :baz "qux"})      ; => "bar" (map lookup)
 ```
+
+Reading a property the entity does not declare is an `undeclared-property`
+error, **unless a default is given**: `(:lit @room true)` returns `true` for a
+room that never declared `:lit`. The default is returned only when the property
+is *undeclared*, never in place of a declared value (a declared `nil` or `false`
+is returned as is). Use a default for probes over entities that may not declare
+the property (`(:invisible ?x false)` over an inventory, `(:open ?door false)`),
+and declare the property on every entity that always has it. `frotz lint`
+flags statically-certain undeclared reads (a literal `@entity`, or `?self` in
+the entity's own behaviors), just as it flags undeclared writes.
+
+#### Maps: `{:k v}`, `hash-map`, `get`, `assoc`, `dissoc`, `keys`, `vals`, `contains?`, `get-in`, `assoc-in`
+A map is immutable and keeps insertion order for printing and iteration;
+re-associating an existing key keeps its position. Keys compare with `=`, so
+`1` and `true` are different keys. `nil` counts as the empty map.
+```scheme
+{:a 1 :b 2}                         ; literal: keys and values are evaluated
+(hash-map :a 1 :b 2)                ; same map
+(get m :a)  (get m :z 0)            ; value, or the default (nil if none)
+(assoc m :c 3)                      ; => {:a 1 :b 2 :c 3} (m is unchanged)
+(dissoc m :a)                       ; => {:b 2}
+(keys m)  (vals m)                  ; => (:a :b)  (1 2)
+(contains? m :a)                    ; => true (even if the value is nil)
+(count m)                           ; => number of entries
+(get-in m '(:a :b))                 ; nested lookup; nil/default if any step is missing
+(assoc-in m '(:a :b) 1)             ; => {:a {:b 1} ...}, creating maps as needed
+(= {:a 1 :b 2} {:b 2 :a 1})         ; => true (order does not matter)
+```
+`(set-in @obj (:prop key ...) value)` is `assoc-in` on a property's value.
+Terminator `:context` takes a map whose keys are keywords:
+`(success :context {:description "..." :stage 2})`.
 
 For writing properties, use the `(set @obj :prop value)` effect in a quoted list:
 ```scheme
@@ -1481,11 +1528,12 @@ is called. Functions are pure (no side effects).
 
 | Function | Arguments | Returns | Description |
 |----------|-----------|---------|-------------|
-| `=` | A B | bool | Equality |
-| `>` | A B | bool | Greater than |
-| `<` | A B | bool | Less than |
-| `>=` | A B | bool | Greater or equal |
-| `<=` | A B | bool | Less or equal |
+| `=` | A B ... | bool | Equal: same type and structurally equal (`(= 1 true)` is `false`, `(= @door "@door")` is `false`). Variadic. |
+| `not=` | A B ... | bool | Negation of `=` |
+| `>` | A B ... | bool | Greater than, integers only; variadic: `(> 3 2 1)` |
+| `<` | A B ... | bool | Less than, integers only |
+| `>=` | A B ... | bool | Greater or equal, integers only |
+| `<=` | A B ... | bool | Less or equal, integers only |
 | `not` | EXPR | bool | Boolean negation |
 | `nil?` | EXPR | bool | Is value nil? |
 
@@ -1495,8 +1543,9 @@ Standard library functions for working with strings and lists:
 
 | Function | Arguments | Returns | Description |
 |----------|-----------|---------|-------------|
-| `str` | ARGS... | string | Concatenate arguments into string |
-| `join` | SEP LIST | string | Join list elements with separator |
+| `str` | ARGS... | string | Concatenate the **display** form of each argument (see below) |
+| `pr-str` | ARGS... | string | The **readable** form of each argument, joined by a space |
+| `join` | SEP LIST | string | Join the display form of list elements with a separator |
 | `list` | ARGS... | list | Construct list from arguments |
 | `range` | END or START END [STEP] | list | Generate integer sequence |
 | `nth` | LIST N | any | Get nth element (0-indexed) |
@@ -1508,6 +1557,30 @@ Standard library functions for working with strings and lists:
 | `cons` | ELEM LIST | list | Prepend element to list |
 | `concat` | LISTS... | list | Concatenate lists |
 | `get-in` | TARGET KEYS [DEFAULT] | any | Traverse nested structure via list of keys |
+
+**Printing.** There is one printer with two modes (`docs/grue-semantics.md`
+section 4). *Display* (`str`, `join`, the text of `narrate`/`say`/... and of
+`:description`/`:ldesc` functions) shows strings raw and `nil` as nothing.
+*Readable* (`pr-str`, `print`, the REPL, traces, `effects_applied`, debug and
+error messages) is the form the reader would read back: strings are quoted and
+escaped and `nil` is `nil`. A collection always prints its elements readable,
+as Clojure does.
+
+| Value | `str` (display) | `pr-str` (readable) |
+|---|---|---|
+| `nil` | `` (empty) | `nil` |
+| `true` / `42` | `true` / `42` | `true` / `42` |
+| `"hi"` | `hi` | `"hi"` |
+| `:k` / `'foo` / `@door` | `:k` / `foo` / `@door` | `:k` / `foo` / `@door` |
+| `(list 1 "a" :k)` | `(1 "a" :k)` | `(1 "a" :k)` |
+| a function | `#<fn>` | `#<fn>` |
+
+```scheme
+(str "You have " 3 " coins")   ; => "You have 3 coins"
+(str "x=" nil "!")             ; => "x=!"
+(str (list "a" nil))           ; => "(\"a\" nil)"
+(pr-str "hi" nil)              ; => "\"hi\" nil"
+```
 
 #### Higher-Order Collection Functions
 
@@ -1582,9 +1655,9 @@ LLM actions like `(do @microwave :set-timer 120)` or `(do @microwave :set-temp h
   :behaviors (
     :set-timer (fn ()
       '((set @microwave :timer ?value) (success)))
-    :set-temp (fn ()
-      (let ((temp-val (condp = ?value warm 1 low 2 medium 3 high 4 nil)))
-        '((set @microwave :temp temp-val) (success))))))
+    :set-temp (fn (?level :symbol)
+      (let ((?temp (condp = ?level warm 1 low 2 medium 3 high 4 nil)))
+        '((set @microwave :temp ?temp) (success))))))
 ```
 
 Bindings are accessed with the `?` prefix:
@@ -1593,7 +1666,11 @@ Bindings are accessed with the `?` prefix:
 (= ?with @master-key)        ; was master-key used as instrument?
 ```
 
-The `?` prefix retrieves the binding value. If a binding is not set, it returns `nil`.
+These nine are the only implicitly bound names. A binding the action did not
+supply reads as `nil`; any other unbound name, `?foo` included, is an `unbound`
+error. `?` is an ordinary character in a name: parameters and `let` bindings are
+bound under their exact spelling, so `?x` and `x` are different variables
+(by convention, write `?x`).
 
 #### Lexical Bindings (Lambda Parameters)
 
@@ -1620,11 +1697,13 @@ GRUE uses a consistent naming scheme for different types of identifiers:
 |---------|----------|----------|
 | `@lowercase` | Entities (objects, rooms) | `@player`, `@terminal-room`, `@brass-key` |
 | `?binding` | Dynamic bindings | `?self`, `?actor`, `?with` |
-| `UPPERCASE` | Flags (constants) | `LOCKED`, `TAKEBIT`, `PERSON` |
-| `lowercase` | Keywords, verbs | `:description`, `open`, `take` |
+| `:lowercase` | Keywords (property names, options) | `:description`, `:locked` |
+| `lowercase` | Verbs, functions, event names | `open`, `held?`, `hacker-helps` |
 
-Entity names use lowercase with hyphens (`@outside-door`), while flags use uppercase
-(`LOCKED`, `OPENBIT`). This distinguishes runtime entity references from static flags.
+Entity names use lowercase with hyphens (`@outside-door`). Flags are ordinary
+boolean properties (`:locked true`). A bare `UPPERCASE` word is not special: like
+any other unbound name it is an `unbound` error; nothing evaluates to its own
+name.
 
 ### Evaluation Order
 

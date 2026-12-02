@@ -39,7 +39,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description "This is the lobby of the Brown Building, an eighteen-story skyscraper which houses the Meteorology Department and other outposts of the Earth Sciences. The elevator is out of order, but a long stairway leads up to the roof, and another leads down to the basement. A revolving door leads out into the night."))))))
+        {:description "This is the lobby of the Brown Building, an eighteen-story skyscraper which houses the Meteorology Department and other outposts of the Earth Sciences. The elevator is out of order, but a long stairway leads up to the roof, and another leads down to the basement. A revolving door leads out into the night."}))))
 
 (room @courtyard
   :description "Small Courtyard"
@@ -53,7 +53,7 @@
   :behaviors (
     :on-enter (fn (?from)
       (cond
-        ((not (:outside ?from))
+        ((not (:outside ?from false))
           '((queue freezing)
             (narrate "As you leave, the door closes and locks behind you.")
             (success)))
@@ -69,7 +69,7 @@
   :behaviors (
     :on-enter (fn (?from)
       (cond
-        ((not (:outside ?from))
+        ((not (:outside ?from false))
           '((queue freezing)
             (narrate "As you leave, the door closes and locks behind you.")
             (success)))
@@ -337,11 +337,11 @@
           ; Animated hand perches on shoulder when held
           (cond
             ((held? ?self)
-              (success :context ((description "The human hand is perched on your shoulder."))))
+              (success :context {:description "The human hand is perched on your shoulder."}))
             (true
-              (success :context ((description "A human hand is here."))))))
+              (success :context {:description "A human hand is here."}))))
         (true
-          (success :context ((description "A dried, mummified human hand lies here."))))))
+          (success :context {:description "A dried, mummified human hand lies here."}))))
 
     :examine (fn ()
       (cond
@@ -405,7 +405,7 @@
           (cond
             ((in? ?self @vat)
               '((narrate "The hand is preoccupied.") (success)))
-            ((:person ?item)
+            ((:person ?item false)
               '((narrate "The hand doesn't react.") (success)))
             (true
               `((narrate
@@ -448,7 +448,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description "A dark shape watches balefully from nearby."))))
+        {:description "A dark shape watches balefully from nearby."}))
 
     :examine (fn ()
       '((focus @flier "Like a black sheet flapping in the wind, the dark flier is hard to see. Red eyes glow like coals on its scaly, bullet-shaped head. Human-like hands clench and unclench. Sharp needles of teeth project wickedly from its twisted jaw.")
@@ -569,4 +569,4 @@
         ; No hand - player is in danger
         (true
           '((narrate "The creature lunges at you with terrifying speed. Its claws tear into you, and the last thing you see is its blood-red mouth descending...")
-            (blocked :reason death :context ((death true))))))))
+            (blocked :reason death :context {:death true}))))))

@@ -24,9 +24,11 @@ from copy import deepcopy
 from .parser import GrueWorld, GrueBehavior
 from .expr import (
     ExprEvaluator, EffectExecutor, EffectInterpreter, GrueFn, Environment, quote_to_data,
-    BehaviorSuccess, BehaviorBlocked, BehaviorRedirect, BehaviorDefault, is_truthy
+    BehaviorSuccess, BehaviorBlocked, BehaviorRedirect, BehaviorDefault, is_truthy,
+    UndeclaredPropertyError,
 )
-from .sexpr import SExpr, Symbol, SList, Keyword, to_string
+from .sexpr import Entity, SExpr, Symbol, SList, Keyword, entity, to_string
+from .values import display
 
 
 # Canonical movement directions and their accepted synonyms. Exits are authored
@@ -167,9 +169,7 @@ class GrueRuntime:
                 if isinstance(params_expr, SList):
                     for p in params_expr.items:
                         if isinstance(p, Symbol):
-                            # Strip leading ? if present
-                            param_name = p.name[1:] if p.name.startswith("?") else p.name
-                            params.append(param_name)
+                            params.append(p.name)
 
                 body = form[3]
                 scoped_functions[name] = GrueFn(params=params, body=body)
@@ -188,8 +188,8 @@ class GrueRuntime:
                 if isinstance(value_expr, (str, int, bool)):
                     scoped_values[name] = value_expr
                 elif isinstance(value_expr, Symbol):
-                    # Could be reference to global or another scoped value
-                    scoped_values[name] = value_expr.name
+                    # `@entity` and `nil` literals; any other bare symbol is data
+                    scoped_values[name] = quote_to_data(value_expr)
                 elif isinstance(value_expr, SList) and len(value_expr) >= 1:
                     # Handle (quote ...) forms - convert to Python data
                     if isinstance(value_expr[0], Symbol) and value_expr[0].name == "quote":
@@ -252,7 +252,7 @@ class GrueRuntime:
             self._add_implied_properties(props)
             state.objects[name] = ObjectState(
                 name=name,
-                location=obj.location,
+                location=entity(obj.location) if obj.location else None,
                 properties=props,
             )
 
@@ -285,7 +285,8 @@ class GrueRuntime:
             return self.get_player_location()
         if obj not in self.state.objects:
             return None
-        return self.state.objects[obj].location
+        loc = self.state.objects[obj].location
+        return entity(loc) if loc else loc
 
     def _get_declared_properties(self, obj: str) -> set[str]:
         """Get the set of declared properties for an object.
@@ -335,7 +336,7 @@ class GrueRuntime:
         """
         declared = self._get_declared_properties(obj)
         if prop not in declared:
-            raise ValueError(
+            raise UndeclaredPropertyError(
                 f"Undeclared property {operation}: (:{prop} {obj}). "
                 f"Declared properties: {sorted(declared)}"
             )
@@ -371,14 +372,9 @@ class GrueRuntime:
         return prop in self._get_declared_properties(obj)
 
     def get_global(self, name: str) -> Any:
-        # Check bindings first (for ?self, ?actor, ?with, ?on, etc.)
-        if name.startswith("?"):
-            binding_name = name[1:]  # Remove ?
-            if binding_name in self.bindings:
-                return self.bindings[binding_name]
-            return None
-
-        # Check entity-scoped values (from (def ...) inside objects/events)
+        # The current action's bindings (?self, ?actor, behavior params) and the
+        # entity scope (from (def ...) inside objects/events), by exact name.
+        # An unset action binding is resolved by the evaluator, not here.
         if name in self.bindings:
             return self.bindings[name]
 
@@ -400,7 +396,7 @@ class GrueRuntime:
         """Get the player's immediate location (may be a vehicle/container, not room)."""
         player = self.state.objects.get(self.player_name)
         if player:
-            return player.location or ""
+            return entity(player.location) if player.location else ""
         return ""
 
     def get_meta_location(self, obj: str) -> str:
@@ -456,12 +452,12 @@ class GrueRuntime:
 
     def get_player_name(self) -> str:
         """Get the player entity name."""
-        return self.player_name
+        return entity(self.player_name)
 
     def get_inventory(self) -> list[str]:
         """Get objects the player is carrying (excludes INVISIBLE items)."""
         return [
-            name for name, obj in self.state.objects.items()
+            entity(name) for name, obj in self.state.objects.items()
             if obj.location == self.player_name
             and name != self.player_name
             and not obj.properties.get("invisible")
@@ -536,7 +532,7 @@ class GrueRuntime:
     def get_contents(self, container: str) -> list[str]:
         # TODO: Do we really have to search through everything?!
         return [
-            name for name, obj in self.state.objects.items()
+            entity(name) for name, obj in self.state.objects.items()
             if obj.location == container
         ]
 
@@ -574,7 +570,7 @@ class GrueRuntime:
 
     def move_object(self, obj: str, dest: str) -> None:
         if obj in self.state.objects:
-            self.state.objects[obj].location = dest
+            self.state.objects[obj].location = entity(dest) if dest else dest
 
     # -------------------------------------------------------------------------
     # Event queue interface
@@ -682,7 +678,7 @@ class GrueRuntime:
             merged_functions = self._functions
 
         # Events use simple bindings (no direct object)
-        bindings = {"actor": self.player_name}
+        bindings = {"?actor": entity(self.player_name)}
         # Merge scoped values into bindings
         if entity_scope:
             bindings = {**entity_scope[1], **bindings}
@@ -735,7 +731,7 @@ class GrueRuntime:
         if not room_name:
             return True
         evaluator = ExprEvaluator(self, self._functions)
-        env = Environment(bindings={"room": room_name})
+        env = Environment(bindings={"?room": entity(room_name)})
         expr = SList([Symbol("lit?"), Symbol("?room")])
         try:
             return is_truthy(evaluator.eval(expr, env))
@@ -768,7 +764,7 @@ class GrueRuntime:
 
         if describe_behavior is not None:
             # Evaluate the :describe behavior
-            bindings = {"self": room_name}
+            bindings = {"?self": entity(room_name)}
             entity_scope = self._build_entity_scope(room.nested_forms)
             result = self._evaluate_behavior(describe_behavior, bindings, entity_scope)
 
@@ -776,7 +772,7 @@ class GrueRuntime:
             if result.context:
                 for key, value in result.context:
                     if key == "description":
-                        return str(value)
+                        return display(value)
 
         # Fall back to ldesc (may be static string or dynamic fn)
         if room.ldesc:
@@ -840,15 +836,15 @@ class GrueRuntime:
                 if len(ldesc) >= 3:
                     body = ldesc[2]
                     evaluator = ExprEvaluator(self, self._functions)
-                    env = Environment(bindings={"self": entity_name})
+                    env = Environment(bindings={"?self": entity(entity_name)})
                     result = evaluator.eval(body, env)
-                    return str(result) if result is not None else ""
+                    return display(result)
 
         # Other expression: try to evaluate it
         evaluator = ExprEvaluator(self, self._functions)
-        env = Environment(bindings={"self": entity_name})
+        env = Environment(bindings={"?self": entity(entity_name)})
         result = evaluator.eval(ldesc, env)
-        return str(result) if result is not None else ""
+        return display(result)
 
     def get_object_fdesc(self, obj_name: str) -> str:
         """Get an object's description for room listings.
@@ -869,7 +865,7 @@ class GrueRuntime:
 
         if describe_behavior is not None:
             # Evaluate the :describe behavior
-            bindings = {"self": obj_name}
+            bindings = {"?self": entity(obj_name)}
             entity_scope = self._build_entity_scope(obj.nested_forms)
             result = self._evaluate_behavior(describe_behavior, bindings, entity_scope)
 
@@ -877,7 +873,7 @@ class GrueRuntime:
             if result.context:
                 for key, value in result.context:
                     if key == "description":
-                        return str(value)
+                        return display(value)
 
         # Fall back to ldesc (which may be dynamic)
         if obj.ldesc:
@@ -910,7 +906,7 @@ class GrueRuntime:
                 obj_state = self.state.objects[name]
                 if obj_state.properties.get("nodesc"):
                     continue
-            result.append(name)
+            result.append(entity(name))
         return result
 
     def get_room_level_objects(self, for_description: bool = True) -> list[str]:
@@ -943,7 +939,7 @@ class GrueRuntime:
             if not obj_state:
                 continue
             if obj_state.location in top_level_locs or name in room_visible:
-                result.append(name)
+                result.append(entity(name))
         return result
 
     def get_exits(self) -> dict[str, str]:
@@ -952,17 +948,40 @@ class GrueRuntime:
         if not room:
             return {}
         # Message-only blocked exits (no destination) aren't traversable exits.
-        return {exit.direction: exit.to for exit in room.exits if exit.to}
+        return {exit.direction: entity(exit.to) for exit in room.exits if exit.to}
 
     def _resolve_symbol(self, sym: Symbol) -> str:
         """Resolve a symbol, looking up ?-prefixed names in bindings."""
         name = sym.name
         if name.startswith("?"):
-            # Look up in current bindings
-            binding_name = name[1:]  # Strip the ?
-            if binding_name in self.bindings:
-                return self.bindings[binding_name]
+            # Look up in current bindings; an unset action binding is nil
+            if name in self.bindings:
+                return self.bindings[name]
+            return None
+        if name.startswith("@"):
+            return entity(name)
         return name
+
+    def action_arg(self, expr: Any) -> Any:
+        """An action argument as written in a ``(do ...)`` form (a literal or a
+        bare symbol) as a value. Used by the test harness and the REPL."""
+        if isinstance(expr, Symbol):
+            return self._resolve_arg_symbol(expr)
+        return expr
+
+    def _resolve_arg_symbol(self, sym: Symbol) -> Any:
+        """A bare symbol in an action's argument position, as a value.
+
+        ``?x`` is its binding, ``@x`` an entity and ``nil`` nil. Any other bare
+        word (a direction, a password, ``high``) is text, as it is when the LLM
+        passes it; a ``:symbol`` parameter turns it into a symbol (see
+        ``_coerce_param``).
+        """
+        if sym.name.lower() == "nil":
+            return None
+        if sym.name.startswith(("?", "@")):
+            return self._resolve_symbol(sym)
+        return sym.name
 
     def _parse_action_sexpr(self, action: SExpr | list) -> tuple[str, str, list[Any]]:
         """Parse an action S-expression into (target, verb, args).
@@ -988,22 +1007,16 @@ class GrueRuntime:
         if len(items) < 3:
             raise ValueError(f"Invalid action format: {action}")
 
-        # First item should be 'do' (Symbol or string)
+        # First item must be the symbol 'do'
         first = items[0]
-        if isinstance(first, Symbol):
-            if first.name != "do":
-                raise ValueError(f"Action must start with 'do': {first}")
-        elif isinstance(first, str):
-            if first != "do":
-                raise ValueError(f"Action must start with 'do': {first}")
-        else:
+        if not (isinstance(first, Symbol) and first.name == "do"):
             raise ValueError(f"Action must start with 'do': {first}")
 
         # Second item is target - evaluate if it's an expression or resolve symbol
         if isinstance(items[1], Symbol):
             target = self._resolve_symbol(items[1])
         elif isinstance(items[1], str):
-            # String target (from quoted expressions)
+            # Entity or string target (from quoted data)
             target = items[1]
         elif isinstance(items[1], SList):
             # Evaluate the expression to get the target
@@ -1025,7 +1038,7 @@ class GrueRuntime:
         for i in range(3, len(items)):
             item = items[i]
             if isinstance(item, Symbol):
-                args.append(self._resolve_symbol(item))
+                args.append(self._resolve_arg_symbol(item))
             elif isinstance(item, SList):
                 # Evaluate expression
                 args.append(evaluator.eval(item))
@@ -1177,6 +1190,14 @@ class GrueRuntime:
         """
         actor = self.player_name
 
+        # The action boundary: callers (the REPL, the LLM, tests, redirects) hand
+        # over names as text. `@name` becomes an entity here, once.
+        target = entity(target) if isinstance(target, str) and target.startswith("@") else target
+        args = tuple(
+            entity(a) if isinstance(a, str) and a.startswith("@") else a
+            for a in args
+        )
+
         # Handle movement specially - target is a pseudo-object
         if verb == "go":
             if not args:
@@ -1250,14 +1271,16 @@ class GrueRuntime:
         # Auto-bound: ?self, ?actor, ?value (first positional arg for convenience)
         # Positional: behavior.params[i] = args[i]
         bindings = {
-            "self": target,
-            "actor": actor,
+            "?self": target,
+            "?actor": entity(actor),
         }
         # Bind ?value to first positional arg if any (convenience for simple behaviors)
         if args:
-            bindings["value"] = args[0]
+            bindings["?value"] = args[0]
         for i, param in enumerate(behavior.params):
-            bindings[param] = args[i]
+            bindings[param] = self._coerce_param(
+                args[i], behavior.param_types.get(param)
+            )
 
         # Build entity scope from nested forms
         entity_scope = self._build_entity_scope(obj_def.nested_forms)
@@ -1272,6 +1295,21 @@ class GrueRuntime:
                 return default_result
 
         return result
+
+    @staticmethod
+    def _coerce_param(value: Any, ptype: str | None) -> Any:
+        """Give an action argument the type its parameter declares.
+
+        Arguments arrive as text from the REPL, the LLM and redirects. A
+        ``:symbol`` parameter receives a symbol, a ``:string`` parameter a
+        string (so ``(do @pc :login xyzzy)`` still works), and everything else
+        is passed as given.
+        """
+        if ptype == "symbol" and isinstance(value, str) and not isinstance(value, Entity):
+            return Symbol(str(value))
+        if ptype == "string" and isinstance(value, Symbol):
+            return value.name
+        return value
 
     def _check_room_before_action(
         self,
@@ -1312,7 +1350,7 @@ class GrueRuntime:
         # Set up bindings
         # :before-action (fn (?verb ?target) ...) or (fn (?verb ?target ?args) ...)
         bindings = {
-            "actor": actor,
+            "?actor": entity(actor),
         }
 
         # Bind positional params
@@ -1362,8 +1400,8 @@ class GrueRuntime:
         # :on-enter (fn (?from-room) ...)
         # ?self is the room being entered
         bindings = {
-            "self": room_name,
-            "actor": actor,
+            "?self": entity(room_name),
+            "?actor": entity(actor),
         }
 
         # Bind positional params (typically just ?from-room)
@@ -1406,12 +1444,12 @@ class GrueRuntime:
 
         # Set up bindings for evaluation
         bindings = {
-            "self": obj_name,
-            "actor": actor,
+            "?self": entity(obj_name),
+            "?actor": entity(actor),
         }
         # Bind ?value to first positional arg if any (convenience for simple behaviors)
         if args:
-            bindings["value"] = args[0]
+            bindings["?value"] = args[0]
 
         # Evaluate the default behavior
         return self._evaluate_behavior(default_behavior, bindings)
@@ -1749,8 +1787,7 @@ class GrueRuntime:
             return
 
         for key, value in result.context:
-            # Check for death=true (handles both boolean True and string "True")
-            if key == "death" and value in (True, "True", "true"):
+            if key == "death" and value is True:
                 # Set player dead property (stored without colon prefix)
                 player = self.player_name
                 if player and player in self.state.objects:
@@ -1769,7 +1806,7 @@ class GrueRuntime:
             return
 
         for key, value in result.context:
-            if key == "victory" and value in (True, "True", "true"):
+            if key == "victory" and value is True:
                 player = self.player_name
                 if player and player in self.state.objects:
                     self.state.objects[player].properties["won"] = True

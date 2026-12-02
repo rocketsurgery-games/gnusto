@@ -18,7 +18,7 @@ Example:
 from dataclasses import dataclass, field
 from typing import Any
 
-from .sexpr import SExpr, Symbol, Keyword, SList, to_string
+from .sexpr import SExpr, Symbol, Keyword, SList, SMap, to_string
 
 # Types that are considered "primitive" for equality comparison
 _PRIMITIVE_TYPES = (str, int, bool, type(None))
@@ -94,6 +94,10 @@ class Reducer:
             return self._reduce_symbol(expr, bindings)
         if isinstance(expr, (Keyword, str, int, bool)) or expr is None:
             return expr
+
+        # Map literals: reduce every key and value
+        if isinstance(expr, SMap):
+            return SMap([self._reduce(item, bindings) for item in expr.items])
 
         # Lists (function calls, special forms)
         if isinstance(expr, SList):
@@ -420,6 +424,8 @@ class Reducer:
                         return SList([Symbol("unquote-splicing"), self._reduce(e.items[1], bindings)])
                 # Recurse into list
                 return SList([reduce_qq(item) for item in e.items])
+            if isinstance(e, SMap):
+                return SMap([reduce_qq(item) for item in e.items])
             return e
 
         return SList([Symbol("quasiquote"), reduce_qq(expr.items[1])])

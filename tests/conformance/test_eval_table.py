@@ -21,10 +21,14 @@ from grue.expr import (
     EvalError,
     ExprEvaluator,
     GrueFn,
+    GrueOverflowError,
+    GrueTypeError,
     UnboundVariableError,
+    UndeclaredPropertyError,
     _get_cached_builtin_functions,
 )
-from grue.sexpr import Keyword, SExprError, SList, Symbol, parse_all, to_string
+from grue.gmap import GrueMap
+from grue.sexpr import Entity, Keyword, SExprError, SList, SMap, Symbol, parse_all, to_string
 
 HERE = Path(__file__).parent
 TABLE = HERE / "eval.grue"
@@ -38,16 +42,12 @@ ERROR_KINDS = {
     "div-zero",
     "syntax-error",
     "undeclared-property",
+    "overflow",
     "eval-error",
 }
 TAGS = {
     ":quirk",
-    ":symbols-are-strings",
-    ":bool-is-int",
-    ":str-uses-python",
     ":self-evaluating-names",
-    ":python-type-error",
-    ":bigint",
 }
 OPS = {"eval", "read", "roundtrip"}
 
@@ -113,14 +113,15 @@ def show_datum(d) -> str:
         return _quote(d)
     if isinstance(d, (SList, list, tuple)):
         return "(" + " ".join(show_datum(x) for x in d) + ")"
+    if isinstance(d, SMap):
+        return "{" + " ".join(show_datum(x) for x in d.items) + "}"
     raise TypeError(f"cannot print datum {d!r}")
 
 
 def show_value(v) -> str:
     """Canonical text of an evaluated Python value.
 
-    Python has no entity type: a string that starts with ``@`` is printed as an
-    entity (see the header of eval.grue).
+    Entities print as ``@name`` and symbols bare; a string is always quoted.
     """
     if v is None:
         return "nil"
@@ -128,13 +129,17 @@ def show_value(v) -> str:
         return "true" if v else "false"
     if isinstance(v, int):
         return str(v)
+    if isinstance(v, Entity):
+        return str(v)
     if isinstance(v, str):
-        return v if v.startswith("@") else _quote(v)
+        return _quote(v)
     if isinstance(v, Keyword):
         return f":{v.name}"
+    if isinstance(v, Symbol):
+        return v.name
     if isinstance(v, (list, tuple)):
         return "(" + " ".join(show_value(x) for x in v) + ")"
-    if isinstance(v, dict):
+    if isinstance(v, GrueMap):
         return "{" + " ".join(f"{show_value(k)} {show_value(x)}" for k, x in v.items()) + "}"
     if isinstance(v, GrueFn):
         return f"<fn/{len(v.params)}>"
@@ -148,7 +153,7 @@ def show_value(v) -> str:
 _EVAL_ERROR_KINDS = [
     (r"^Unknown function", "unbound"),
     (r"Division by zero|Modulo by zero", "div-zero"),
-    (r"expects \S+ arguments?\b|requires (at least|exactly) .*argument", "arity"),
+    (r"expects (at least )?\S+ arguments?\b|requires (at least|exactly) .*argument", "arity"),
     (r"^'(defn|fn)' (name|params|parameter)|^'(for|doseq)' (bindings|requires)"
      r"|binding variable must be", "syntax-error"),
     (r"must be (int|a list|a sequence|a function)|requires a list|expects sequence"
@@ -161,6 +166,12 @@ def error_kind(exc: BaseException) -> str:
         return "parse-error"
     if isinstance(exc, UnboundVariableError):
         return "unbound"
+    if isinstance(exc, UndeclaredPropertyError):
+        return "undeclared-property"
+    if isinstance(exc, GrueOverflowError):
+        return "overflow"
+    if isinstance(exc, GrueTypeError):
+        return "type-error"
     if isinstance(exc, EvalError):
         msg = str(exc)
         for pattern, kind in _EVAL_ERROR_KINDS:
@@ -169,10 +180,6 @@ def error_kind(exc: BaseException) -> str:
         return "eval-error"
     if isinstance(exc, ValueError) and "Undeclared property" in str(exc):
         return "undeclared-property"
-    if isinstance(exc, TypeError):
-        # A raw Python TypeError escaping the evaluator: recorded as type-error,
-        # and every such case is tagged :python-type-error.
-        return "type-error"
     raise exc  # unmapped exception class: fail loudly rather than guess
 
 

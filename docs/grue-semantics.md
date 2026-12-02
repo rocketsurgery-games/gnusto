@@ -49,13 +49,13 @@ are read case-insensitively (`TRUE` reads as `true`).
 - Functions are equal only to themselves.
 
 `=` is variadic: `(= a b c)` is true when all are equal. `(not= ...)` is its
-negation. (pending: `gnusto-8e81`)
+negation.
 
 ### Ordering
 
 `<`, `>`, `<=`, `>=` are variadic and accept **integers only**: `(< 1 2 3)`.
 Comparing anything else is a `type-error`. There is no implicit ordering of
-strings, entities or mixed types. (pending: `gnusto-8e81`)
+strings, entities or mixed types.
 
 ### Truthiness
 
@@ -76,7 +76,7 @@ A bare symbol in code is a variable reference, resolved in this order:
 
 An unresolved symbol is an `unbound` error. Nothing evaluates to its own name:
 the old fallback that made unknown ALL-CAPS symbols evaluate to themselves is
-gone. (pending: `gnusto-8e81`)
+gone.
 
 `@name` is not a symbol: it is an entity literal and evaluates to that entity.
 Referring to an entity the world does not define is an `unknown-entity` error
@@ -85,8 +85,7 @@ at load time (lint) and at runtime.
 ### The `?` prefix
 
 `?` is an ordinary character in a name, so `?x` and `x` are **different
-variables**. (pending: `gnusto-8e81`; the old runtime bound every
-parameter under both spellings.) By convention, behavior and function
+variables**. By convention, behavior and function
 parameters and `let` bindings use `?x`.
 
 The **action bindings** are the only implicitly bound names:
@@ -118,7 +117,7 @@ Integers are signed 64-bit. Arithmetic that overflows is an `overflow` error.
   of the divisor): `(/ -7 2)` is `-4`, `(mod -7 2)` is `1`. Dividing by zero is
   a `div-by-zero` error.
 - Every arithmetic operator accepts integers only; `(+ 1 "a")`, `(+ true 1)`
-  and `(* "ab" 2)` are `type-error`s. (pending: `gnusto-8e81`)
+  and `(* "ab" 2)` are `type-error`s.
 
 ## 4. Strings and printing
 
@@ -143,21 +142,22 @@ There are two printed forms of a value:
 | function | `#<fn>` | `#<fn>` |
 
 Collections always print their elements in readable form, as Clojure does.
-(pending: `gnusto-5026`)
+
+`str`, `join` and the text of output effects use display; `pr-str`, `print`, the
+REPL, traces and error messages use readable.
 
 ## 5. Collections
 
 Lists and maps are immutable; every "update" returns a new value.
 
 - A **map** is written `{:k v ...}` and built with `(hash-map :k v ...)`.
-  (pending: `gnusto-024c`)
   Maps keep insertion order for printing and iteration; re-associating an
   existing key keeps its position.
 - `(:k m)` and `(:k m default)` look a key up in a map; `get`, `get-in`,
   `assoc`, `assoc-in`, `dissoc`, `keys`, `vals`, `contains?` work as in
   Clojure.
-- A list is not a map: `(:k '(:k 1))` is a `type-error`. (pending: `gnusto-024c`;
-  nothing in the games uses keyword lists as maps.)
+- A list is not a map: `(:k '(:k 1))` is a `type-error`. (Nothing
+  in the games used keyword lists as maps.)
 - Sequence functions (`first`, `rest`, `count`, `empty?`, `map`, `filter`,
   `reduce`, ...) accept lists, and `nil` as the empty sequence. Strings are not
   sequences; use string functions.
@@ -168,7 +168,7 @@ Lists and maps are immutable; every "update" returns a new value.
 entity (or by its kind); reading an undeclared property is an
 `undeclared-property` error unless a default is given: `(:p @obj default)`
 returns `default` when `:p` is undeclared. Writing an undeclared property is
-always an error. (pending: `gnusto-3e7e` for the read side)
+always an error.
 
 ## 6. Effects and outcomes
 

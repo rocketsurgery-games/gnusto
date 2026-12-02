@@ -45,7 +45,7 @@ They share one skeleton (abbreviated `grue-lurks`):
           `((set @player :dark-turns ,?n) (success))))
       (true                                                  ; grace spent -> death
         (blocked :reason death
-                 :context ((death true) (description "... a lurking grue!"))))))
+                 :context {:death true :description "... a lurking grue!"}))))
 ```
 
 Everything but the four cells in the table above is identical ceremony.

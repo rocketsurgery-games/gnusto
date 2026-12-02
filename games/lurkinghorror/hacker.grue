@@ -49,7 +49,7 @@
     ; ?item is the object being shown to the hacker
     :show (fn (?item) (cond
       ; Show food
-      ((:food ?item) '((say @hacker "Winnage! I could do with some of that.") (success "shown food")))
+      ((:food ?item false) '((say @hacker "Winnage! I could do with some of that.") (success "shown food")))
 
       ; Show specific items
       ((= ?item @smooth-stone)  '((say @hacker "Odd-looking thing. Are you a rock-jock?") (success "shown stone")))
@@ -166,7 +166,7 @@
           (blocked "hacker wants food first")))
 
       ; Ask for other keys
-      ((:key ?item)
+      ((:key ?item false)
         '((say @hacker "Those are boring old keys. They don't open anything interesting.")
           (blocked "hacker won't give boring keys")))
 

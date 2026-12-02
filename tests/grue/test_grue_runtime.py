@@ -3,6 +3,7 @@
 import pytest
 from pathlib import Path
 
+from grue.sexpr import Symbol
 from grue import (
     parse_grue,
     load_grue,
@@ -17,48 +18,48 @@ class TestBasicRuntime:
     def test_init_state(self):
         """Runtime initializes state from world definition."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby" :properties (:lit true))
-        (object PLAYER :location LOBBY :properties (:person true))
-        (object KEY :location LOBBY :properties (:takeable true))
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby" :properties (:lit true))
+        (object @PLAYER :location @LOBBY :properties (:person true))
+        (object @KEY :location @LOBBY :properties (:takeable true))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        assert runtime.get_player_location() == "LOBBY"
-        assert "KEY" in runtime.get_visible_objects()
+        assert runtime.get_player_location() == "@LOBBY"
+        assert "@KEY" in runtime.get_visible_objects()
         assert len(runtime.get_inventory()) == 0
 
     def test_room_description(self):
         """Can get room descriptions."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "The main lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "The main lobby")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         assert runtime.get_room_description() == "The main lobby"
-        assert runtime.get_room_description("LOBBY") == "The main lobby"
+        assert runtime.get_room_description("@LOBBY") == "The main lobby"
 
     def test_exits(self):
         """Can get available exits."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY
           :description "A lobby"
-          :exits ((north :to HALLWAY) (east :to GARDEN)))
-        (room HALLWAY :description "A hallway")
-        (room GARDEN :description "A garden")
-        (object PLAYER :location LOBBY)
+          :exits ((north :to @HALLWAY) (east :to @GARDEN)))
+        (room @HALLWAY :description "A hallway")
+        (room @GARDEN :description "A garden")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         exits = runtime.get_exits()
-        assert exits["north"] == "HALLWAY"
-        assert exits["east"] == "GARDEN"
+        assert exits["north"] == "@HALLWAY"
+        assert exits["east"] == "@GARDEN"
 
 
 class TestSimpleMovement:
@@ -67,26 +68,26 @@ class TestSimpleMovement:
     def test_go_direction(self):
         """Can move through simple exits."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby" :exits ((north :to HALLWAY)))
-        (room HALLWAY :description "A hallway")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby" :exits ((north :to @HALLWAY)))
+        (room @HALLWAY :description "A hallway")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        assert runtime.get_player_location() == "LOBBY"
+        assert runtime.get_player_location() == "@LOBBY"
 
         result = runtime.do("_movement", "go", "north")
         assert result.outcome == "success"
-        assert runtime.get_player_location() == "HALLWAY"
+        assert runtime.get_player_location() == "@HALLWAY"
 
     def test_go_invalid_direction(self):
         """Cannot go in invalid direction."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -98,19 +99,19 @@ class TestSimpleMovement:
     def test_blocked_message_exit(self):
         """A message-only :blocked exit refuses movement with its message."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby"
-          :exits ((north :to HALLWAY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby"
+          :exits ((north :to @HALLWAY)
                   (west :blocked "You would need a machete to go further west.")))
-        (room HALLWAY :description "A hallway")
-        (object PLAYER :location LOBBY)
+        (room @HALLWAY :description "A hallway")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         result = runtime.do("_movement", "go", "west")
         assert result.outcome == "blocked"
-        assert runtime.get_player_location() == "LOBBY"
+        assert runtime.get_player_location() == "@LOBBY"
         ctx = dict(result.context)
         assert ctx["message"] == "You would need a machete to go further west."
 
@@ -127,12 +128,12 @@ class TestSimpleMovement:
         (go northeast) hit no-exit at a room whose exit was authored as "ne".
         """
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby"
-          :exits ((ne :to VAULT) (north :to HALLWAY)))
-        (room VAULT :description "A vault")
-        (room HALLWAY :description "A hallway")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby"
+          :exits ((ne :to @VAULT) (north :to @HALLWAY)))
+        (room @VAULT :description "A vault")
+        (room @HALLWAY :description "A hallway")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -140,13 +141,13 @@ class TestSimpleMovement:
         # "northeast" resolves to the exit authored as "ne".
         result = runtime.do("_movement", "go", "northeast")
         assert result.outcome == "success"
-        assert runtime.get_player_location() == "VAULT"
+        assert runtime.get_player_location() == "@VAULT"
 
         # Reset and confirm the abbreviation "n" resolves to "north".
-        runtime.state.objects["PLAYER"].location = "LOBBY"
+        runtime.state.objects["@PLAYER"].location = "@LOBBY"
         result = runtime.do("_movement", "go", "n")
         assert result.outcome == "success"
-        assert runtime.get_player_location() == "HALLWAY"
+        assert runtime.get_player_location() == "@HALLWAY"
 
 
 class TestBehaviorExecution:
@@ -155,11 +156,11 @@ class TestBehaviorExecution:
     def test_simple_success_behavior(self):
         """Simple always-succeeds behavior."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object DOOR
-          :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @DOOR
+          :location @LOBBY
           :properties (:door true)
           :behaviors (
             :open (fn ()
@@ -169,17 +170,17 @@ class TestBehaviorExecution:
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("DOOR", "open")
+        result = runtime.do("@DOOR", "open")
         assert result.outcome == "success"
 
     def test_conditional_behavior(self):
         """Behavior with conditions."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object DOOR
-          :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @DOOR
+          :location @LOBBY
           :properties (:door true :locked true)
           :behaviors (
             :open (fn ()
@@ -191,18 +192,18 @@ class TestBehaviorExecution:
         runtime = GrueRuntime(world)
 
         # Door is locked, so should be blocked
-        result = runtime.do("DOOR", "open")
+        result = runtime.do("@DOOR", "open")
         assert result.outcome == "blocked"
         # Note: reason codes are deprecated, always returns "unknown"
 
     def test_behavior_with_effects(self):
         """Behavior that modifies state."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object DOOR
-          :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @DOOR
+          :location @LOBBY
           :properties (:door true :locked true)
           :behaviors (
             :unlock (fn ()
@@ -214,46 +215,46 @@ class TestBehaviorExecution:
         runtime = GrueRuntime(world)
 
         # Door starts locked
-        assert runtime.state.objects["DOOR"].properties.get("locked")
+        assert runtime.state.objects["@DOOR"].properties.get("locked")
 
-        result = runtime.do("DOOR", "unlock")
+        result = runtime.do("@DOOR", "unlock")
         assert result.outcome == "success"
 
         # Now unlocked
-        assert not runtime.state.objects["DOOR"].properties.get("locked")
+        assert not runtime.state.objects["@DOOR"].properties.get("locked")
 
     def test_behavior_with_context(self):
         """Behavior returns context hints."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object DOOR
-          :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @DOOR
+          :location @LOBBY
           :behaviors (
             :open (fn ()
               (cond
-                (true (success :context ((mechanism push-bar))))))))
+                (true (success :context {:mechanism "push-bar"}))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("DOOR", "open")
+        result = runtime.do("@DOOR", "open")
         assert result.outcome == "success"
         assert ("mechanism", "push-bar") in result.context
 
     def test_no_behavior_for_verb(self):
         """Object without behavior for verb."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object ROCK :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @ROCK :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("ROCK", "open")
+        result = runtime.do("@ROCK", "open")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
@@ -264,14 +265,14 @@ class TestMovementViaDoors:
     def test_door_with_through_behavior(self):
         """Exit via door triggers through behavior and completes movement."""
         source = """
-        (world :player PLAYER)
-        (room OUTSIDE
+        (world :player @PLAYER)
+        (room @OUTSIDE
           :description "Outside"
-          :exits ((in :to LOBBY :via DOOR)))
-        (room LOBBY :description "Lobby")
-        (object PLAYER :location OUTSIDE)
-        (object DOOR
-          :location OUTSIDE
+          :exits ((in :to @LOBBY :via @DOOR)))
+        (room @LOBBY :description "Lobby")
+        (object @PLAYER :location @OUTSIDE)
+        (object @DOOR
+          :location @OUTSIDE
           :behaviors (
             :through (fn ()
               (cond
@@ -280,12 +281,12 @@ class TestMovementViaDoors:
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        assert runtime.get_player_location() == "OUTSIDE"
+        assert runtime.get_player_location() == "@OUTSIDE"
 
-        # Going "in" triggers DOOR's through behavior, which allows passage
+        # Going "in" triggers @DOOR's through behavior, which allows passage
         result = runtime.do("_movement", "go", "in")
         assert result.outcome == "success"
-        assert runtime.get_player_location() == "LOBBY"
+        assert runtime.get_player_location() == "@LOBBY"
 
 
 class TestVictoryDefeat:
@@ -294,11 +295,11 @@ class TestVictoryDefeat:
     def test_victory_condition(self):
         """Victory condition check."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (room ENDROOM :description "The end")
-        (object PLAYER :location LOBBY)
-        (victory :when (= (loc PLAYER) ENDROOM))
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (room @ENDROOM :description "The end")
+        (object @PLAYER :location @LOBBY)
+        (victory :when (= (loc @PLAYER) @ENDROOM))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -306,24 +307,24 @@ class TestVictoryDefeat:
         assert not runtime.check_victory()
 
         # Move player to end room
-        runtime.state.objects["PLAYER"].location = "ENDROOM"
+        runtime.state.objects["@PLAYER"].location = "@ENDROOM"
         assert runtime.check_victory()
 
     def test_defeat_condition(self):
         """Defeat condition check."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby" :properties (:lit true))
-        (room DARKNESS :description "Darkness")
-        (object PLAYER :location LOBBY)
-        (defeat EATEN-BY-GRUE :when (= (loc PLAYER) DARKNESS))
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby" :properties (:lit true))
+        (room @DARKNESS :description "Darkness")
+        (object @PLAYER :location @LOBBY)
+        (defeat EATEN-BY-GRUE :when (= (loc @PLAYER) @DARKNESS))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         assert runtime.check_defeat() is None
 
-        runtime.state.objects["PLAYER"].location = "DARKNESS"
+        runtime.state.objects["@PLAYER"].location = "@DARKNESS"
         assert runtime.check_defeat() == "EATEN-BY-GRUE"
 
 
@@ -375,36 +376,36 @@ class TestInventoryManagement:
     def test_visible_objects(self):
         """Objects in room are visible."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object KEY :location LOBBY :properties (:takeable true))
-        (object COIN :location PLAYER :properties (:takeable true))
-        (object HIDDEN :location ELSEWHERE)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @KEY :location @LOBBY :properties (:takeable true))
+        (object @COIN :location @PLAYER :properties (:takeable true))
+        (object @HIDDEN :location @ELSEWHERE)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         visible = runtime.get_visible_objects()
-        assert "KEY" in visible
-        assert "COIN" in visible  # In inventory is visible
-        assert "HIDDEN" not in visible
+        assert "@KEY" in visible
+        assert "@COIN" in visible  # In inventory is visible
+        assert "@HIDDEN" not in visible
 
     def test_inventory(self):
-        """Objects with PLAYER location are inventory."""
+        """Objects with @PLAYER location are inventory."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object KEY :location PLAYER :properties (:takeable true))
-        (object LAMP :location LOBBY :properties (:takeable true))
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @KEY :location @PLAYER :properties (:takeable true))
+        (object @LAMP :location @LOBBY :properties (:takeable true))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         inv = runtime.get_inventory()
-        assert "KEY" in inv
-        assert "LAMP" not in inv
+        assert "@KEY" in inv
+        assert "@LAMP" not in inv
 
 
 class TestReset:
@@ -413,29 +414,29 @@ class TestReset:
     def test_reset_state(self):
         """Reset restores initial state."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (room GARDEN :description "A garden")
-        (object PLAYER :location LOBBY :properties (:score 0 :moves 0))
-        (object KEY :location LOBBY :properties (:takeable true))
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (room @GARDEN :description "A garden")
+        (object @PLAYER :location @LOBBY :properties (:score 0 :moves 0))
+        (object @KEY :location @LOBBY :properties (:takeable true))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         # Modify state
-        runtime.state.objects["PLAYER"].location = "GARDEN"
-        runtime.state.objects["KEY"].location = "PLAYER"
-        runtime.set_object_property("PLAYER", "score", 100)
+        runtime.state.objects["@PLAYER"].location = "@GARDEN"
+        runtime.state.objects["@KEY"].location = "@PLAYER"
+        runtime.set_object_property("@PLAYER", "score", 100)
 
-        assert runtime.get_player_location() == "GARDEN"
-        assert "KEY" in runtime.get_inventory()
+        assert runtime.get_player_location() == "@GARDEN"
+        assert "@KEY" in runtime.get_inventory()
 
         # Reset
         runtime.reset()
 
-        assert runtime.get_player_location() == "LOBBY"
-        assert "KEY" not in runtime.get_inventory()
-        assert runtime.get_object_property("PLAYER", "score") == 0
+        assert runtime.get_player_location() == "@LOBBY"
+        assert "@KEY" not in runtime.get_inventory()
+        assert runtime.get_object_property("@PLAYER", "score") == 0
 
 
 class TestEventQueue:
@@ -444,9 +445,9 @@ class TestEventQueue:
     def test_queue_basic(self):
         """Can queue and check events."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -465,62 +466,62 @@ class TestEventQueue:
     def test_queue_with_countdown(self):
         """Can queue events with countdown."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        runtime.queue_event("LANTERN", 200)
-        assert runtime.is_queued("LANTERN")
-        assert runtime.get_queue_countdown("LANTERN") == 200
+        runtime.queue_event("@LANTERN", 200)
+        assert runtime.is_queued("@LANTERN")
+        assert runtime.get_queue_countdown("@LANTERN") == 200
 
     def test_queue_in_behavior(self):
         """Behaviors can use queue and queued? predicates."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object BUTTON
-          :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @BUTTON
+          :location @LOBBY
           :behaviors (
             :push (fn ()
               (cond
                 ((queued? ALARM)
-                  '((dequeue ALARM) (success :context ((result alarm-off)))))
+                  '((dequeue ALARM) (success :context {:result (quote alarm-off)})))
                 (true
-                  '((queue ALARM) (success :context ((result alarm-on)))))))))
+                  '((queue ALARM) (success :context {:result (quote alarm-on)})))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         # First push queues alarm
-        result = runtime.do("BUTTON", "push")
+        result = runtime.do("@BUTTON", "push")
         assert result.outcome == "success"
-        assert ("result", "alarm-on") in result.context
+        assert ("result", Symbol("alarm-on")) in result.context
         assert runtime.is_queued("ALARM")
 
         # Second push dequeues alarm
-        result = runtime.do("BUTTON", "push")
+        result = runtime.do("@BUTTON", "push")
         assert result.outcome == "success"
-        assert ("result", "alarm-off") in result.context
+        assert ("result", Symbol("alarm-off")) in result.context
         assert not runtime.is_queued("ALARM")
 
     def test_queue_blocks_action(self):
         """Queued events can block actions."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object PC
-          :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @PC
+          :location @LOBBY
           :behaviors (
             :turn-off (fn ()
               (cond
                 ((queued? HACKER-HELPS)
                   (blocked :reason hacker-interference
-                           :context ((blocker HACKER))))
+                           :context {:blocker @HACKER}))
                 (true
                   (success))))))
         """
@@ -528,23 +529,23 @@ class TestEventQueue:
         runtime = GrueRuntime(world)
 
         # Without queue, action succeeds
-        result = runtime.do("PC", "turn-off")
+        result = runtime.do("@PC", "turn-off")
         assert result.outcome == "success"
 
         # Queue the event
         runtime.queue_event("HACKER-HELPS")
 
         # Now action is blocked
-        result = runtime.do("PC", "turn-off")
+        result = runtime.do("@PC", "turn-off")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
     def test_reset_clears_queues(self):
         """Reset clears all queued events."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -566,49 +567,49 @@ class TestRedirectFollowing:
     def test_simple_redirect(self):
         """Redirect is followed automatically."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object CHAIR :location LOBBY :properties (:furniture true)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @CHAIR :location @LOBBY :properties (:furniture true)
           :behaviors (
             :sit (fn ()
               (cond
-                (true '((move PLAYER CHAIR)
+                (true '((move @PLAYER @CHAIR)
                         (success :message "You sit in the chair.")))))))
-        (object DESK :location LOBBY
+        (object @DESK :location @LOBBY
           :behaviors (
             :sit-at (fn ()
               (cond
-                (true (redirect :action (do CHAIR :sit)))))))
+                (true (redirect :action (do @CHAIR :sit)))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        # sit-at DESK should redirect to sit CHAIR
-        result = runtime.do("DESK", "sit-at")
+        # sit-at @DESK should redirect to sit @CHAIR
+        result = runtime.do("@DESK", "sit-at")
         assert result.outcome == "success"
         assert len(result.redirects) == 1
-        assert runtime.state.objects["PLAYER"].location == "CHAIR"
+        assert runtime.state.objects["@PLAYER"].location == "@CHAIR"
 
     def test_redirect_chain(self):
         """Multiple redirects are followed."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object THING :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @THING :location @LOBBY
           :behaviors (
             :final (fn ()
               (cond (true (success :message "Reached final!"))))
             :middle (fn ()
-              (cond (true (redirect :action (do THING :final)))))
+              (cond (true (redirect :action (do @THING :final)))))
             :start (fn ()
-              (cond (true (redirect :action (do THING :middle)))))))
+              (cond (true (redirect :action (do @THING :middle)))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("THING", "start")
+        result = runtime.do("@THING", "start")
         assert result.outcome == "success"
         assert len(result.redirects) == 2
         assert ("message", "Reached final!") in result.context
@@ -616,10 +617,10 @@ class TestRedirectFollowing:
     def test_redirect_to_blocked(self):
         """Redirect to blocked action returns blocked."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object DOOR :location LOBBY :properties (:locked true)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @DOOR :location @LOBBY :properties (:locked true)
           :behaviors (
             :open (fn ()
               (cond
@@ -627,12 +628,12 @@ class TestRedirectFollowing:
                 (true (success))))
             :enter (fn ()
               (cond
-                (true (redirect :action (do DOOR :open)))))))
+                (true (redirect :action (do @DOOR :open)))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("DOOR", "enter")
+        result = runtime.do("@DOOR", "enter")
         assert result.outcome == "blocked"
         # Reason codes deprecated
         assert len(result.redirects) == 1
@@ -640,41 +641,41 @@ class TestRedirectFollowing:
     def test_redirect_loop_detection(self):
         """Redirect loops are detected and return error."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object THING :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @THING :location @LOBBY
           :behaviors (
             :action-a (fn ()
-              (cond (true (redirect :action (do THING :action-b)))))
+              (cond (true (redirect :action (do @THING :action-b)))))
             :action-b (fn ()
-              (cond (true (redirect :action (do THING :action-a)))))))
+              (cond (true (redirect :action (do @THING :action-a)))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("THING", "action-a")
+        result = runtime.do("@THING", "action-a")
         assert result.outcome == "error"
         assert "loop" in result.error.lower()
 
     def test_redirect_preserves_context(self):
         """Context from redirect is preserved."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object THING :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @THING :location @LOBBY
           :behaviors (
             :target (fn ()
               (cond (true (success :final true))))
             :source (fn ()
-              (cond (true (redirect :action (do THING :target)
+              (cond (true (redirect :action (do @THING :target)
                                     :redirected true))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("THING", "source")
+        result = runtime.do("@THING", "source")
         assert result.outcome == "success"
         # Both contexts should be present
         assert ("redirected", True) in result.context
@@ -688,10 +689,10 @@ class TestDefaultGlobals:
     def test_properties_in_behavior_conditions(self):
         """Object properties can be checked in behavior conditions."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object THING :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @THING :location @LOBBY
           :properties (:counter 5)
           :behaviors (
             :examine (fn ()
@@ -704,17 +705,17 @@ class TestDefaultGlobals:
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("THING", "examine")
+        result = runtime.do("@THING", "examine")
         assert result.outcome == "success"
         assert ("message", "Counter is high") in result.context
 
     def test_properties_modified_by_effects(self):
         """Object properties can be modified by set effects."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object BUTTON :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @BUTTON :location @LOBBY
           :properties (:counter 0)
           :behaviors (
             :push (fn ()
@@ -725,11 +726,11 @@ class TestDefaultGlobals:
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        assert runtime.get_object_property("BUTTON", "counter") == 0
-        runtime.do("BUTTON", "push")
-        assert runtime.get_object_property("BUTTON", "counter") == 1
-        runtime.do("BUTTON", "push")
-        assert runtime.get_object_property("BUTTON", "counter") == 2
+        assert runtime.get_object_property("@BUTTON", "counter") == 0
+        runtime.do("@BUTTON", "push")
+        assert runtime.get_object_property("@BUTTON", "counter") == 1
+        runtime.do("@BUTTON", "push")
+        assert runtime.get_object_property("@BUTTON", "counter") == 2
 
 
 class TestEventSystem:
@@ -738,12 +739,12 @@ class TestEventSystem:
     def test_event_fires_when_queued(self):
         """Events fire when queued and processed."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
 
         (event test-event
-          :on-turn (success :context ((message "Event fired"))))
+          :on-turn (success :context {:message "Event fired"}))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -761,13 +762,13 @@ class TestEventSystem:
     def test_event_location_constraint(self):
         """Events with location only fire when player is there."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (room GARDEN :description "A garden")
-        (object PLAYER :location GARDEN)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (room @GARDEN :description "A garden")
+        (object @PLAYER :location @GARDEN)
 
         (event lobby-only
-          :location LOBBY
+          :location @LOBBY
           :on-turn (success))
         """
         world = parse_grue(source)
@@ -775,12 +776,12 @@ class TestEventSystem:
 
         runtime.queue_event("lobby-only")
 
-        # Player is in GARDEN, event shouldn't fire
+        # Player is in @GARDEN, event shouldn't fire
         results = runtime.process_events()
         assert len(results) == 0
 
-        # Move player to LOBBY
-        runtime.state.objects["PLAYER"].location = "LOBBY"
+        # Move player to @LOBBY
+        runtime.state.objects["@PLAYER"].location = "@LOBBY"
         results = runtime.process_events()
         assert len(results) == 1
         assert results[0].outcome == "success"
@@ -794,12 +795,12 @@ class TestEventSystem:
         - countdown=3 fires on the third call, etc.
         """
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
 
         (event delayed-event
-          :on-turn (success :context ((message "Event fired"))))
+          :on-turn (success :context {:message "Event fired"}))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -825,14 +826,14 @@ class TestEventSystem:
     def test_event_staged_logic(self):
         """Events can dequeue themselves after completing their sequence."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
 
         (event hacker-helps
-          :location LOBBY
+          :location @LOBBY
           :on-turn '((dequeue hacker-helps)
-                     (success :context ((message "Hacker helps you")))))
+                     (success :context {:message "Hacker helps you"})))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -852,9 +853,9 @@ class TestEventSystem:
     def test_event_dequeues_self(self):
         """Events can dequeue themselves."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
 
         (event one-shot
           :on-turn (cond
@@ -881,20 +882,20 @@ class TestRoomBehaviors:
     def test_room_before_action_blocks(self):
         """Room :before-action can block an action."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY
           :description "A lobby"
           :behaviors (
             :before-action (fn (?verb ?target)
               (cond
                 ; Block examining the lamp
-                ((and (= ?verb "examine") (= ?target "LAMP"))
+                ((and (= ?verb "examine") (= ?target @LAMP))
                   (blocked :reason haunted :message "The ghost won't let you."))
                 (true (default))))))
 
-        (object PLAYER :location LOBBY)
-        (object LAMP
-          :location LOBBY
+        (object @PLAYER :location @LOBBY)
+        (object @LAMP
+          :location @LOBBY
           :behaviors (
             :examine (fn () (cond (true (success :message "A brass lamp."))))))
         """
@@ -902,27 +903,27 @@ class TestRoomBehaviors:
         runtime = GrueRuntime(world)
 
         # Examine lamp is blocked by room
-        result = runtime.do("LAMP", "examine")
+        result = runtime.do("@LAMP", "examine")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
     def test_room_before_action_allows(self):
         """Room :before-action with (default) allows action to proceed."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY
           :description "A lobby"
           :behaviors (
             :before-action (fn (?verb ?target)
               (cond
-                ; Only block examine on LAMP
-                ((and (= ?verb "examine") (= ?target "LAMP"))
+                ; Only block examine on @LAMP
+                ((and (= ?verb "examine") (= ?target @LAMP))
                   (blocked :reason haunted))
                 (true (default))))))
 
-        (object PLAYER :location LOBBY)
-        (object KEY
-          :location LOBBY
+        (object @PLAYER :location @LOBBY)
+        (object @KEY
+          :location @LOBBY
           :behaviors (
             :examine (fn () (cond (true (success :message "A brass key."))))))
         """
@@ -930,31 +931,31 @@ class TestRoomBehaviors:
         runtime = GrueRuntime(world)
 
         # Examine key is allowed
-        result = runtime.do("KEY", "examine")
+        result = runtime.do("@KEY", "examine")
         assert result.outcome == "success"
 
     def test_room_before_action_blocks_certain_targets(self):
         """Room :before-action can block certain targets."""
         source = """
-        (world :player PLAYER)
-        (room TERMINAL-ROOM
+        (world :player @PLAYER)
+        (room @TERMINAL-ROOM
           :description "Terminal room"
           :behaviors (
             :before-action (fn (?verb ?target)
               (cond
                 ; Always block screen touch
-                ((= ?target "SCREEN")
+                ((= ?target @SCREEN)
                   (blocked :reason not-allowed
                            :message "The screen is off-limits."))
                 (true (default))))))
 
-        (object PLAYER :location TERMINAL-ROOM)
-        (object SCREEN
-          :location TERMINAL-ROOM
+        (object @PLAYER :location @TERMINAL-ROOM)
+        (object @SCREEN
+          :location @TERMINAL-ROOM
           :behaviors (
             :click (fn () (cond (true (success :message "You click the screen."))))))
-        (object LAMP
-          :location TERMINAL-ROOM
+        (object @LAMP
+          :location @TERMINAL-ROOM
           :behaviors (
             :examine (fn () (cond (true (success :message "A lamp."))))))
         """
@@ -962,82 +963,82 @@ class TestRoomBehaviors:
         runtime = GrueRuntime(world)
 
         # Click screen - blocked by before-action
-        result = runtime.do("SCREEN", "click")
+        result = runtime.do("@SCREEN", "click")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
         # Examine lamp - allowed
-        result = runtime.do("LAMP", "examine")
+        result = runtime.do("@LAMP", "examine")
         assert result.outcome == "success"
 
     def test_room_without_before_action(self):
         """Rooms without :before-action behavior work normally."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object LAMP
-          :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @LAMP
+          :location @LOBBY
           :behaviors (
             :examine (fn () (cond (true (success :message "A lamp."))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("LAMP", "examine")
+        result = runtime.do("@LAMP", "examine")
         assert result.outcome == "success"
 
     def test_room_before_action_receives_args(self):
         """Room :before-action receives action arguments."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY
           :description "A lobby"
           :behaviors (
             :before-action (fn (?verb ?target ?arg1)
               (cond
                 ; Block giving food to anyone
-                ((and (= ?verb "give") (= ?arg1 "FOOD"))
+                ((and (= ?verb "give") (= ?arg1 @FOOD))
                   (blocked :reason no-sharing))
                 (true (default))))))
 
-        (object PLAYER :location LOBBY)
-        (object HACKER
-          :location LOBBY
+        (object @PLAYER :location @LOBBY)
+        (object @HACKER
+          :location @LOBBY
           :behaviors (
             :give (fn (?item)
               (cond (true (success :message "Thanks!"))))))
-        (object FOOD :location LOBBY)
-        (object KEY :location LOBBY)
+        (object @FOOD :location @LOBBY)
+        (object @KEY :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         # Give food - blocked
-        result = runtime.do("HACKER", "give", "FOOD")
+        result = runtime.do("@HACKER", "give", "@FOOD")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
         # Give key - allowed
-        result = runtime.do("HACKER", "give", "KEY")
+        result = runtime.do("@HACKER", "give", "@KEY")
         assert result.outcome == "success"
 
     def test_room_on_enter_triggered(self):
         """Room :on-enter is called when player enters."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY
           :description "A lobby"
-          :exits ((north :to GARDEN)))
+          :exits ((north :to @GARDEN)))
 
-        (room GARDEN
+        (room @GARDEN
           :description "A garden"
-          :exits ((south :to LOBBY))
+          :exits ((south :to @LOBBY))
           :behaviors (
             :on-enter (fn (?from-room)
               (success :welcome true :from ?from-room))))
 
-        (object PLAYER :location LOBBY)
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1045,36 +1046,36 @@ class TestRoomBehaviors:
         # Move to garden
         result = runtime.do("_movement", "go", "north")
         assert result.outcome == "success"
-        assert runtime.get_player_location() == "GARDEN"
+        assert runtime.get_player_location() == "@GARDEN"
         # Check on-enter was triggered and received the from-room
         assert ("welcome", True) in result.context
-        assert ("from", "LOBBY") in result.context
+        assert ("from", "@LOBBY") in result.context
 
     def test_room_on_enter_with_different_origins(self):
         """Room :on-enter can distinguish between different origin rooms."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY
           :description "A lobby"
-          :exits ((north :to GARDEN)))
+          :exits ((north :to @GARDEN)))
 
-        (room KITCHEN
+        (room @KITCHEN
           :description "A kitchen"
-          :exits ((east :to GARDEN)))
+          :exits ((east :to @GARDEN)))
 
-        (room GARDEN
+        (room @GARDEN
           :description "A garden"
-          :exits ((south :to LOBBY) (west :to KITCHEN))
+          :exits ((south :to @LOBBY) (west :to @KITCHEN))
           :behaviors (
             :on-enter (fn (?from-room)
               (cond
-                ((= ?from-room "LOBBY")
-                  (success :context ((entrance "front"))))
-                ((= ?from-room "KITCHEN")
-                  (success :context ((entrance "side"))))
+                ((= ?from-room @LOBBY)
+                  (success :context {:entrance "front"}))
+                ((= ?from-room @KITCHEN)
+                  (success :context {:entrance "side"}))
                 (true (success))))))
 
-        (object PLAYER :location LOBBY)
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1085,7 +1086,7 @@ class TestRoomBehaviors:
 
         # Go to kitchen via garden
         runtime.do("_movement", "go", "west")
-        assert runtime.get_player_location() == "KITCHEN"
+        assert runtime.get_player_location() == "@KITCHEN"
 
         # Enter garden from kitchen
         result = runtime.do("_movement", "go", "east")
@@ -1094,16 +1095,16 @@ class TestRoomBehaviors:
     def test_room_without_on_enter(self):
         """Rooms without :on-enter work normally."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY
           :description "A lobby"
-          :exits ((north :to GARDEN)))
+          :exits ((north :to @GARDEN)))
 
-        (room GARDEN
+        (room @GARDEN
           :description "A garden"
-          :exits ((south :to LOBBY)))
+          :exits ((south :to @LOBBY)))
 
-        (object PLAYER :location LOBBY)
+        (object @PLAYER :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1111,7 +1112,7 @@ class TestRoomBehaviors:
         # Move to garden - no on-enter, should still work
         result = runtime.do("_movement", "go", "north")
         assert result.outcome == "success"
-        assert runtime.get_player_location() == "GARDEN"
+        assert runtime.get_player_location() == "@GARDEN"
 
 
 class TestGeneralizedFn:
@@ -1120,10 +1121,10 @@ class TestGeneralizedFn:
     def test_behavior_with_if_instead_of_cond(self):
         """Behavior body can use (if ...) instead of (cond ...)."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object DOOR :location LOBBY :properties (:locked true)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @DOOR :location @LOBBY :properties (:locked true)
           :behaviors (
             :open (fn ()
               (if (:locked ?self)
@@ -1134,39 +1135,39 @@ class TestGeneralizedFn:
         runtime = GrueRuntime(world)
 
         # Door is locked
-        result = runtime.do("DOOR", "open")
+        result = runtime.do("@DOOR", "open")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
         # Unlock the door
-        runtime.set_object_property("DOOR", "locked", False)
-        result = runtime.do("DOOR", "open")
+        runtime.set_object_property("@DOOR", "locked", False)
+        result = runtime.do("@DOOR", "open")
         assert result.outcome == "success"
 
     def test_behavior_with_direct_success(self):
         """Behavior body can be just (success ...)."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object LAMP :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @LAMP :location @LOBBY
           :behaviors (
             :examine (fn () (success :message "A brass lamp."))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("LAMP", "examine")
+        result = runtime.do("@LAMP", "examine")
         assert result.outcome == "success"
         assert ("message", "A brass lamp.") in result.context
 
     def test_behavior_with_let_binding(self):
         """Behavior body can use (let ...)."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object ITEM :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @ITEM :location @LOBBY
           :properties (:multiplier 2)
           :behaviors (
             :appraise (fn ()
@@ -1178,17 +1179,17 @@ class TestGeneralizedFn:
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("ITEM", "appraise")
+        result = runtime.do("@ITEM", "appraise")
         assert result.outcome == "success"
         assert ("value", "expensive") in result.context
 
     def test_behavior_with_nested_if(self):
         """Behavior body can have nested (if ...)."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object BOX :location LOBBY :properties (:locked true :sealed true)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @BOX :location @LOBBY :properties (:locked true :sealed true)
           :behaviors (
             :open (fn ()
               (if (:locked ?self)
@@ -1201,61 +1202,61 @@ class TestGeneralizedFn:
         runtime = GrueRuntime(world)
 
         # Both flags set - LOCKED takes precedence
-        result = runtime.do("BOX", "open")
+        result = runtime.do("@BOX", "open")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
         # Remove locked property
-        runtime.set_object_property("BOX", "locked", False)
-        result = runtime.do("BOX", "open")
+        runtime.set_object_property("@BOX", "locked", False)
+        result = runtime.do("@BOX", "open")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
         # Remove sealed property
-        runtime.set_object_property("BOX", "sealed", False)
-        result = runtime.do("BOX", "open")
+        runtime.set_object_property("@BOX", "sealed", False)
+        result = runtime.do("@BOX", "open")
         assert result.outcome == "success"
 
     def test_fn_with_parameters_and_if(self):
         """Behavior fn can have parameters and use (if ...)."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
-        (object NPC :location LOBBY
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
+        (object @NPC :location @LOBBY
           :behaviors (
             :give (fn (?item)
-              (if (= ?item "FOOD")
+              (if (= ?item @FOOD)
                   (success :message "Thanks for the food!")
                   (blocked :reason wrong-item :message "I don't want that.")))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        result = runtime.do("NPC", "give", "FOOD")
+        result = runtime.do("@NPC", "give", "@FOOD")
         assert result.outcome == "success"
         assert ("message", "Thanks for the food!") in result.context
 
-        result = runtime.do("NPC", "give", "ROCK")
+        result = runtime.do("@NPC", "give", "@ROCK")
         assert result.outcome == "blocked"
         # Reason codes deprecated
 
     def test_mixed_cond_and_if_in_same_world(self):
         """Different behaviors can use cond or if interchangeably."""
         source = """
-        (world :player PLAYER)
-        (room LOBBY :description "A lobby")
-        (object PLAYER :location LOBBY)
+        (world :player @PLAYER)
+        (room @LOBBY :description "A lobby")
+        (object @PLAYER :location @LOBBY)
 
         ; This object uses cond
-        (object OLD_STYLE :location LOBBY
+        (object OLD_STYLE :location @LOBBY
           :behaviors (
             :examine (fn ()
               (cond
                 (true (success :style "cond"))))))
 
         ; This object uses if
-        (object NEW_STYLE :location LOBBY
+        (object NEW_STYLE :location @LOBBY
           :behaviors (
             :examine (fn ()
               (if true
@@ -1287,9 +1288,9 @@ class TestEffectListSyntax:
         """Behavior returns effect list with move and success."""
         source = """
         (world :player @player)
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY :properties (:person true))
-        (object @key :location LOBBY :properties (:takeable true)
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY :properties (:person true))
+        (object @key :location @LOBBY :properties (:takeable true)
           :behaviors (
             :take (fn ()
               '((move @key @player)
@@ -1298,8 +1299,8 @@ class TestEffectListSyntax:
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
-        # Key starts in LOBBY
-        assert runtime.state.objects["@key"].location == "LOBBY"
+        # Key starts in @LOBBY
+        assert runtime.state.objects["@key"].location == "@LOBBY"
 
         result = runtime.do("@key", "take")
         assert result.outcome == "success"
@@ -1312,9 +1313,9 @@ class TestEffectListSyntax:
         """Behavior returns blocked with reason."""
         source = """
         (world :player @player)
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY :properties (:person true))
-        (object @door :location LOBBY
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY :properties (:person true))
+        (object @door :location @LOBBY
           :behaviors (
             :open (fn ()
               '((blocked :reason locked :message "The door is locked.")))))
@@ -1331,9 +1332,9 @@ class TestEffectListSyntax:
         """Effect list can set flags."""
         source = """
         (world :player @player)
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY :properties (:person true))
-        (object @lamp :location LOBBY :properties (:lightable true :lit false)
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY :properties (:person true))
+        (object @lamp :location @LOBBY :properties (:lightable true :lit false)
           :behaviors (
             :turn-on (fn ()
               '((set @lamp :lit true)
@@ -1352,9 +1353,9 @@ class TestEffectListSyntax:
         """Behaviors can use conditionals to decide which effects to return."""
         source = """
         (world :player @player)
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY :properties (:person true))
-        (object @box :location LOBBY :properties (:openable true)
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY :properties (:person true))
+        (object @box :location @LOBBY :properties (:openable true)
           :behaviors (
             :open (fn ()
               (if (:open @box)
@@ -1383,13 +1384,13 @@ class TestEffectListSyntax:
         """
         source = """
         (world :player @player)
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY :properties (:person true))
-        (object @button :location LOBBY
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY :properties (:person true))
+        (object @button :location @LOBBY
           :behaviors (
             :push (fn ()
               '((redirect (do @mechanism :activate))))))
-        (object @mechanism :location LOBBY :properties (:active false)
+        (object @mechanism :location @LOBBY :properties (:active false)
           :behaviors (
             :activate (fn ()
               '((set @mechanism :active true)
@@ -1408,9 +1409,9 @@ class TestEffectListSyntax:
         """Effect list can fall through to default behavior."""
         source = """
         (world :player @player)
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY :properties (:person true))
-        (object @generic-item :location LOBBY :properties (:takeable true)
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY :properties (:person true))
+        (object @generic-item :location @LOBBY :properties (:takeable true)
           :behaviors (
             :examine (fn ()
               '((default)))))
@@ -1428,9 +1429,9 @@ class TestEffectListSyntax:
         """Effect list tracks which effects were applied."""
         source = """
         (world :player @player)
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY :properties (:person true))
-        (object @widget :location LOBBY :properties (:active false :powered false)
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY :properties (:person true))
+        (object @widget :location @LOBBY :properties (:active false :powered false)
           :behaviors (
             :activate (fn ()
               '((set @widget :active true)
@@ -1448,9 +1449,9 @@ class TestEffectListSyntax:
         """Effect list can have multiple mutations before terminator."""
         source = """
         (world :player @player)
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY :properties (:person true :score 0))
-        (object @treasure :location LOBBY :properties (:takeable true :taken false)
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY :properties (:person true :score 0))
+        (object @treasure :location @LOBBY :properties (:takeable true :taken false)
           :behaviors (
             :take (fn ()
               '((move @treasure @player)
@@ -1478,22 +1479,22 @@ class TestDarkness:
         """A room that doesn't declare :lit is lit (darkness is opt-in)."""
         source = """
         (world :player @player)
-        (room CAVE :description "A cave")
-        (object @player :location CAVE)
+        (room @CAVE :description "A cave")
+        (object @player :location @CAVE)
         """
         rt = GrueRuntime(parse_grue(source))
-        assert rt.is_room_lit("CAVE") is True
+        assert rt.is_room_lit("@CAVE") is True
 
     def test_lit_false_room_is_dark(self):
         """A room declared :lit false with no light source is dark."""
         source = """
         (world :player @player
           :dark-message "It is pitch black. You are likely to be eaten by a grue.")
-        (room CAVE :description "A cave" :properties (:lit false))
-        (object @player :location CAVE)
+        (room @CAVE :description "A cave" :properties (:lit false))
+        (object @player :location @CAVE)
         """
         rt = GrueRuntime(parse_grue(source))
-        assert rt.is_room_lit("CAVE") is False
+        assert rt.is_room_lit("@CAVE") is False
         assert rt.get_room_description() == (
             "It is pitch black. You are likely to be eaten by a grue."
         )
@@ -1502,8 +1503,8 @@ class TestDarkness:
     def test_default_dark_message(self):
         source = """
         (world :player @player)
-        (room CAVE :description "A cave" :properties (:lit false))
-        (object @player :location CAVE)
+        (room @CAVE :description "A cave" :properties (:lit false))
+        (object @player :location @CAVE)
         """
         rt = GrueRuntime(parse_grue(source))
         assert rt.get_room_description() == "It is pitch black."
@@ -1512,39 +1513,39 @@ class TestDarkness:
         """Carrying a lit light source relights an otherwise-dark room."""
         source = """
         (world :player @player)
-        (room CAVE :description "A cave" :properties (:lit false))
-        (object @player :location CAVE)
+        (room @CAVE :description "A cave" :properties (:lit false))
+        (object @player :location @CAVE)
         (object @lamp :location @player :properties (:takeable true :lightable true))
         """
         rt = GrueRuntime(parse_grue(source))
-        assert rt.is_room_lit("CAVE") is False   # lamp off
+        assert rt.is_room_lit("@CAVE") is False   # lamp off
         rt.set_object_property("@lamp", "lit", True)
-        assert rt.is_room_lit("CAVE") is True     # lamp on
+        assert rt.is_room_lit("@CAVE") is True     # lamp on
 
     def test_light_source_in_open_container_illuminates(self):
         """A lit source inside an OPEN container (in the room) lights the room;
         a CLOSED container hides its light."""
         source = """
         (world :player @player)
-        (room CAVE :description "A cave" :properties (:lit false))
-        (object @player :location CAVE)
-        (object @basket :location CAVE
+        (room @CAVE :description "A cave" :properties (:lit false))
+        (object @player :location @CAVE)
+        (object @basket :location @CAVE
           :properties (:container true :openable true :open true))
         (object @torch :location @basket
           :properties (:takeable true :lightable true :lit true))
         """
         rt = GrueRuntime(parse_grue(source))
-        assert rt.is_room_lit("CAVE") is True      # open basket -> torch seen
+        assert rt.is_room_lit("@CAVE") is True      # open basket -> torch seen
         rt.set_object_property("@basket", "open", False)
-        assert rt.is_room_lit("CAVE") is False     # closed -> torch hidden
+        assert rt.is_room_lit("@CAVE") is False     # closed -> torch hidden
 
     def test_dark_hides_listing_but_not_accessibility(self):
         """Darkness suppresses the room listing only; objects stay accessible."""
         source = """
         (world :player @player)
-        (room CAVE :description "A cave" :properties (:lit false))
-        (object @player :location CAVE)
-        (object @rock :location CAVE :properties (:takeable true))
+        (room @CAVE :description "A cave" :properties (:lit false))
+        (object @player :location @CAVE)
+        (object @rock :location @CAVE :properties (:takeable true))
         """
         rt = GrueRuntime(parse_grue(source))
         assert "@rock" not in rt.get_visible_objects(for_description=True)
@@ -1557,8 +1558,8 @@ class TestStartEvents:
     def test_start_events_queued_at_init(self):
         source = """
         (world :player @player :start-events (background-clock))
-        (room LOBBY :description "A lobby")
-        (object @player :location LOBBY)
+        (room @LOBBY :description "A lobby")
+        (object @player :location @LOBBY)
         (event background-clock :on-turn (success))
         """
         rt = GrueRuntime(parse_grue(source))

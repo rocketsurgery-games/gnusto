@@ -51,7 +51,7 @@
 ; Defeat: Player dies (marked by :dead property)
 (defeat death
   :when (:dead @player)
-  :context ((message "You have died.")))
+  :context {:message "You have died."})
 
 (object @player
   :location @terminal-room

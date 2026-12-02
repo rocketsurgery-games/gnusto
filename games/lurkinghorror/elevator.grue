@@ -395,13 +395,13 @@
 (defn elevator-door-examine (?door)
   (let ((?floor (prop ?door floor))
         (?here (elevator-at-floor? ?floor)))
-    `((focus ,?door ,(str "The elevator doors are " (if (:open ?door) "open" "closed") "."
-                          (if (and (:open ?door) ?here) " The elevator is beyond." ""))) (success))))
+    `((focus ,?door ,(str "The elevator doors are " (if (:open ?door false) "open" "closed") "."
+                          (if (and (:open ?door false) ?here) " The elevator is beyond." ""))) (success))))
 
 (defn elevator-door-open (?door)
   (let ((?floor (prop ?door floor)))
     (cond
-      ((:open ?door)
+      ((:open ?door false)
         (blocked :reason already-open :message "The doors are already open."))
       ((not (elevator-at-floor? ?floor))
         (blocked :reason elevator-not-here :message "The elevator isn't here."))
@@ -415,7 +415,7 @@
 
 (defn elevator-door-close (?door)
   (cond
-    ((not (:open ?door))
+    ((not (:open ?door false))
       (blocked :reason already-closed :message "The doors are already closed."))
     (true
       ; Note: ?door = ?self when called from behaviors
@@ -427,7 +427,7 @@
 (defn elevator-door-through (?door)
   (let ((?floor (prop ?door floor)))
     (cond
-      ((not (:open ?door))
+      ((not (:open ?door false))
         (blocked :reason door-closed :message "The elevator doors aren't open."))
       ((not (elevator-at-floor? ?floor))
         (blocked :reason elevator-not-here :message "The elevator isn't here."))
@@ -513,7 +513,7 @@
   :on-turn
     (cond
       ; Don't move if any door is open
-      ((some (fn (?d) (:open ?d)) all-elevator-doors)
+      ((some (fn (?d) (:open ?d false)) all-elevator-doors)
         '((queue elevator-moves 1) (success)))
 
       ; Starting to move from stopped

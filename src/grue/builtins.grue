@@ -61,7 +61,7 @@
 
 ; (inventory) - get player's inventory (excludes invisible items)
 (defn inventory ()
-  (filter (fn (?x) (not (:invisible ?x))) (contents (player))))
+  (filter (fn (?x) (not (:invisible ?x false))) (contents (player))))
 
 ; ============================================================
 ; LIGHT & DARKNESS
@@ -111,7 +111,7 @@
 ; Default take behavior - requires TAKEBIT flag, object must be accessible
 
 (default take (cond
-  ((not (:takeable ?self))
+  ((not (:takeable ?self false))
     (blocked :reason not-takeable :message "That's not something you can take."))
 
   ((held-by? ?self ?actor)
@@ -137,10 +137,10 @@
 ; Default open behavior for OPENABLE objects
 
 (default open (cond
-  ((not (:openable ?self))
+  ((not (:openable ?self false))
     (blocked :reason not-openable :message "That's not something you can open."))
 
-  ((:open ?self)
+  ((:open ?self false)
     (blocked :reason already-open :message "It's already open."))
 
   (true
@@ -150,10 +150,10 @@
 ; Default close behavior for OPENABLE objects
 
 (default close (cond
-  ((not (:openable ?self))
+  ((not (:openable ?self false))
     (blocked :reason not-closeable :message "That's not something you can close."))
 
-  ((not (:open ?self))
+  ((not (:open ?self false))
     (blocked :reason already-closed :message "It's already closed."))
 
   (true
@@ -170,17 +170,17 @@
 ; behaviors (e.g. @vat).
 (default put (cond
   ; Item-first: ?self is a held item, ?value is a container.
-  ((and (held-by? ?self ?actor) (:container ?value))
+  ((and (held-by? ?self ?actor) (:container ?value false))
     (cond
-      ((and (:openable ?value) (not (:open ?value)))
+      ((and (:openable ?value false) (not (:open ?value false)))
         (blocked :reason closed :message "It's closed."))
       (true
         '((move ?self ?value) (narrate "Done.") (success)))))
 
   ; Container-first: ?self is a container, ?value is a held item.
-  ((and (:container ?self) (held-by? ?value ?actor))
+  ((and (:container ?self false) (held-by? ?value ?actor))
     (cond
-      ((and (:openable ?self) (not (:open ?self)))
+      ((and (:openable ?self false) (not (:open ?self false)))
         (blocked :reason closed :message "It's closed."))
       (true
         '((move ?value ?self) (narrate "Done.") (success)))))
@@ -189,7 +189,7 @@
   ((not (held-by? ?self ?actor))
     (blocked :reason not-held :message "You're not carrying that."))
 
-  ((not (:container ?value))
+  ((not (:container ?value false))
     (blocked :reason not-container :message "That's not a container."))
 
   (true

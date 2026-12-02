@@ -35,9 +35,9 @@
         ; When hacker is helping with PC, block certain actions on screen objects
         ((and (queued? hacker-helps)
               (or (= ?verb "click") (= ?verb "rub") (= ?verb "point") (= ?verb "help"))
-              (or (= ?target "@menu-box") (= ?target "@more-box")))
+              (or (= ?target @menu-box) (= ?target @more-box)))
           (blocked :reason hacker-interference
-                   :context ((blocker @hacker))
+                   :context {:blocker @hacker}
                    :message "\"Who's the hacker here?\" he snarls."))
 
         ; When possessed, override most player actions
@@ -46,8 +46,8 @@
         ((and (queued? compulsion)
               ; These are allowed to proceed
               (not (and (or (= ?verb "click") (= ?verb "rub") (= ?verb "point") (= ?verb "push") (= ?verb "attack"))
-                        (= ?target "@more-box")))
-              (not (and (= ?verb "read") (= ?target "@odd-paper"))))
+                        (= ?target @more-box)))
+              (not (and (= ?verb "read") (= ?target @odd-paper))))
           (blocked :reason possessed
                    :compelled true
                    :forced-target @more-box
@@ -66,7 +66,7 @@
       (cond
         ((or (held? @pc) (held? @chair))
           (blocked :reason tech-property
-                   :context ((blocker @hacker))
+                   :context {:blocker @hacker}
                    :message "You can't walk off with that! It's Tech property!"))
         (true
           (success))))))

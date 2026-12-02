@@ -45,15 +45,15 @@ class TestBasicParsing:
     def test_simple_room(self):
         """Parse a simple room."""
         source = """
-        (room LOBBY
+        (room @LOBBY
           :description "The main lobby"
           :properties (:inside true :lit true))
         """
         world = parse_grue(source)
 
-        assert "LOBBY" in world.rooms
-        room = world.rooms["LOBBY"]
-        assert room.name == "LOBBY"
+        assert "@LOBBY" in world.rooms
+        room = world.rooms["@LOBBY"]
+        assert room.name == "@LOBBY"
         assert room.description == "The main lobby"
         assert room.properties.get("inside") is True
         assert room.properties.get("lit") is True
@@ -61,38 +61,38 @@ class TestBasicParsing:
     def test_room_with_exits(self):
         """Parse a room with exits."""
         source = """
-        (room LOBBY
+        (room @LOBBY
           :description "The main lobby"
           :properties (:inside true :lit true)
           :exits
-            ((north :to HALLWAY)
-             (out :to STREET :via FRONT-DOOR)))
+            ((north :to @HALLWAY)
+             (out :to @STREET :via @FRONT-DOOR)))
         """
         world = parse_grue(source)
 
-        room = world.rooms["LOBBY"]
+        room = world.rooms["@LOBBY"]
         assert len(room.exits) == 2
 
         # Find exits by direction
         north_exit = next(e for e in room.exits if e.direction == "north")
         out_exit = next(e for e in room.exits if e.direction == "out")
 
-        assert north_exit.to == "HALLWAY"
+        assert north_exit.to == "@HALLWAY"
         assert north_exit.via is None
 
-        assert out_exit.to == "STREET"
-        assert out_exit.via == "FRONT-DOOR"
+        assert out_exit.to == "@STREET"
+        assert out_exit.via == "@FRONT-DOOR"
 
     def test_blocked_message_exit(self):
         """Parse a message-only :blocked exit (ZIL string/SORRY exit)."""
         source = """
-        (room LOBBY
-          :exits ((north :to HALLWAY)
+        (room @LOBBY
+          :exits ((north :to @HALLWAY)
                   (west :blocked "You would need a machete to go further west.")))
         """
         world = parse_grue(source)
 
-        west_exit = next(e for e in world.rooms["LOBBY"].exits if e.direction == "west")
+        west_exit = next(e for e in world.rooms["@LOBBY"].exits if e.direction == "west")
         assert west_exit.to is None
         assert west_exit.via is None
         assert west_exit.blocked == "You would need a machete to go further west."
@@ -100,8 +100,8 @@ class TestBasicParsing:
     def test_exit_to_and_blocked_conflict(self):
         """:to and :blocked are mutually exclusive."""
         source = """
-        (room LOBBY
-          :exits ((west :to HALLWAY :blocked "nope")))
+        (room @LOBBY
+          :exits ((west :to @HALLWAY :blocked "nope")))
         """
         with pytest.raises(Exception) as exc:
             parse_grue(source)
@@ -110,36 +110,36 @@ class TestBasicParsing:
     def test_simple_object(self):
         """Parse a simple object."""
         source = """
-        (object KEY
+        (object @KEY
           :description "A brass key"
-          :location PLAYER
+          :location @PLAYER
           :properties (:takeable true))
         """
         world = parse_grue(source)
 
-        assert "KEY" in world.objects
-        obj = world.objects["KEY"]
-        assert obj.name == "KEY"
+        assert "@KEY" in world.objects
+        obj = world.objects["@KEY"]
+        assert obj.name == "@KEY"
         assert obj.description == "A brass key"
-        assert obj.location == "PLAYER"
+        assert obj.location == "@PLAYER"
         assert obj.properties.get("takeable") is True
 
     def test_object_with_properties(self):
         """Parse an object with properties."""
         source = """
-        (object DOOR
+        (object @DOOR
           :description "A wooden door"
-          :location LOBBY
+          :location @LOBBY
           :properties (:door true :locked true)
           :properties
             ((lock-type electronic)
-             (key-required MASTER-KEY)))
+             (key-required @MASTER-KEY)))
         """
         world = parse_grue(source)
 
-        obj = world.objects["DOOR"]
-        assert obj.properties["lock-type"] == "electronic"
-        assert obj.properties["key-required"] == "MASTER-KEY"
+        obj = world.objects["@DOOR"]
+        assert obj.properties["lock-type"] == Symbol("electronic")
+        assert obj.properties["key-required"] == "@MASTER-KEY"
 
 
 class TestBehaviorParsing:
@@ -148,9 +148,9 @@ class TestBehaviorParsing:
     def test_simple_behavior(self):
         """Parse a simple behavior with one case."""
         source = """
-        (object DOOR
+        (object @DOOR
           :description "A door"
-          :location LOBBY
+          :location @LOBBY
           :properties (:door true)
           :behaviors (
             :open (fn ()
@@ -159,7 +159,7 @@ class TestBehaviorParsing:
         """
         world = parse_grue(source)
 
-        obj = world.objects["DOOR"]
+        obj = world.objects["@DOOR"]
         assert len(obj.behaviors) == 1
 
         behavior = obj.behaviors[0]
@@ -173,9 +173,9 @@ class TestBehaviorParsing:
     def test_behavior_with_condition(self):
         """Parse a behavior with a complex condition."""
         source = """
-        (object DOOR
+        (object @DOOR
           :description "A door"
-          :location LOBBY
+          :location @LOBBY
           :properties (:door true :locked true)
           :behaviors (
             :open (fn ()
@@ -185,7 +185,7 @@ class TestBehaviorParsing:
         """
         world = parse_grue(source)
 
-        behavior = world.objects["DOOR"].behaviors[0]
+        behavior = world.objects["@DOOR"].behaviors[0]
         # Body is the cond expression with 2 clauses
         assert behavior.body is not None
         assert isinstance(behavior.body, SList)
@@ -196,19 +196,19 @@ class TestBehaviorParsing:
     def test_behavior_with_effects(self):
         """Parse a behavior that has effects."""
         source = """
-        (object DOOR
+        (object @DOOR
           :description "A door"
-          :location LOBBY
+          :location @LOBBY
           :properties (:door true :locked true)
           :behaviors (
             :unlock (fn (?key)
               (cond
-                ((= ?key KEY) '((set ?self :locked false) (success)))))))
+                ((= ?key @KEY) '((set ?self :locked false) (success)))))))
         """
         world = parse_grue(source)
 
-        behavior = world.objects["DOOR"].behaviors[0]
-        assert behavior.params == ["key"]
+        behavior = world.objects["@DOOR"].behaviors[0]
+        assert behavior.params == ["?key"]
         # Body is stored as raw SExpr
         assert behavior.body is not None
         assert isinstance(behavior.body, SList)
@@ -216,18 +216,17 @@ class TestBehaviorParsing:
     def test_behavior_with_context(self):
         """Parse a behavior with context hints."""
         source = """
-        (object DOOR
+        (object @DOOR
           :description "A door"
-          :location LOBBY
+          :location @LOBBY
           :behaviors (
             :open (fn ()
               (cond
-                (true (success :context ((mechanism push-bar)
-                                         (note auto-closing))))))))
+                (true (success :context {:mechanism "push-bar" :note "auto-closing"}))))))
         """
         world = parse_grue(source)
 
-        behavior = world.objects["DOOR"].behaviors[0]
+        behavior = world.objects["@DOOR"].behaviors[0]
         # Body stored as raw SExpr - not pre-parsed
         assert behavior.body is not None
         assert isinstance(behavior.body, SList)
@@ -235,9 +234,9 @@ class TestBehaviorParsing:
     def test_behavior_with_default(self):
         """Parse a behavior with default action."""
         source = """
-        (object DOOR
+        (object @DOOR
           :description "A door"
-          :location LOBBY
+          :location @LOBBY
           :behaviors (
             :through (fn ()
               (cond
@@ -245,7 +244,7 @@ class TestBehaviorParsing:
         """
         world = parse_grue(source)
 
-        behavior = world.objects["DOOR"].behaviors[0]
+        behavior = world.objects["@DOOR"].behaviors[0]
         # Body is stored as raw SExpr (the cond expression)
         assert behavior.body is not None
         assert isinstance(behavior.body, SList)
@@ -259,8 +258,8 @@ class TestVictoryDefeat:
         """Parse victory condition."""
         source = """
         (victory
-          :when (= (loc PLAYER) ENDROOM)
-          :context ((ending good)))
+          :when (= (loc @PLAYER) @ENDROOM)
+          :context {:ending "good"})
         """
         world = parse_grue(source)
 
@@ -273,8 +272,8 @@ class TestVictoryDefeat:
         source = """
         (defeat EATEN-BY-GRUE
           :when (and (not (room-has-flag? "lit"))
-                     (not (held? LAMP)))
-          :context ((death-type grue)))
+                     (not (held? @LAMP)))
+          :context {:death-type "grue"})
         """
         world = parse_grue(source)
 
@@ -304,7 +303,7 @@ class TestExampleFile:
         assert "@hallway" in world.rooms
 
         mass_ave = world.rooms["@mass-ave"]
-        assert "OUTSIDE" in mass_ave.flags
+        assert "@OUTSIDE" in mass_ave.flags
         assert "LIT" in mass_ave.flags
         assert len(mass_ave.exits) == 3
 
@@ -315,9 +314,9 @@ class TestExampleFile:
 
         door = world.objects["@outside-door"]
         assert door.location == "@mass-ave"
-        assert "DOOR" in door.flags
+        assert "@DOOR" in door.flags
         assert "LOCKED" in door.flags
-        assert door.properties["lock-type"] == "electronic"
+        assert door.properties["lock-type"] == Symbol("electronic")
 
         # Check door behaviors
         behavior_verbs = [b.verb for b in door.behaviors]
@@ -356,7 +355,7 @@ class TestErrors:
     def test_missing_exit_destination(self):
         """Exit without :to raises error."""
         source = """
-        (room LOBBY
+        (room @LOBBY
           :exits ((north)))
         """
         with pytest.raises(GrueParseError) as exc:
@@ -365,7 +364,7 @@ class TestErrors:
 
     def test_missing_victory_when(self):
         """Victory without :when raises error."""
-        source = "(victory :context ((ending good)))"
+        source = '(victory :context {:ending "good"})'
         with pytest.raises(GrueParseError) as exc:
             parse_grue(source)
         assert "requires :when" in str(exc.value)

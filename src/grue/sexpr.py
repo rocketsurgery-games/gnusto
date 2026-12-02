@@ -31,6 +31,8 @@ from typing import Union
 class TokenType(Enum):
     LPAREN = auto()
     RPAREN = auto()
+    LBRACE = auto()  # {
+    RBRACE = auto()  # }
     QUOTE = auto()  # '
     QUASIQUOTE = auto()  # `
     UNQUOTE = auto()  # ,
@@ -82,6 +84,37 @@ class Symbol:
     def __hash__(self) -> int:
         return hash(self.name)
 
+    def __str__(self) -> str:
+        return self.name
+
+
+class Entity(str):
+    """An entity value: a reference to a room, object, event or topic (``@name``).
+
+    A ``str`` subclass, so the name-keyed tables of the Python implementation
+    (world definitions, game state, saves, frotz domains, JSON) keep working
+    with plain names; Python ``==``/``hash`` are the name's. Grue's own ``=`` is
+    type-strict (``grue.values.values_equal``): an entity is never equal to a
+    string or symbol with the same text.
+    """
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return f"Entity({str.__repr__(self)})"
+
+    # Immutable: skip the (slow) generic copy machinery on every state snapshot.
+    def __copy__(self) -> "Entity":
+        return self
+
+    def __deepcopy__(self, memo: dict) -> "Entity":
+        return self
+
+
+def entity(name: str) -> Entity:
+    """``name`` as an entity (idempotent)."""
+    return name if isinstance(name, Entity) else Entity(name)
+
 
 @dataclass
 class Keyword:
@@ -129,8 +162,26 @@ class SList:
         return iter(self.items)
 
 
+@dataclass
+class SMap:
+    """A map literal ``{:k v ...}``: key and value forms in source order.
+
+    ``items`` is the flat sequence ``[k1, v1, k2, v2, ...]``; the reader rejects
+    an odd count. Evaluating it evaluates every key and value, left to right,
+    and builds a map value (``grue.gmap.GrueMap``).
+    """
+
+    items: list["SExpr"]
+
+    def __repr__(self) -> str:
+        return "{" + " ".join(repr(item) for item in self.items) + "}"
+
+    def pairs(self) -> list[tuple["SExpr", "SExpr"]]:
+        return list(zip(self.items[0::2], self.items[1::2]))
+
+
 # Union type for all S-expression values
-SExpr = Union[Symbol, Keyword, SList, str, int, bool]
+SExpr = Union[Symbol, Keyword, SList, SMap, str, int, bool]
 
 
 # Known parameter types for type annotations
@@ -144,10 +195,12 @@ def parse_param_list(
 ) -> tuple[list[str], dict[str, str]]:
     """Parse a function parameter list with optional type annotations.
 
-    Supports type annotations via keyword after parameter:
-        (?x)              -> (["x"], {})
-        (?x :number)      -> (["x"], {"x": "number"})
-        (?x :entity ?y)   -> (["x", "y"], {"x": "entity"})
+    Names are kept exactly as written, ``?`` included (``?x`` and ``x`` are
+    different variables). Supports type annotations via a keyword after the
+    parameter:
+        (?x)              -> (["?x"], {})
+        (?x :number)      -> (["?x"], {"?x": "number"})
+        (?x :entity ?y)   -> (["?x", "?y"], {"?x": "entity"})
 
     Args:
         params_expr: The parameter list S-expression.
@@ -166,7 +219,7 @@ def parse_param_list(
         if isinstance(p, Symbol):
             if require_question_mark and not p.name.startswith("?"):
                 raise ValueError(f"Expected ?param, got {p.name}")
-            name = p.name[1:] if p.name.startswith("?") else p.name
+            name = p.name
             params.append(name)
             # Check for type annotation keyword
             next_item = items[i + 1] if i + 1 < len(items) else None
@@ -174,7 +227,7 @@ def parse_param_list(
                 type_name = next_item.name
                 if type_name not in PARAM_TYPES:
                     raise ValueError(
-                        f"Unknown parameter type :{type_name} for ?{name}. "
+                        f"Unknown parameter type :{type_name} for {name}. "
                         f"Expected one of: {', '.join(sorted(PARAM_TYPES))}"
                     )
                 param_types[name] = type_name
@@ -305,13 +358,18 @@ class Tokenizer:
         if text.lower() == "false":
             return Token(TokenType.BOOL_FALSE, False, start_line, start_col)
 
-        # Check for numbers
+        # Check for numbers (signed 64-bit, docs/grue-semantics.md section 3)
         if not is_keyword:
             try:
-                if text.startswith("-") and len(text) > 1:
-                    return Token(TokenType.NUMBER, int(text), start_line, start_col)
-                elif text[0].isdigit():
-                    return Token(TokenType.NUMBER, int(text), start_line, start_col)
+                if (text.startswith("-") and len(text) > 1) or text[0].isdigit():
+                    n = int(text)
+                    if not -(2**63) <= n <= 2**63 - 1:
+                        raise SExprError(
+                            f"Integer literal out of 64-bit range: {text}",
+                            start_line,
+                            start_col,
+                        )
+                    return Token(TokenType.NUMBER, n, start_line, start_col)
             except ValueError:
                 pass
 
@@ -335,6 +393,12 @@ class Tokenizer:
         elif ch == ")":
             self.advance()
             return Token(TokenType.RPAREN, ")", start_line, start_col)
+        elif ch == "{":
+            self.advance()
+            return Token(TokenType.LBRACE, "{", start_line, start_col)
+        elif ch == "}":
+            self.advance()
+            return Token(TokenType.RBRACE, "}", start_line, start_col)
         elif ch == "'":
             self.advance()
             return Token(TokenType.QUOTE, "'", start_line, start_col)
@@ -406,6 +470,8 @@ class Parser:
             return SList([Symbol("unquote-splicing"), unquoted])
         elif tok.type == TokenType.LPAREN:
             return self.parse_list()
+        elif tok.type == TokenType.LBRACE:
+            return self.parse_map()
         elif tok.type == TokenType.SYMBOL:
             self.advance()
             return Symbol(tok.value)
@@ -423,6 +489,8 @@ class Parser:
             return tok.value
         elif tok.type == TokenType.EOF:
             raise SExprError("Unexpected end of input", tok.line, tok.col)
+        elif tok.type == TokenType.RBRACE:
+            raise SExprError("Unexpected '}'", tok.line, tok.col)
         else:
             raise SExprError(f"Unexpected token: {tok.type}", tok.line, tok.col)
 
@@ -443,6 +511,28 @@ class Parser:
 
         self.advance()  # consume ')'
         return SList(items)
+
+    def parse_map(self) -> "SMap":
+        lbrace = self.advance()
+        items = []
+        while self.peek().type != TokenType.RBRACE:
+            if self.peek().type == TokenType.EOF:
+                raise SExprError(
+                    "Unclosed map - expected '}'", lbrace.line, lbrace.col
+                )
+            if self.peek().type == TokenType.RPAREN:
+                raise SExprError(
+                    "Unexpected ')' inside a map", self.peek().line, self.peek().col
+                )
+            items.append(self.parse_expr())
+        self.advance()  # consume '}'
+        if len(items) % 2 != 0:
+            raise SExprError(
+                f"Map literal needs an even number of forms (key value ...), got {len(items)}",
+                lbrace.line,
+                lbrace.col,
+            )
+        return SMap(items)
 
     def parse(self) -> SExpr:
         """Parse a single S-expression."""
@@ -492,6 +582,12 @@ def to_string(expr: SExpr) -> str:
                 return f",@{to_string(expr.items[1])}"
         items = " ".join(to_string(item) for item in expr.items)
         return f"({items})"
+    elif isinstance(expr, SMap):
+        return "{" + " ".join(to_string(item) for item in expr.items) + "}"
+    elif isinstance(expr, Entity):
+        return str(expr)
+    elif expr is None:
+        return "nil"
     elif isinstance(expr, str):
         # Escape special characters
         escaped = expr.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")

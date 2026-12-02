@@ -45,7 +45,45 @@ Built-in Effects (for test :setup and REPL debugging):
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Protocol
 
-from .sexpr import Keyword, SExpr, SList, Symbol, parse, parse_param_list
+from .gmap import GrueMap
+from .sexpr import (
+    Entity,
+    Keyword,
+    SExpr,
+    SList,
+    SMap,
+    Symbol,
+    entity,
+    parse,
+    parse_param_list,
+)
+from .values import (
+    I64_MAX,
+    I64_MIN,
+    display,
+    in_i64,
+    is_int,
+    readable,
+    type_name,
+    values_equal,
+)
+
+# Names the runtime binds implicitly while an action or event runs
+# (docs/grue-semantics.md section 2). Each reads as nil when the action did not
+# supply it; any other unbound name is an error.
+ACTION_BINDINGS = frozenset(
+    {
+        "?self",
+        "?actor",
+        "?with",
+        "?on",
+        "?in",
+        "?to",
+        "?topic",
+        "?direction",
+        "?value",
+    }
+)
 
 
 def is_truthy(value: Any) -> bool:
@@ -63,25 +101,29 @@ def is_truthy(value: Any) -> bool:
 
 
 def quote_to_data(expr: SExpr) -> Any:
-    """Convert quoted AST to Python data structures.
+    """Convert quoted AST to runtime values.
 
-    This is used to convert quoted expressions to runtime values:
     - SList → list (recursively)
-    - Symbol → str (the symbol name)
-    - Keyword → Keyword (preserved for (:key map) lookup)
-    - Primitives → as-is
+    - SMap → map (keys and values quoted)
+    - ``@name`` → Entity
+    - ``nil`` → nil (None)
+    - any other Symbol → Symbol (a symbol is its own type, never a string)
+    - Keyword, strings, integers, booleans → as-is
 
     Examples:
-        '(a b c) → ["a", "b", "c"]
-        'foo → "foo"
-        '(:foo "bar") → [Keyword("foo"), "bar"]
+        '(a b c) → [Symbol(a), Symbol(b), Symbol(c)]
+        '(@door "door" nil) → [Entity("@door"), "door", None]
     """
     if isinstance(expr, SList):
         return [quote_to_data(item) for item in expr.items]
+    if isinstance(expr, SMap):
+        return GrueMap([(quote_to_data(k), quote_to_data(v)) for k, v in expr.pairs()])
     if isinstance(expr, Symbol):
-        return expr.name
-    # Keyword preserved for (:key map) lookup
-    # Primitives (int, str, bool, None) pass through
+        if expr.name.startswith("@"):
+            return entity(expr.name)
+        if expr.name.lower() == "nil":
+            return None
+        return expr
     return expr
 
 
@@ -98,8 +140,9 @@ class GrueFn:
         (fn (?x) (+ ?x 1))                   ; One param
         (fn (?a ?b) (and (held? ?a) ?b))     ; Multiple params
 
-    Note: Parameter names conventionally start with ? but this is not required.
-    The ? is stripped when stored (e.g., ?item -> "item").
+    Note: Parameter names conventionally start with ? but ``?`` is an ordinary
+    character in a name: ``?x`` and ``x`` are different variables, and a
+    parameter is stored exactly as written (``?item``).
     """
 
     params: list[str]
@@ -113,7 +156,7 @@ class GrueFn:
     captured_env: Any = None  # Actually Optional[Environment], but forward reference
 
     def __repr__(self) -> str:
-        param_str = " ".join(f"?{p}" for p in self.params)
+        param_str = " ".join(self.params)
         return f"(fn ({param_str}) ...)"
 
 
@@ -128,7 +171,7 @@ class BehaviorSuccess:
     Usage in behaviors:
         (success)                           ; Simple success
         (success :message "Done!")          ; With message context
-        (success :context ((key value)))    ; With structured context
+        (success :context {:key value})    ; With structured context
 
     For behaviors with effects, use quoted effect lists instead:
         '((move @key @player) (success :message "Got it!"))
@@ -372,56 +415,63 @@ class EffectInterpreter:
     def _resolve_arg(self, arg: Any) -> Any:
         """Resolve an argument, substituting ?variables and evaluating expressions.
 
+        (The in-quote substitution rule is removed by gnusto-70f5.) Only
+        *symbols* are variable references or call heads; a string or entity is
+        always plain data.
+
         Args:
-            arg: The argument value (string, number, list expression, etc.)
+            arg: The argument value (symbol, string, number, list, etc.)
 
         Returns:
             The resolved value, with ?xxx variables substituted and expressions evaluated
         """
-        if isinstance(arg, str):
-            if arg.startswith("?"):
-                binding_name = arg[1:]  # Remove ?
-                if binding_name in self.bindings:
-                    return self.bindings[binding_name]
-            elif arg == "nil":
-                return None
+        if isinstance(arg, Symbol):
+            name = arg.name
+            if name.startswith("?"):
+                if name in self.bindings:
+                    return self.bindings[name]
+                if name in ACTION_BINDINGS:
+                    return None
+                raise UnboundVariableError(name)
         elif isinstance(arg, list):
-            # Check if this is an expression (function call) vs a data list
-            # Expression lists have a string (function name) as first element
-            # Data lists have other types (booleans, numbers, etc.)
-            if len(arg) > 0 and isinstance(arg[0], str):
-                # This looks like an expression - evaluate it
-                # Nested expression like (loc @chair) or (door-at-elevator)
-                from .sexpr import Keyword, SList, Symbol
-
+            # A list headed by a symbol is a call, e.g. (loc @chair); any other
+            # list is plain data.
+            if len(arg) > 0 and isinstance(arg[0], Symbol):
                 slist = self._list_to_slist(arg)
-                # Create evaluator with bindings and functions available
                 evaluator = ExprEvaluator(
                     self.state, self.functions, allow_mutations=False
                 )
                 evaluator._env = Environment(bindings=dict(self.bindings))
                 return evaluator.eval(slist)
-            # Otherwise it's a data list, return as-is
         return arg
 
     def _list_to_slist(self, lst: list) -> SList:
-        """Convert a Python list (from quoted expression) back to SList for evaluation."""
-        from .sexpr import Keyword, SList, Symbol
-
-        items = []
+        """Convert quoted data back to an SList for evaluation."""
+        items: list[Any] = []
         for item in lst:
-            if isinstance(item, str):
-                if item.startswith("@") or item.startswith("?"):
-                    items.append(Symbol(item))
-                else:
-                    items.append(Symbol(item))
+            if isinstance(item, Entity):
+                items.append(Symbol(str(item)))
+            elif item is None:
+                items.append(Symbol("nil"))
             elif isinstance(item, list):
                 items.append(self._list_to_slist(item))
-            elif isinstance(item, Keyword):
-                items.append(item)
             else:
                 items.append(item)
         return SList(items)
+
+    @staticmethod
+    def _name_of(v: Any) -> Any:
+        """A property or event name given as a keyword, symbol or string."""
+        if isinstance(v, (Keyword, Symbol)):
+            return v.name
+        return v
+
+    @staticmethod
+    def _head_name(effect: Any) -> str | None:
+        """The effect name of ``(name args...)`` data, or None if malformed."""
+        if isinstance(effect, list) and effect and isinstance(effect[0], Symbol):
+            return effect[0].name
+        return None
 
     def interpret(self, effects: list) -> EffectOutcome:
         """Process an effect list and return the outcome.
@@ -443,9 +493,9 @@ class EffectInterpreter:
 
         # Apply all mutation and output effects
         for effect in effects:
-            if not isinstance(effect, list) or len(effect) == 0:
+            effect_name = self._head_name(effect)
+            if effect_name is None:
                 continue
-            effect_name = effect[0]
             if effect_name in self.MUTATIONS:
                 self._apply_mutation(effect)
             elif effect_name in self.OUTPUT_EFFECTS:
@@ -469,9 +519,9 @@ class EffectInterpreter:
         self._effects_applied = []
 
         for effect in effects:
-            if not isinstance(effect, list) or len(effect) == 0:
+            effect_name = self._head_name(effect)
+            if effect_name is None:
                 continue
-            effect_name = effect[0]
             if effect_name in self.TERMINATORS:
                 raise EvalError(f"Terminator '{effect_name}' not allowed in :setup")
             if effect_name in self.MUTATIONS:
@@ -495,14 +545,14 @@ class EffectInterpreter:
         """
         terminator = None
         for effect in effects:
-            if not isinstance(effect, list) or len(effect) == 0:
+            effect_name = self._head_name(effect)
+            if effect_name is None:
                 raise EvalError(f"Invalid effect (must be non-empty list): {effect}")
-            effect_name = effect[0]
             if effect_name in self.TERMINATORS:
                 if terminator is not None:
                     raise EvalError(
                         f"Multiple terminators in effect list: "
-                        f"{terminator[0]} and {effect_name}"
+                        f"{terminator[0].name} and {effect_name}"
                     )
                 terminator = effect
             elif (
@@ -521,7 +571,7 @@ class EffectInterpreter:
 
     def _apply_mutation(self, effect: list) -> None:
         """Apply a mutation effect to the state."""
-        name = effect[0]
+        name = effect[0].name
         # Resolve all arguments, substituting ?variables from bindings
         args = [self._resolve_arg(arg) for arg in effect[1:]]
 
@@ -536,11 +586,9 @@ class EffectInterpreter:
             if len(args) != 3:
                 raise EvalError(f"'set-prop' expects 3 arguments, got {len(args)}")
             obj, prop, val = args[0], args[1], args[2]
-            # Handle Keyword for property name
-            if hasattr(prop, "name"):
-                prop = prop.name
+            prop = self._name_of(prop)
             self.state.set_object_property(obj, prop, val)
-            self._effects_applied.append(f"set-prop {obj} {prop} = {val}")
+            self._effects_applied.append(f"set-prop {obj} {prop} = {readable(val)}")
 
         elif name == "set":
             # Two forms:
@@ -551,11 +599,9 @@ class EffectInterpreter:
                     f"'set' expects 3 arguments (obj prop value), got {len(args)}"
                 )
             obj, prop, val = args[0], args[1], args[2]
-            # Handle Keyword for property name
-            if hasattr(prop, "name"):
-                prop = prop.name
+            prop = self._name_of(prop)
             self.state.set_object_property(obj, prop, val)
-            self._effects_applied.append(f"set {obj} {prop} = {val}")
+            self._effects_applied.append(f"set {obj} {prop} = {readable(val)}")
 
         elif name == "inc":
             # (inc @obj :prop [amount]) - increment object property
@@ -564,12 +610,13 @@ class EffectInterpreter:
                     f"'inc' expects 2-3 arguments (obj prop [amount]), got {len(args)}"
                 )
             obj, prop = args[0], args[1]
-            if hasattr(prop, "name"):
-                prop = prop.name
+            prop = self._name_of(prop)
             amount = args[2] if len(args) > 2 else 1
             current = self.state.get_object_property(obj, prop) or 0
-            self.state.set_object_property(obj, prop, current + amount)
-            self._effects_applied.append(f"inc {obj} {prop} by {amount}")
+            self.state.set_object_property(
+                obj, prop, checked_add(current, amount, "inc")
+            )
+            self._effects_applied.append(f"inc {obj} {prop} by {readable(amount)}")
 
         elif name == "dec":
             # (dec @obj :prop [amount]) - decrement object property
@@ -578,12 +625,13 @@ class EffectInterpreter:
                     f"'dec' expects 2-3 arguments (obj prop [amount]), got {len(args)}"
                 )
             obj, prop = args[0], args[1]
-            if hasattr(prop, "name"):
-                prop = prop.name
+            prop = self._name_of(prop)
             amount = args[2] if len(args) > 2 else 1
             current = self.state.get_object_property(obj, prop) or 0
-            self.state.set_object_property(obj, prop, current - amount)
-            self._effects_applied.append(f"dec {obj} {prop} by {amount}")
+            self.state.set_object_property(
+                obj, prop, checked_sub(current, amount, "dec")
+            )
+            self._effects_applied.append(f"dec {obj} {prop} by {readable(amount)}")
 
         elif name == "set-in":
             # (set-in @obj '(:path :keys) value) - set nested property
@@ -593,13 +641,13 @@ class EffectInterpreter:
             if not isinstance(path, (list, tuple)) or len(path) == 0:
                 raise EvalError("'set-in' path must be a non-empty list")
             self._set_in(obj, path, value)
-            path_str = ".".join(str(k.name if hasattr(k, "name") else k) for k in path)
-            self._effects_applied.append(f"set-in {obj} {path_str} = {value}")
+            path_str = ".".join(str(self._name_of(k)) for k in path)
+            self._effects_applied.append(f"set-in {obj} {path_str} = {readable(value)}")
 
         elif name == "queue":
             if len(args) < 1 or len(args) > 2:
                 raise EvalError(f"'queue' expects 1-2 arguments, got {len(args)}")
-            event = args[0]
+            event = str(self._name_of(args[0]))
             countdown = args[1] if len(args) > 1 else None
             self.state.queue_event(event, countdown)
             self._effects_applied.append(
@@ -609,7 +657,7 @@ class EffectInterpreter:
         elif name == "dequeue":
             if len(args) != 1:
                 raise EvalError(f"'dequeue' expects 1 argument, got {len(args)}")
-            event = args[0]
+            event = str(self._name_of(args[0]))
             self.state.dequeue_event(event)
             self._effects_applied.append(f"dequeue {event}")
 
@@ -631,86 +679,17 @@ class EffectInterpreter:
             raise EvalError(f"Unknown mutation effect: {name}")
 
     def _set_in(self, obj: str, path: list, value: Any) -> None:
-        """Set a nested property value on an object.
+        """(set-in @obj (:prop key ...) value): set a nested value in a property.
 
-        For a single-key path like (:prop), directly sets the property.
-        For multi-key paths like (:outer :inner), gets the outer property,
-        updates it immutably, and sets the whole structure back.
+        The first path element names the property; the rest index into its
+        value, creating maps as needed (like ``assoc-in``).
         """
+        prop = self._name_of(path[0])
         if len(path) == 1:
-            # Simple case: just set the property
-            prop = path[0]
-            if hasattr(prop, "name"):
-                prop = prop.name
             self.state.set_object_property(obj, prop, value)
             return
-
-        # For nested paths, we need to get the existing structure,
-        # create a modified copy, and set it back
-        first_key = path[0]
-        if hasattr(first_key, "name"):
-            first_key = first_key.name
-
-        # Get the current value at the first key
-        current = self.state.get_object_property(obj, first_key)
-        if current is None:
-            current = {}
-
-        # Build the new nested value
-        new_value = self._assoc_in(current, path[1:], value)
-        self.state.set_object_property(obj, first_key, new_value)
-
-    def _assoc_in(self, coll: Any, path: list, value: Any) -> Any:
-        """Recursively associate a value at a nested path (like Clojure assoc-in)."""
-        if not path:
-            return value
-
-        key = path[0]
-        if hasattr(key, "name"):
-            key = key.name
-
-        rest_path = path[1:]
-
-        if isinstance(coll, dict):
-            new_dict = dict(coll)
-            new_dict[key] = self._assoc_in(coll.get(key), rest_path, value)
-            return new_dict
-        elif isinstance(coll, (list, tuple)):
-            if isinstance(key, int):
-                # Extend list if needed
-                new_list = list(coll)
-                while len(new_list) <= key:
-                    new_list.append(None)
-                new_list[key] = self._assoc_in(
-                    new_list[key] if key < len(coll) else None, rest_path, value
-                )
-                return new_list
-            else:
-                # Treat as keyword-value list
-                from .sexpr import Keyword
-
-                new_list = list(coll)
-                for i in range(0, len(new_list) - 1, 2):
-                    item_key = new_list[i]
-                    key_name = (
-                        item_key.name if isinstance(item_key, Keyword) else item_key
-                    )
-                    if key_name == key:
-                        new_list[i + 1] = self._assoc_in(
-                            new_list[i + 1], rest_path, value
-                        )
-                        return new_list
-                # Key not found, append it
-                new_list.extend(
-                    [
-                        Keyword(key) if isinstance(key, str) else key,
-                        self._assoc_in(None, rest_path, value),
-                    ]
-                )
-                return new_list
-        else:
-            # Create a new dict if current is None or not a collection
-            return {key: self._assoc_in(None, rest_path, value)}
+        current = self.state.get_object_property(obj, prop)
+        self.state.set_object_property(obj, prop, _assoc_in(current, path[1:], value))
 
     def _collect_output(self, effect: list) -> None:
         """Collect a player-facing output effect.
@@ -728,21 +707,21 @@ class EffectInterpreter:
         - (splash "text")           full-bleed dramatic beat (optional @entity art)
         - (splash @entity "text")
         """
-        name = effect[0]
+        name = effect[0].name
         args = [self._resolve_arg(arg) for arg in effect[1:]]
 
         # Text-only effects.
         if name in ("narrate", "emphasize", "sfx"):
             if len(args) != 1:
                 raise EvalError(f"'{name}' expects 1 argument (text), got {len(args)}")
-            self._output.append((name, None, str(args[0])))
+            self._output.append((name, None, display(args[0])))
 
         elif name == "say":
             if len(args) != 2:
                 raise EvalError(
                     f"'say' expects 2 arguments (speaker, text), got {len(args)}"
                 )
-            self._output.append(("say", str(args[0]), str(args[1])))
+            self._output.append(("say", display(args[0]), display(args[1])))
 
         # Entity + text effects.
         elif name in ("focus", "reveal"):
@@ -750,14 +729,14 @@ class EffectInterpreter:
                 raise EvalError(
                     f"'{name}' expects 2 arguments (entity, text), got {len(args)}"
                 )
-            self._output.append((name, str(args[0]), str(args[1])))
+            self._output.append((name, display(args[0]), display(args[1])))
 
         # splash: optional entity art.
         elif name == "splash":
             if len(args) == 1:
-                self._output.append(("splash", None, str(args[0])))
+                self._output.append(("splash", None, display(args[0])))
             elif len(args) == 2:
-                self._output.append(("splash", str(args[0]), str(args[1])))
+                self._output.append(("splash", display(args[0]), display(args[1])))
             else:
                 raise EvalError(
                     f"'splash' expects (text) or (entity text), got {len(args)} args"
@@ -765,7 +744,7 @@ class EffectInterpreter:
 
     def _terminator_to_outcome(self, terminator: list) -> EffectOutcome:
         """Convert a terminator effect to an EffectOutcome."""
-        name = terminator[0]
+        name = terminator[0].name
         args = terminator[1:]
 
         if name == "success":
@@ -897,7 +876,7 @@ class EffectInterpreter:
         Args like [Keyword("message"), "Hello", Keyword("reason"), "locked"]
         become {"message": "Hello", "reason": "locked"}
 
-        Special handling for :context - flattens ((key value) ...) pairs into result.
+        Special handling for :context - flattens a {:key value ...} map into result.
         """
         result: dict[str, Any] = {}
         i = 0
@@ -908,13 +887,17 @@ class EffectInterpreter:
                 key = arg.name
                 if i + 1 < len(args):
                     val = args[i + 1]
-                    if key == "context" and isinstance(val, list):
-                        # Flatten ((key value) ...) into result dict
-                        for pair in val:
-                            if isinstance(pair, list) and len(pair) >= 2:
-                                pair_key = pair[0]
-                                pair_val = self._resolve_arg(pair[1])
-                                result[pair_key] = pair_val
+                    if key == "context":
+                        # {:key value ...}: values may use ?vars / calls, like any
+                        # effect argument (until gnusto-70f5 removes that rule)
+                        if not isinstance(val, GrueMap):
+                            raise GrueTypeError(
+                                f":context takes a map, got {type_name(val)}"
+                            )
+                        resolved = GrueMap(
+                            [(k, self._resolve_arg(v)) for k, v in val.items()]
+                        )
+                        result.update(ExprEvaluator._context_dict(resolved))
                     else:
                         result[key] = val
                     i += 2
@@ -929,6 +912,18 @@ class EvalError(Exception):
     """Error during expression evaluation."""
 
     pass
+
+
+class GrueTypeError(EvalError):
+    """An operation applied to a value of the wrong type."""
+
+
+class GrueOverflowError(EvalError):
+    """Integer arithmetic left the signed 64-bit range."""
+
+
+class UndeclaredPropertyError(EvalError, ValueError):
+    """A property read (without a default) or write on an undeclared property."""
 
 
 class UnboundVariableError(EvalError):
@@ -974,6 +969,66 @@ class Environment:
     def extend(self, bindings: dict[str, Any]) -> "Environment":
         """Create a new environment extending this one with additional bindings."""
         return Environment(bindings=bindings, parent=self)
+
+
+def _require_int(v: Any, op: str) -> int:
+    if not is_int(v):
+        raise GrueTypeError(f"'{op}' expects integers, got {type_name(v)}")
+    return v
+
+
+def _check_i64(n: int, op: str) -> int:
+    if not in_i64(n):
+        raise GrueOverflowError(f"integer overflow in '{op}'")
+    return n
+
+
+def checked_add(a: Any, b: Any, op: str = "+") -> int:
+    return _check_i64(_require_int(a, op) + _require_int(b, op), op)
+
+
+def checked_sub(a: Any, b: Any, op: str = "-") -> int:
+    return _check_i64(_require_int(a, op) - _require_int(b, op), op)
+
+
+def checked_mul(a: Any, b: Any, op: str = "*") -> int:
+    return _check_i64(_require_int(a, op) * _require_int(b, op), op)
+
+
+def _assoc_in(coll: Any, path: list, value: Any) -> Any:
+    """Associate ``value`` at a nested key path (Clojure ``assoc-in``).
+
+    nil or a missing level becomes a new map; a list is indexed by integer.
+    Any other collection type is a ``type-error``.
+    """
+    if not path:
+        return value
+    key, rest = path[0], path[1:]
+    if coll is None:
+        coll = GrueMap()
+    if isinstance(coll, GrueMap):
+        _, inner = coll.lookup(key)
+        return coll.assoc(key, _assoc_in(inner, rest, value))
+    if isinstance(coll, (list, tuple)):
+        if not is_int(key) or key < 0:
+            raise GrueTypeError(f"cannot index a list with {type_name(key)} {readable(key)}")
+        new = list(coll)
+        while len(new) <= key:
+            new.append(None)
+        new[key] = _assoc_in(new[key], rest, value)
+        return new
+    raise GrueTypeError(f"cannot associate into a {type_name(coll)}")
+
+
+def _quoted(v: Any) -> Any:
+    """``v`` as an expression that evaluates to itself.
+
+    Values are spliced into synthesized forms (threading, condp); a symbol or
+    nil would otherwise be re-evaluated as a variable or rejected.
+    """
+    if v is None or isinstance(v, Symbol):
+        return SList([Symbol("quote"), v])
+    return v
 
 
 class ExprEvaluator:
@@ -1029,6 +1084,7 @@ class ExprEvaluator:
             "nil?": self._eval_nil,
             # Comparisons
             "=": self._eval_eq,
+            "not=": self._eval_not_eq,
             ">": self._eval_gt,
             "<": self._eval_lt,
             ">=": self._eval_gte,
@@ -1087,6 +1143,7 @@ class ExprEvaluator:
             "do": self._eval_do_seq,
             # String operations
             "str": self._eval_str,
+            "pr-str": self._eval_pr_str,
             "join": self._eval_join,
             # Sequence operations (Clojure stdlib)
             # NOTE: first, empty? moved to builtins.grue
@@ -1097,6 +1154,14 @@ class ExprEvaluator:
             "count": self._eval_count,
             "cons": self._eval_cons,
             "get-in": self._eval_get_in,
+            "hash-map": self._eval_hash_map,
+            "get": self._eval_get,
+            "assoc": self._eval_assoc,
+            "assoc-in": self._eval_assoc_in,
+            "dissoc": self._eval_dissoc,
+            "keys": self._eval_keys,
+            "vals": self._eval_vals,
+            "contains?": self._eval_contains,
             # Higher-order collection functions
             "map": self._eval_map,
             "filter": self._eval_filter,
@@ -1122,52 +1187,42 @@ class ExprEvaluator:
                  If None, only globals are accessible. If provided, the
                  environment is searched first for symbol lookups.
         """
-        if isinstance(expr, bool):
+        if expr is None or isinstance(expr, (bool, int, str)):
+            # nil, booleans, integers, strings and entities are self-evaluating
             return expr
-        if isinstance(expr, int):
+        if isinstance(expr, (tuple, list, GrueMap)):
+            # Data values (e.g., quoted lists, maps) evaluate to themselves
             return expr
-        if isinstance(expr, str):
-            return expr
-        if isinstance(expr, (tuple, list)):
-            # Data values (e.g., quoted lists) evaluate to themselves
-            return expr
+        if isinstance(expr, SMap):
+            # {k v ...}: evaluate keys and values left to right
+            return GrueMap(
+                [(self.eval(k, env), self.eval(v, env)) for k, v in expr.pairs()]
+            )
         if isinstance(expr, Symbol):
-            # Handle boolean literals
-            if expr.name.lower() == "true":
-                return True
-            if expr.name.lower() == "false":
-                return False
-            # Handle nil
-            if expr.name.lower() == "nil":
-                return None
-
-            # Symbol lookup:
-            # 1. Check lexical environment first (if present)
-            # 2. Then check globals
-            # 3. Fall back to string literal (for object/flag names)
             name = expr.name
-            # Strip leading ? if present (used in user-facing params)
-            lookup_name = name[1:] if name.startswith("?") else name
+            lowered = name.lower()
+            if lowered == "true":
+                return True
+            if lowered == "false":
+                return False
+            if lowered == "nil":
+                return None
+            # An entity literal evaluates to the entity.
+            if name.startswith("@"):
+                return entity(name)
 
-            if env is not None:
-                # Check both with and without ? prefix
-                if env.has(lookup_name):
-                    return env.lookup(lookup_name)
-                if name.startswith("?") and env.has(name):
-                    return env.lookup(name)
-
-            # Try global lookup
+            # A bare symbol is a variable reference, resolved in order:
+            # 1. the lexical environment (exact spelling: ?x is not x)
+            # 2. the world: action bindings, entity scope, constants
+            # 3. an unset action binding reads as nil
+            # Anything else is unbound; nothing evaluates to its own name.
+            if env is not None and env.has(name):
+                return env.lookup(name)
             try:
                 return self.state.get_global(name)
             except (KeyError, AttributeError):
-                # Special cases that return as string literals:
-                # - Object references (@player, @door) - start with @
-                # - Flag names (TAKEBIT, OPENBIT) - ALL-CAPS with optional prefix
-                if name.startswith("@"):
-                    return name  # Object reference
-                if name.isupper() or (name.startswith("-") and name[1:].isupper()):
-                    return name  # Flag name (e.g., TAKEBIT, -TAKEBIT)
-                # Unknown symbol - raise error
+                if name in ACTION_BINDINGS:
+                    return None
                 raise UnboundVariableError(name)
         if isinstance(expr, Keyword):
             # Keywords are self-evaluating (Clojure-style)
@@ -1206,18 +1261,12 @@ class ExprEvaluator:
                 return self._call_function(name, form, env)
 
             # Check if the symbol is bound to a function in the environment
-            if env is not None:
-                lookup_name = name[1:] if name.startswith("?") else name
-                if env.has(lookup_name) or env.has(name):
-                    fn_value = (
-                        env.lookup(lookup_name)
-                        if env.has(lookup_name)
-                        else env.lookup(name)
-                    )
-                    if isinstance(fn_value, GrueFn):
-                        args = [self.eval(arg, env) for arg in form.items[1:]]
-                        return self.call_fn(fn_value, args)
-                    # Not a function - fall through to error
+            if env is not None and env.has(name):
+                fn_value = env.lookup(name)
+                if isinstance(fn_value, GrueFn):
+                    args = [self.eval(arg, env) for arg in form.items[1:]]
+                    return self.call_fn(fn_value, args)
+                # Not a function - fall through to error
 
             raise EvalError(f"Unknown function: {name}")
 
@@ -1269,15 +1318,15 @@ class ExprEvaluator:
 
     # === Arithmetic operators ===
 
-    def _eval_add(self, form: SList, env: Optional[Environment] = None) -> int | float:
-        """(+ EXPR ...) - add numbers."""
+    def _eval_add(self, form: SList, env: Optional[Environment] = None) -> int:
+        """(+ EXPR ...) - add integers; (+) is 0."""
         result = 0
         for item in form.items[1:]:
-            result += self.eval(item, env)
+            result = checked_add(result, self.eval(item, env))
         return result
 
-    def _eval_sub(self, form: SList, env: Optional[Environment] = None) -> int | float:
-        """(- EXPR ...) - subtract numbers.
+    def _eval_sub(self, form: SList, env: Optional[Environment] = None) -> int:
+        """(- EXPR ...) - subtract integers.
 
         (- x) returns -x
         (- x y ...) returns x - y - ...
@@ -1286,38 +1335,39 @@ class ExprEvaluator:
         if len(args) == 0:
             raise EvalError("'-' requires at least one argument")
         if len(args) == 1:
-            return -self.eval(args[0], env)
+            return checked_sub(0, self.eval(args[0], env))
         result = self.eval(args[0], env)
+        _require_int(result, "-")
         for item in args[1:]:
-            result -= self.eval(item, env)
+            result = checked_sub(result, self.eval(item, env))
         return result
 
-    def _eval_mul(self, form: SList, env: Optional[Environment] = None) -> int | float:
-        """(* EXPR ...) - multiply numbers."""
+    def _eval_mul(self, form: SList, env: Optional[Environment] = None) -> int:
+        """(* EXPR ...) - multiply integers; (*) is 1."""
         result = 1
         for item in form.items[1:]:
-            result *= self.eval(item, env)
+            result = checked_mul(result, self.eval(item, env))
         return result
 
-    def _eval_div(self, form: SList, env: Optional[Environment] = None) -> int | float:
-        """(/ EXPR EXPR) - divide numbers (integer division)."""
+    def _eval_div(self, form: SList, env: Optional[Environment] = None) -> int:
+        """(/ EXPR EXPR ...) - floor division of integers."""
         args = form.items[1:]
         if len(args) < 2:
             raise EvalError("'/' requires at least two arguments")
-        result = self.eval(args[0], env)
+        result = _require_int(self.eval(args[0], env), "/")
         for item in args[1:]:
-            divisor = self.eval(item, env)
+            divisor = _require_int(self.eval(item, env), "/")
             if divisor == 0:
                 raise EvalError("Division by zero")
-            result //= divisor  # Integer division like ZIL
+            result = _check_i64(result // divisor, "/")
         return result
 
     def _eval_mod(self, form: SList, env: Optional[Environment] = None) -> int:
-        """(mod X Y) - modulo."""
+        """(mod X Y) - floor modulo of integers (takes the divisor's sign)."""
         if len(form) != 3:
             raise EvalError("'mod' requires exactly two arguments")
-        x = self.eval(form[1], env)
-        y = self.eval(form[2], env)
+        x = _require_int(self.eval(form[1], env), "mod")
+        y = _require_int(self.eval(form[2], env), "mod")
         if y == 0:
             raise EvalError("Modulo by zero")
         return x % y
@@ -1380,36 +1430,41 @@ class ExprEvaluator:
     # === Comparisons ===
 
     def _eval_eq(self, form: SList, env: Optional[Environment] = None) -> bool:
-        """(= A B)"""
-        if len(form) != 3:
-            raise EvalError(f"'=' expects 2 arguments, got {len(form) - 1}")
-        a = self.eval(form[1], env)
-        b = self.eval(form[2], env)
-        return a == b
+        """(= A B ...) - true when all arguments are equal (same type, same value)."""
+        if len(form) < 2:
+            raise EvalError(f"'=' expects at least 1 argument, got {len(form) - 1}")
+        values = [self.eval(item, env) for item in form.items[1:]]
+        return all(values_equal(values[0], v) for v in values[1:])
+
+    def _eval_not_eq(self, form: SList, env: Optional[Environment] = None) -> bool:
+        """(not= A B ...) - the negation of (= A B ...)."""
+        if len(form) < 2:
+            raise EvalError(f"'not=' expects at least 1 argument, got {len(form) - 1}")
+        values = [self.eval(item, env) for item in form.items[1:]]
+        return not all(values_equal(values[0], v) for v in values[1:])
+
+    def _compare(self, name: str, form: SList, env, ok: Callable[[int, int], bool]) -> bool:
+        """Variadic integer ordering: every adjacent pair must satisfy ``ok``."""
+        if len(form) < 2:
+            raise EvalError(f"'{name}' expects at least 1 argument, got {len(form) - 1}")
+        values = [_require_int(self.eval(item, env), name) for item in form.items[1:]]
+        return all(ok(a, b) for a, b in zip(values, values[1:]))
 
     def _eval_gt(self, form: SList, env: Optional[Environment] = None) -> bool:
-        """(> A B)"""
-        if len(form) != 3:
-            raise EvalError(f"'>' expects 2 arguments, got {len(form) - 1}")
-        return self.eval(form[1], env) > self.eval(form[2], env)
+        """(> A B ...)"""
+        return self._compare(">", form, env, lambda a, b: a > b)
 
     def _eval_lt(self, form: SList, env: Optional[Environment] = None) -> bool:
-        """(< A B)"""
-        if len(form) != 3:
-            raise EvalError(f"'<' expects 2 arguments, got {len(form) - 1}")
-        return self.eval(form[1], env) < self.eval(form[2], env)
+        """(< A B ...)"""
+        return self._compare("<", form, env, lambda a, b: a < b)
 
     def _eval_gte(self, form: SList, env: Optional[Environment] = None) -> bool:
-        """(>= A B)"""
-        if len(form) != 3:
-            raise EvalError(f"'>=' expects 2 arguments, got {len(form) - 1}")
-        return self.eval(form[1], env) >= self.eval(form[2], env)
+        """(>= A B ...)"""
+        return self._compare(">=", form, env, lambda a, b: a >= b)
 
     def _eval_lte(self, form: SList, env: Optional[Environment] = None) -> bool:
-        """(<= A B)"""
-        if len(form) != 3:
-            raise EvalError(f"'<=' expects 2 arguments, got {len(form) - 1}")
-        return self.eval(form[1], env) <= self.eval(form[2], env)
+        """(<= A B ...)"""
+        return self._compare("<=", form, env, lambda a, b: a <= b)
 
     # === Object queries ===
 
@@ -1479,13 +1534,13 @@ class ExprEvaluator:
                 # Parse the fn and call it with ?self bound
                 fn = self._parse_fn(desc)
                 # Create environment with self bound
-                new_env = Environment(bindings={"self": entity}, parent=env)
+                new_env = Environment(bindings={"?self": entity}, parent=env)
                 return self.eval(fn.body, new_env)
 
         # Otherwise, try to evaluate it as an expression with ?self bound
-        new_env = Environment(bindings={"self": entity}, parent=env)
+        new_env = Environment(bindings={"?self": entity}, parent=env)
         result = self.eval(desc, new_env)
-        return str(result) if result is not None else ""
+        return display(result)
 
     def _eval_ldesc(self, form: SList, env: Optional[Environment] = None) -> str:
         """(ldesc ENTITY)
@@ -1513,13 +1568,13 @@ class ExprEvaluator:
                 # Parse the fn and call it with ?self bound
                 fn = self._parse_fn(ldesc)
                 # Create environment with self bound
-                new_env = Environment(bindings={"self": entity}, parent=env)
+                new_env = Environment(bindings={"?self": entity}, parent=env)
                 return self.eval(fn.body, new_env)
 
         # Otherwise, try to evaluate it as an expression with ?self bound
-        new_env = Environment(bindings={"self": entity}, parent=env)
+        new_env = Environment(bindings={"?self": entity}, parent=env)
         result = self.eval(ldesc, new_env)
-        return str(result) if result is not None else ""
+        return display(result)
 
     def _parse_fn(self, form: SList) -> GrueFn:
         """Parse a (fn (params) body) form into a GrueFn."""
@@ -1572,7 +1627,7 @@ class ExprEvaluator:
             loc = self.state.get_object_location(current)
             if loc is None:
                 return False
-            if loc == container:
+            if values_equal(loc, container):
                 return True
             # Check if loc is itself an object (not a room)
             if self.state.is_room(loc):
@@ -1606,7 +1661,7 @@ class ExprEvaluator:
         # Check if object's location is any of the specified rooms
         for room_arg in form.items[2:]:
             room_name = self.eval(room_arg, env)
-            if obj_loc == room_name:
+            if values_equal(obj_loc, room_name):
                 return True
 
         return False
@@ -1632,11 +1687,12 @@ class ExprEvaluator:
 
     def _eval_exits(
         self, form: SList, env: Optional[Environment] = None
-    ) -> dict[str, str]:
-        """(exits) - get available exits from current room as direction->destination map"""
+    ) -> GrueMap:
+        """(exits) - available exits from the current room: a map of direction
+        (string) to destination (entity)."""
         if len(form) != 1:
             raise EvalError(f"'exits' expects 0 arguments, got {len(form) - 1}")
-        return self.state.get_exits()
+        return GrueMap(list(self.state.get_exits().items()))
 
     def _eval_room_description(
         self, form: SList, env: Optional[Environment] = None
@@ -1769,9 +1825,7 @@ class ExprEvaluator:
         params: list[str] = []
         for p in params_expr.items:
             if isinstance(p, Symbol):
-                # Strip leading ? if present (like in fn)
-                param_name = p.name[1:] if p.name.startswith("?") else p.name
-                params.append(param_name)
+                params.append(p.name)
             else:
                 raise EvalError(f"'defn' parameter must be a symbol, got: {p}")
 
@@ -1861,16 +1915,11 @@ class ExprEvaluator:
             if not isinstance(name_sym, Symbol):
                 raise EvalError(f"'let' binding name must be a symbol, got {name_sym}")
 
-            name = name_sym.name
-            # Strip leading ? if present
-            base_name = name[1:] if name.startswith("?") else name
-
             # Evaluate value in current environment (sees earlier bindings)
             value = self.eval(binding[1], current_env)
 
-            # Extend environment with this binding (both with and without ? prefix)
-            new_bindings = {base_name: value, f"?{base_name}": value}
-            current_env = current_env.extend(new_bindings)
+            # Bind under the exact spelling: ?x and x are different variables
+            current_env = current_env.extend({name_sym.name: value})
 
         # Evaluate body in the final environment
         return self.eval(body, current_env)
@@ -1952,9 +2001,8 @@ class ExprEvaluator:
                         # Wildcard - matches anything
                         continue
                     elif name.startswith("?"):
-                        # Binding - capture value
-                        bindings[name[1:]] = val
-                        bindings[name] = val  # Also bind with ?
+                        # Binding - capture value under its exact spelling
+                        bindings[name] = val
                     elif name.lower() == "true":
                         if val is not True:
                             matched = False
@@ -1963,14 +2011,18 @@ class ExprEvaluator:
                         if val is not False:
                             matched = False
                             break
+                    elif name.startswith("@"):
+                        if not values_equal(val, entity(name)):
+                            matched = False
+                            break
                     else:
-                        # Symbol literal - check equality
-                        if val != name:
+                        # Symbol literal - matches the symbol of that name
+                        if not values_equal(val, pat_elem):
                             matched = False
                             break
                 else:
                     # Literal value (number, string, etc.)
-                    if self.eval(pat_elem, env) != val:
+                    if not values_equal(self.eval(pat_elem, env), val):
                         matched = False
                         break
 
@@ -2014,10 +2066,17 @@ class ExprEvaluator:
         items = list(form.items[3:])
         i = 0
         while i < len(items) - 1:
-            # Implicitly quote symbol test values (like case in other Lisps)
+            # Implicitly quote bare symbol test values (like case in other
+            # Lisps); entity and keyword literals and `true`/`false`/`nil`
+            # evaluate as usual.
             test_item = items[i]
-            if isinstance(test_item, Symbol):
-                test_val = test_item.name
+            if (
+                isinstance(test_item, Symbol)
+                and not test_item.name.startswith("@")
+                and test_item.name.lower() not in ("true", "false", "nil")
+                and not (env is not None and env.has(test_item.name))
+            ):
+                test_val = test_item
             else:
                 test_val = self.eval(test_item, env)
 
@@ -2025,7 +2084,7 @@ class ExprEvaluator:
 
             # Evaluate predicate call: (pred test-val expr-val)
             # Build SList with evaluated values (wrapped for eval)
-            pred_call = SList([pred, test_val, expr_val])
+            pred_call = SList([pred, _quoted(test_val), _quoted(expr_val)])
             if is_truthy(self.eval(pred_call, env)):
                 return self.eval(result, env)
 
@@ -2058,11 +2117,11 @@ class ExprEvaluator:
         for expr in form.items[2:]:
             if isinstance(expr, SList) and len(expr) > 0:
                 # Insert value after the function name: (fn val arg1 arg2 ...)
-                threaded = SList([expr[0], value] + list(expr.items[1:]))
+                threaded = SList([expr[0], _quoted(value)] + list(expr.items[1:]))
                 value = self.eval(threaded, env)
             else:
                 # Just call with value as argument: (expr val)
-                threaded = SList([expr, value])
+                threaded = SList([expr, _quoted(value)])
                 value = self.eval(threaded, env)
 
         return value
@@ -2087,11 +2146,11 @@ class ExprEvaluator:
         for expr in form.items[2:]:
             if isinstance(expr, SList) and len(expr) > 0:
                 # Append value as last argument: (fn arg1 arg2 ... val)
-                threaded = SList(list(expr.items) + [value])
+                threaded = SList(list(expr.items) + [_quoted(value)])
                 value = self.eval(threaded, env)
             else:
                 # Just call with value as argument: (expr val)
-                threaded = SList([expr, value])
+                threaded = SList([expr, _quoted(value)])
                 value = self.eval(threaded, env)
 
         return value
@@ -2125,11 +2184,13 @@ class ExprEvaluator:
                 # Thread value as first argument
                 if isinstance(expr, SList) and len(expr) > 0:
                     # Insert value after the function name
-                    threaded = SList([expr[0], value] + list(expr.items[1:]))
+                    threaded = SList(
+                        [expr[0], _quoted(value)] + list(expr.items[1:])
+                    )
                     value = self.eval(threaded, env)
                 else:
                     # Just call with value as argument
-                    threaded = SList([expr, value])
+                    threaded = SList([expr, _quoted(value)])
                     value = self.eval(threaded, env)
 
             i += 2
@@ -2167,11 +2228,11 @@ class ExprEvaluator:
                 # Thread value as last argument
                 if isinstance(expr, SList) and len(expr) > 0:
                     # Append value to the end
-                    threaded = SList(list(expr.items) + [value])
+                    threaded = SList(list(expr.items) + [_quoted(value)])
                     value = self.eval(threaded, env)
                 else:
                     # Just call with value as argument
-                    threaded = SList([expr, value])
+                    threaded = SList([expr, _quoted(value)])
                     value = self.eval(threaded, env)
 
             i += 2
@@ -2193,12 +2254,8 @@ class ExprEvaluator:
                 f"Function expects {len(fn.params)} arguments, got {len(args)}"
             )
 
-        # Build parameter bindings (both with and without ? prefix for convenience)
-        param_bindings: dict[str, Any] = {}
-        for param, value in zip(fn.params, args):
-            param_bindings[param] = value
-            # Also bind with ? prefix for user convenience
-            param_bindings[f"?{param}"] = value
+        # Parameters bind under their exact spelling (?x and x differ)
+        param_bindings: dict[str, Any] = dict(zip(fn.params, args))
 
         # Create call environment extending the captured environment
         if fn.captured_env is not None:
@@ -2220,14 +2277,13 @@ class ExprEvaluator:
         """
         if isinstance(expr, Symbol):
             name = expr.name
-            if name.startswith("?") and env is not None:
-                lookup_name = name[1:]
-                if env.has(lookup_name):
-                    value = env.lookup(lookup_name)
-                    # If value is a string, convert to Symbol
-                    if isinstance(value, str):
-                        return Symbol(value)
-                    return value
+            if name.startswith("?") and env is not None and env.has(name):
+                value = env.lookup(name)
+                # An entity goes back in as its `@name` symbol so the action
+                # parser reads it as one; any other value is spliced as is.
+                if isinstance(value, Entity):
+                    return Symbol(str(value))
+                return value
             return expr
         elif isinstance(expr, SList):
             # Recursively substitute in list items
@@ -2273,32 +2329,32 @@ class ExprEvaluator:
     def _parse_context_list(
         self, expr: SExpr, env: Optional[Environment] = None
     ) -> dict[str, Any]:
-        """Parse context in format ((key value) (key value) ...).
+        """Evaluate a ``:context`` map ``{:key value ...}`` to a Python dict.
 
-        Keys are literal identifiers. Values are evaluated if they're expressions
-        (SLists like (str ...) or (if ...)), otherwise treated as literals.
+        Keys must be keywords (they become the context entry names); values are
+        ordinary expressions.
         """
-        result: dict[str, Any] = {}
-        if isinstance(expr, SList):
-            for item in expr.items:
-                if isinstance(item, SList) and len(item) >= 2:
-                    key = item[0]
-                    val = item[1]
-                    key_str = key.name if isinstance(key, Symbol) else str(key)
-                    # Evaluate expressions, keep simple values as literals
-                    if isinstance(val, SList):
-                        result[key_str] = self.eval(val, env)
-                    elif isinstance(val, Symbol):
-                        # Try to evaluate symbol in environment
-                        # This handles defs like hacker-desc
-                        # If not found, fall back to symbol name as literal
-                        try:
-                            result[key_str] = self.eval(val, env)
-                        except EvalError:
-                            result[key_str] = val.name
-                    else:
-                        result[key_str] = str(val)
-        return result
+        if not isinstance(expr, SMap):
+            raise GrueTypeError(
+                f":context takes a map {{:key value ...}}, got {type_name(self.eval(expr, env))}"
+            )
+        return self._context_dict(
+            GrueMap([(self.eval(k, env), self.eval(v, env)) for k, v in expr.pairs()])
+        )
+
+    @staticmethod
+    def _context_dict(m: Any) -> dict[str, Any]:
+        """A context map as the name -> value dict ActionResult carries."""
+        if not isinstance(m, GrueMap):
+            raise GrueTypeError(f":context takes a map, got {type_name(m)}")
+        out: dict[str, Any] = {}
+        for k, v in m.items():
+            if not isinstance(k, Keyword):
+                raise GrueTypeError(
+                    f":context keys must be keywords, got {type_name(k)}"
+                )
+            out[k.name] = v
+        return out
 
     def _eval_success(
         self, form: SList, env: Optional[Environment] = None
@@ -2309,7 +2365,7 @@ class ExprEvaluator:
             (success)
             (success "Done!")                        ; New style with message
             (success :message "Done!")               ; Old keyword style
-            (success :context ((mechanism push-bar)))
+            (success :context {:mechanism "push-bar"})
         """
         context: dict[str, Any] = {}
 
@@ -2355,7 +2411,7 @@ class ExprEvaluator:
     def _eval_blocked(
         self, form: SList, env: Optional[Environment] = None
     ) -> BehaviorBlocked:
-        """(blocked "message" [:context ((key val) ...)])
+        """(blocked "message" [:context {:key val ...}])
 
         The preferred form is simply (blocked "message"). Reason codes are deprecated
         and ignored. For backward compatibility, legacy forms are parsed but reason
@@ -2423,7 +2479,7 @@ class ExprEvaluator:
             elif k == "to":
                 # (redirect :to @room) - create a synthetic go action to the room
                 # This is used in :through behaviors to redirect movement
-                room = self.eval(v, env) if not isinstance(v, Symbol) else v.name
+                room = self.eval(v, env)
                 # Store the destination in context, runtime will handle the move
                 context["redirect_to"] = room
                 # Create a placeholder action (runtime will use redirect_to instead)
@@ -2431,16 +2487,13 @@ class ExprEvaluator:
                     [
                         Symbol("go"),
                         Keyword("to"),
-                        Symbol(room) if isinstance(room, str) else v,
+                        Symbol(str(room)) if isinstance(room, str) else v,
                     ]
                 )
             elif k == "context":
                 context.update(self._parse_context_list(v))
             else:
-                if isinstance(v, Symbol):
-                    context[k] = v.name
-                else:
-                    context[k] = self.eval(v, env)
+                context[k] = self.eval(v, env)
 
         if action is None:
             raise EvalError("'redirect' requires an action or :to destination")
@@ -2475,91 +2528,40 @@ class ExprEvaluator:
                 elif k == "context":
                     context.update(self._parse_context_list(v))
                 else:
-                    if isinstance(v, Symbol):
-                        context[k] = v.name
-                    else:
-                        context[k] = self.eval(v, env)
+                    context[k] = self.eval(v, env)
 
         return BehaviorDefault(action=action, context=context)
 
     # === Debug/REPL ===
 
     def _eval_print(self, form: SList, env: Optional[Environment] = None) -> Any:
-        """(print EXPR ...) - Print values to stdout.
+        """(print EXPR ...) - Print the readable form of each value to stdout.
 
-        Prints each argument on its own line with formatted output.
-        For objects, shows location, flags, and properties.
+        One value per line (spec section 4: the same printer the REPL uses).
         Returns the last value printed (or nil if none).
         """
         result: Any = None
         for item in form.items[1:]:
             result = self.eval(item, env)
-            self._print_value(result)
+            print(readable(result))
         return result
-
-    def _print_value(self, value: Any, indent: int = 0) -> None:
-        """Format and print a value."""
-        prefix = "  " * indent
-
-        if value is None:
-            print(f"{prefix}nil")
-        elif isinstance(value, bool):
-            print(f"{prefix}{str(value).lower()}")
-        elif isinstance(value, (int, float)):
-            print(f"{prefix}{value}")
-        elif isinstance(value, str):
-            # Check if it's a room or object
-            if self.state.is_room(value):
-                print(f"{prefix}@{value} (room)")
-            elif self.state.is_object(value):
-                loc = self.state.get_object_location(value)
-                print(f"{prefix}@{value}")
-                print(f"{prefix}  location: {loc or 'nil'}")
-            else:
-                # Plain string
-                print(f"{prefix}{value}")
-        elif isinstance(value, list):
-            if not value:
-                print(f"{prefix}()")
-            else:
-                print(f"{prefix}(")
-                for item in value:
-                    self._print_value(item, indent + 1)
-                print(f"{prefix})")
-        elif isinstance(value, dict):
-            if not value:
-                print(f"{prefix}{{}}")
-            else:
-                print(f"{prefix}{{")
-                for k, v in value.items():
-                    print(f"{prefix}  {k}:")
-                    self._print_value(v, indent + 2)
-                print(f"{prefix}}}")
-        elif isinstance(value, GrueFn):
-            params = " ".join(value.params)
-            print(f"{prefix}<fn ({params}) ...>")
-        else:
-            print(f"{prefix}{value}")
 
     # === Keyword as function (Clojure-style) ===
 
     def _eval_keyword_lookup(
         self, key: Keyword, form: SList, env: Optional[Environment] = None
     ) -> Any:
-        """(:key obj [default]) - look up key on obj.
+        """(:key obj [default]) - look up ``:key`` on a map or an entity.
 
-        Works on:
-        - Objects: looks up runtime property
-        - Quoted maps/lists with keyword-value pairs: (:foo '(:foo "bar")) => "bar"
-        - Dicts: standard key lookup
-
-        Returns None for missing keys (like Clojure's keyword lookup), or the default if provided.
+        - a map: the value for the key, or ``default`` (nil if none) when absent
+        - an entity: the property (see gnusto-3e7e for undeclared properties)
+        - anything else, a list included, is a ``type-error`` (a list is not a
+          map; spec section 5)
 
         Examples:
             (:size @pc) => 30
-            (:missing @pc) => None
-            (:missing @pc "default") => "default"
-            (:foo '(:foo "bar" :baz "qux")) => "bar"
+            (:a {:a 1}) => 1
+            (:missing {:a 1} "default") => "default"
         """
         if len(form) < 2 or len(form) > 3:
             raise EvalError(
@@ -2571,29 +2573,29 @@ class ExprEvaluator:
         default = self.eval(form[2], env) if has_default else None
         key_name = key.name
 
-        # Handle dict
-        if isinstance(target, dict):
-            if key_name in target:
-                return target[key_name]
-            return default
+        if isinstance(target, GrueMap):
+            return target.get(key, default)
 
-        # Handle list (quoted keyword-value list like '(:foo "bar" :baz "qux"))
         if isinstance(target, (list, tuple)):
-            items = target
-            for i in range(0, len(items) - 1, 2):
-                if isinstance(items[i], Keyword) and items[i].name == key_name:
-                    return items[i + 1]
-            return default
+            raise GrueTypeError(
+                f"Cannot look up ':{key_name}' in a list (a list is not a map)"
+            )
 
-        # Handle object name (string) - look up property via state
-        if isinstance(target, str):
+        # An entity: read the declared property. An undeclared one is an
+        # `undeclared-property` error unless the caller gave a default.
+        if isinstance(target, Entity):
             if self.state.has_object_property(target, key_name):
                 return self.state.get_object_property(target, key_name)
-            return default
+            if has_default:
+                return default
+            raise UndeclaredPropertyError(
+                f"Undeclared property read: (:{key_name} {target}); "
+                f"declare it on the entity or give a default (:{key_name} {target} default)"
+            )
 
         if has_default:
             return default
-        raise EvalError(f"Cannot look up ':{key_name}' on {type(target).__name__}")
+        raise GrueTypeError(f"Cannot look up ':{key_name}' on {type_name(target)}")
 
     # === Data constructors ===
 
@@ -2675,6 +2677,14 @@ class ExprEvaluator:
                     result.append(self._expand_quasiquote(item, env))
             return result
 
+        if isinstance(expr, SMap):
+            return GrueMap(
+                [
+                    (self._expand_quasiquote(k, env), self._expand_quasiquote(v, env))
+                    for k, v in expr.pairs()
+                ]
+            )
+
         # Non-list: convert to data (like quote)
         return quote_to_data(expr)
 
@@ -2740,8 +2750,18 @@ class ExprEvaluator:
             (str "hello" " " "world") => "hello world"
             (str "count: " 42) => "count: 42"
         """
-        parts = [str(self.eval(item, env)) for item in form.items[1:]]
-        return "".join(parts)
+        return "".join(display(self.eval(item, env)) for item in form.items[1:])
+
+    def _eval_pr_str(self, form: SList, env: Optional[Environment] = None) -> str:
+        """(pr-str EXPR ...) - the readable form of each argument, joined by a space.
+
+        Strings are quoted and escaped, ``nil`` is ``nil``: the form the reader
+        would read back (spec section 4).
+
+        Examples:
+            (pr-str "hi" nil :k) => "\"hi\" nil :k"
+        """
+        return " ".join(readable(self.eval(item, env)) for item in form.items[1:])
 
     def _eval_join(self, form: SList, env: Optional[Environment] = None) -> str:
         """(join SEPARATOR COLL) - join collection elements with separator.
@@ -2752,13 +2772,13 @@ class ExprEvaluator:
         """
         if len(form) != 3:
             raise EvalError(f"'join' expects 2 arguments, got {len(form) - 1}")
-        separator = str(self.eval(form.items[1], env))
+        separator = display(self.eval(form.items[1], env))
         coll = self.eval(form.items[2], env)
 
         if coll is None:
             return ""
         elif isinstance(coll, (list, tuple)):
-            return separator.join(str(item) for item in coll)
+            return separator.join(display(item) for item in coll)
         else:
             raise EvalError(f"'join' expects sequence, got {type(coll).__name__}")
 
@@ -2875,8 +2895,10 @@ class ExprEvaluator:
             return len(coll)
         elif isinstance(coll, str):
             return len(coll)
+        elif isinstance(coll, GrueMap):
+            return len(coll)
         else:
-            raise EvalError(f"'count' expects sequence, got {type(coll).__name__}")
+            raise GrueTypeError(f"'count' expects sequence, got {type_name(coll)}")
 
     def _eval_cons(self, form: SList, env: Optional[Environment] = None) -> list:
         """(cons ELEM COLL) - prepend element to collection.
@@ -2904,22 +2926,16 @@ class ExprEvaluator:
     # NOTE: empty? moved to builtins.grue
 
     def _eval_get_in(self, form: SList, env: Optional[Environment] = None) -> Any:
-        """(get-in TARGET KEYS [DEFAULT]) - traverse nested structure via keys.
+        """(get-in TARGET KEYS [DEFAULT]) - traverse nested maps and entities.
 
-        Navigates into nested maps/objects using a sequence of keys.
-        Returns DEFAULT (or nil) if path not found.
-
-        TARGET can be:
-        - An object reference (@obj) - traverses properties
-        - A dict/map - traverses keys
-        - A list of key-value pairs
-
-        KEYS is a list of keys to traverse (can be keywords or indices).
+        Returns DEFAULT (or nil) if the path is not found. TARGET is an entity
+        (keys name properties), a map, or a list (integer keys index it); KEYS
+        is a list of keys. A key missing at any step ends the traversal.
 
         Examples:
-            (get-in @elevator '(:buttons :go 2)) => true
+            (get-in @elevator '(:buttons :go)) => true
             (get-in {:a {:b 1}} '(:a :b)) => 1
-            (get-in @obj '(:nested :prop) "default") => "default" if not found
+            (get-in {:a 1} '(:z) "default") => "default"
         """
         if len(form) < 3 or len(form) > 4:
             raise EvalError(f"'get-in' expects 2-3 arguments, got {len(form) - 1}")
@@ -2929,47 +2945,127 @@ class ExprEvaluator:
         default = self.eval(form.items[3], env) if len(form) > 3 else None
 
         if not isinstance(keys, (list, tuple)):
-            raise EvalError(f"'get-in' keys must be a list, got {type(keys).__name__}")
+            raise GrueTypeError(f"'get-in' keys must be a list, got {type_name(keys)}")
 
         current = target
         for key in keys:
             if current is None:
                 return default
-            current = self._get_in_step(current, key)
+            found, current = self._lookup_step(current, key)
+            if not found:
+                return default
 
         return current if current is not None else default
 
-    def _get_in_step(self, target: Any, key: Any) -> Any:
-        """Single step of get-in traversal."""
-        from .sexpr import Keyword
-
-        # Extract key name from Keyword if needed
-        key_name = key.name if isinstance(key, Keyword) else key
-
-        # Handle object name (string starting with @) - look up property
-        if isinstance(target, str) and target.startswith("@"):
-            if isinstance(key_name, str):
-                return self.state.get_object_property(target, key_name)
-            return None
-
-        # Handle dict
-        if isinstance(target, dict):
-            return target.get(key_name)
-
-        # Handle list with keyword-value pairs or by index
+    def _lookup_step(self, target: Any, key: Any) -> tuple[bool, Any]:
+        """One step of ``get-in``: ``(found, value)``."""
+        if isinstance(target, GrueMap):
+            return target.lookup(key)
+        if isinstance(target, Entity):
+            if isinstance(key, Keyword) and self.state.has_object_property(
+                target, key.name
+            ):
+                return True, self.state.get_object_property(target, key.name)
+            return False, None
         if isinstance(target, (list, tuple)):
-            if isinstance(key_name, int):
-                return target[key_name] if 0 <= key_name < len(target) else None
-            # Try keyword-value lookup
-            for i in range(0, len(target) - 1, 2):
-                item_key = target[i]
-                if isinstance(item_key, Keyword) and item_key.name == key_name:
-                    return target[i + 1]
-                elif item_key == key_name:
-                    return target[i + 1]
-            return None
+            if is_int(key) and 0 <= key < len(target):
+                return True, target[key]
+            return False, None
+        raise GrueTypeError(f"'get-in' cannot look inside a {type_name(target)}")
 
-        return None
+    # === Maps (spec section 5) ===
+
+    @staticmethod
+    def _as_map(v: Any, fn: str) -> GrueMap:
+        if not isinstance(v, GrueMap):
+            raise GrueTypeError(f"'{fn}' expects a map, got {type_name(v)}")
+        return v
+
+    def _eval_hash_map(self, form: SList, env: Optional[Environment] = None) -> GrueMap:
+        """(hash-map K V ...) - build a map from alternating keys and values."""
+        args = [self.eval(a, env) for a in form.items[1:]]
+        if len(args) % 2 != 0:
+            raise EvalError(
+                f"'hash-map' expects 2 arguments per entry (key value), got {len(args)}"
+            )
+        return GrueMap(list(zip(args[0::2], args[1::2])))
+
+    def _eval_get(self, form: SList, env: Optional[Environment] = None) -> Any:
+        """(get COLL KEY [DEFAULT]) - a map's value, or a list's element by index.
+
+        nil is the empty collection: ``(get nil k d)`` is ``d``.
+        """
+        if len(form) < 3 or len(form) > 4:
+            raise EvalError(f"'get' expects 2-3 arguments, got {len(form) - 1}")
+        coll = self.eval(form.items[1], env)
+        key = self.eval(form.items[2], env)
+        default = self.eval(form.items[3], env) if len(form) > 3 else None
+        if coll is None:
+            return default
+        if isinstance(coll, GrueMap):
+            return coll.get(key, default)
+        if isinstance(coll, (list, tuple)):
+            return coll[key] if is_int(key) and 0 <= key < len(coll) else default
+        raise GrueTypeError(f"'get' expects a map or list, got {type_name(coll)}")
+
+    def _eval_assoc(self, form: SList, env: Optional[Environment] = None) -> GrueMap:
+        """(assoc MAP K V ...) - a new map with the entries added or replaced.
+
+        Re-associating an existing key keeps its position. nil is the empty map.
+        """
+        if len(form) < 4 or len(form) % 2 != 0:
+            raise EvalError(
+                f"'assoc' expects at least 3 arguments (map key value ...), got {len(form) - 1}"
+            )
+        m = self.eval(form.items[1], env)
+        m = GrueMap() if m is None else self._as_map(m, "assoc")
+        rest = [self.eval(a, env) for a in form.items[2:]]
+        return GrueMap([*m.items(), *zip(rest[0::2], rest[1::2])])
+
+    def _eval_dissoc(self, form: SList, env: Optional[Environment] = None) -> GrueMap:
+        """(dissoc MAP K ...) - a new map without the keys."""
+        if len(form) < 2:
+            raise EvalError(f"'dissoc' expects at least 1 argument, got {len(form) - 1}")
+        m = self.eval(form.items[1], env)
+        m = GrueMap() if m is None else self._as_map(m, "dissoc")
+        for k in form.items[2:]:
+            m = m.dissoc(self.eval(k, env))
+        return m
+
+    def _eval_keys(self, form: SList, env: Optional[Environment] = None) -> list:
+        """(keys MAP) - the keys in insertion order, as a list (``()`` for {})."""
+        if len(form) != 2:
+            raise EvalError(f"'keys' expects 1 argument, got {len(form) - 1}")
+        m = self.eval(form.items[1], env)
+        return [] if m is None else self._as_map(m, "keys").keys()
+
+    def _eval_vals(self, form: SList, env: Optional[Environment] = None) -> list:
+        """(vals MAP) - the values in insertion order, as a list (``()`` for {})."""
+        if len(form) != 2:
+            raise EvalError(f"'vals' expects 1 argument, got {len(form) - 1}")
+        m = self.eval(form.items[1], env)
+        return [] if m is None else self._as_map(m, "vals").values()
+
+    def _eval_contains(self, form: SList, env: Optional[Environment] = None) -> bool:
+        """(contains? MAP KEY) - is the key present (even with a nil value)?"""
+        if len(form) != 3:
+            raise EvalError(f"'contains?' expects 2 arguments, got {len(form) - 1}")
+        m = self.eval(form.items[1], env)
+        key = self.eval(form.items[2], env)
+        if m is None:
+            return False
+        return self._as_map(m, "contains?").contains(key)
+
+    def _eval_assoc_in(self, form: SList, env: Optional[Environment] = None) -> Any:
+        """(assoc-in COLL KEYS V) - set a value at a nested path, creating maps."""
+        if len(form) != 4:
+            raise EvalError(f"'assoc-in' expects 3 arguments, got {len(form) - 1}")
+        coll = self.eval(form.items[1], env)
+        keys = self.eval(form.items[2], env)
+        value = self.eval(form.items[3], env)
+        if not isinstance(keys, (list, tuple)) or len(keys) == 0:
+            raise GrueTypeError("'assoc-in' keys must be a non-empty list")
+        return _assoc_in(coll, list(keys), value)
 
     # === Higher-order collection functions ===
 
@@ -3156,11 +3252,9 @@ class ExprEvaluator:
                 )
 
             result = []
-            base_name = var_name[1:] if var_name.startswith("?") else var_name
             for item in seq:
-                # Bind the variable
-                new_bindings = {base_name: item, f"?{base_name}": item}
-                new_env = current_env.extend(new_bindings)
+                # Bind the variable (exact spelling)
+                new_env = current_env.extend({var_name: item})
                 # Recurse to next binding or body
                 result.extend(iterate(pairs_idx + 1, new_env))
             return result
@@ -3219,11 +3313,9 @@ class ExprEvaluator:
                     f"'doseq' sequence must be a list, got {type(seq).__name__}"
                 )
 
-            base_name = var_name[1:] if var_name.startswith("?") else var_name
             for item in seq:
-                # Bind the variable
-                new_bindings = {base_name: item, f"?{base_name}": item}
-                new_env = current_env.extend(new_bindings)
+                # Bind the variable (exact spelling)
+                new_env = current_env.extend({var_name: item})
                 # Recurse to next binding or body
                 iterate(pairs_idx + 1, new_env)
 
@@ -3399,13 +3491,7 @@ class ExprEvaluator:
     ) -> Any:
         """Evaluate expression with a temporary variable binding."""
         # Create a new environment with the binding
-        bindings = {name: value}
-        # Strip ? for convenience (allow ?x to match x in lookup)
-        if name.startswith("?"):
-            bindings[name[1:]] = value
-        else:
-            bindings[f"?{name}"] = value
-        new_env = (env or Environment()).extend(bindings)
+        new_env = (env or Environment()).extend({name: value})
         return self.eval(expr, new_env)
 
 
@@ -3606,9 +3692,7 @@ class EffectExecutor:
         for p in params_expr.items:
             if not isinstance(p, Symbol):
                 raise EvalError(f"'defn' parameter must be a symbol, got: {p}")
-            # Strip leading ? if present (like in fn)
-            param_name = p.name[1:] if p.name.startswith("?") else p.name
-            params.append(param_name)
+            params.append(p.name)
 
         # Body is kept as-is (not evaluated until called)
         body = form[3]
@@ -3697,10 +3781,7 @@ def get_builtin_functions() -> dict[str, GrueFn]:
                 if isinstance(params_expr, SList):
                     for p in params_expr:
                         if isinstance(p, Symbol):
-                            pname = p.name
-                            if pname.startswith("?"):
-                                pname = pname[1:]
-                            params.append(pname)
+                            params.append(p.name)
 
                 functions[name] = GrueFn(params=params, body=body)
 

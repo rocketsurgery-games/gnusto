@@ -139,8 +139,7 @@
       (cond
         ((= (loc @player) @on-rainbow)
           (blocked :reason death
-                   :context ((death true)
-                             (description "The structural integrity of the rainbow is severely compromised, leaving you hanging in midair, supported only by water vapor. Bye."))))
+                   :context {:death true :description "The structural integrity of the rainbow is severely compromised, leaving you hanging in midair, supported only by water vapor. Bye."}))
         ((or (= (loc @player) @aragain-falls) (= (loc @player) @end-of-rainbow))
           (cond
             ((not (:solid @rainbow))

@@ -54,7 +54,7 @@
 
   :render (fn ()
     (cond
-      ((:open self) :open)
+      ((:open ?self) :open)
       ((queued? microwave-running) :running)
       (true :closed)))
   :rdesc (:open    "A 1980s microwave oven, door open, interior visible, mounted above a kitchen counter."
@@ -252,7 +252,7 @@
   :properties (:nodesc true :searchable true :container true :openable true :readable true :capacity 200)
 
   :render (fn ()
-    (if (:open self) :open :closed))
+    (if (:open ?self) :open :closed))
   :rdesc (:open   "An old white refrigerator, door open, revealing cluttered shelves with soggy lunch bags and old food containers."
           :closed "An old white refrigerator with notes and papers stuck to the front, door closed.")
 
@@ -297,12 +297,12 @@
             (dequeue microwave-running)
             ,@(heat-microwave-contents-effects)
             (narrate "The microwave stops.")
-            (success :context ((timer-display "0:00"))))
+            (success :context {:timer-display "0:00"}))
           `((set @microwave :timer ,new-timer)
             ,@(heat-microwave-contents-effects)
-            (success :context ((timer-display ,(str (/ new-timer 60) ":"
+            (success :context {:timer-display ,(str (/ new-timer 60) ":"
                                                     (if (< (mod new-timer 60) 10) "0" "")
-                                                    (mod new-timer 60)))))))))
+                                                    (mod new-timer 60))})))))
 
 ; === Cooling Event ===
 ; Items with a :heat property cool down over time when not being heated.

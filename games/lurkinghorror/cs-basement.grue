@@ -41,7 +41,7 @@
     :on-enter (fn (?from)
       (cond
         ; Coming from outside - stop freezing
-        ((:outside ?from)
+        ((:outside ?from false)
           '((dequeue freezing)
             (set freeze-count 0)
             (narrate "You push your way into the comparative warmth of a laboratory.")
@@ -75,13 +75,12 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "This is a storage room. It contains an incredible assemblage of discarded junk. Some
+        {:description (str "This is a storage room. It contains an incredible assemblage of discarded junk. Some
           of it is so old and mouldering that you can't be sure where one bit of junk stops and the
           next begins. It's piled to the ceiling on ancient, rotting pallets"
                (if (> (:moved @junk) junk-moves-needed)
                  ". A narrow path winds eastward through the junk."
-                 ". you can't even see the east wall."))))))))
+                 ". you can't even see the east wall."))}))))
 
 (room @storage-room
   :description "Ancient Storage"
@@ -239,10 +238,9 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (if (in? @manhole-cover @manhole)
+        {:description (if (in? @manhole-cover @manhole)
             "There is a closed, disused-looking manhole here."
-            "There is an open manhole here.")))))
+            "There is an open manhole here.")}))
 
     :examine (fn ()
       (cond

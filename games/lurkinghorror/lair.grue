@@ -188,7 +188,7 @@
 ; Shared description function for lair maze rooms
 (defn lair-describe ()
   (success :context
-    ((description "You are lost in narrow, wet tunnels burrowed through the mud. Muddy, oily water covers the floor."))))
+    {:description "You are lost in narrow, wet tunnels burrowed through the mud. Muddy, oily water covers the floor."}))
 
 ; === Outer Lair (slime curtain) ===
 
@@ -204,12 +204,11 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "You are lost in narrow, wet tunnels burrowed through the mud. Muddy, oily water covers the floor."
+        {:description (str "You are lost in narrow, wet tunnels burrowed through the mud. Muddy, oily water covers the floor."
                (if (in? @slime-curtain @outer-lair)
                  " A curtain of moldy slime covers the south wall."
                  (str " There is an ancient door in the south wall. "
-                      (if (:open @curtain-door) "It is open." "It is closed."))))))))
+                      (if (:open @curtain-door) "It is open." "It is closed."))))}))
 
     ; Block south movement if curtain present
     :before-action (fn (?verb ?target)
@@ -230,14 +229,13 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "The floor here is a stagnant, slime infested pool of water. It feels to "
+        {:description (str "The floor here is a stagnant, slime infested pool of water. It feels to "
                (if (not (:wearable @boots)) "your sodden feet to " "")
                "be about six inches deep."
                (if (in? @mass @inner-lair)
                  " Ropes or wires tumble down the slope, where they enter a large whitish mass which takes up much of the chamber. The noise is loud here, and comes from the mass, which undulates in synchrony with the noise."
                  "")
-               " Wan, sourceless light illuminates the chamber.")))))
+               " Wan, sourceless light illuminates the chamber.")}))
 
     :on-enter (fn (?from)
       ; Lock door, start hacker sequence, hand dives into pool
@@ -380,8 +378,8 @@
       (cond
         ((in? ?self @player)
           (success :context
-            ((description (str "There is slime crawling up your arm. It has reached your "
-                              (nth slime-parts (:slime-count @slime-curtain)) ".")))))
+            {:description (str "There is slime crawling up your arm. It has reached your "
+                              (nth slime-parts (:slime-count @slime-curtain)) ".")}))
         (true (success))))
 
     :examine (fn ()
@@ -397,8 +395,7 @@
       (cond
         ((= ?liquid @nitrogen)
           (blocked :reason death
-                   :context ((death true)
-                             (description "You succeed in pouring the freezing liquid all over your arm. This kills the slime. It also kills you, but then, one must make sacrifices, right?"))))
+                   :context {:death true :description "You succeed in pouring the freezing liquid all over your arm. This kills the slime. It also kills you, but then, one must make sacrifices, right?"}))
         (true
           (blocked :reason ineffective :message "That has no effect on the slime."))))))
 
@@ -413,8 +410,7 @@
         ((> ?new-cnt 5)
           '((dequeue slime-attack)
             (blocked :reason death
-                     :context ((death true)
-                               (description "The slime engulfs your nose! You cough, choke, and begin to suffocate! You fall to the floor, splashing in the water. You either suffocate or drown. After you're dead, it makes no difference.")))))
+                     :context {:death true :description "The slime engulfs your nose! You cough, choke, and begin to suffocate! You fall to the floor, splashing in the water. You either suffocate or drown. After you're dead, it makes no difference."})))
         (true
           `((set @slime-curtain :slime-count ,?new-cnt)
             (narrate ,(str "The slime is creeping slowly up your arm! It's reached your "
@@ -521,20 +517,17 @@
       (cond
         ((or (not ?weapon) (= ?weapon @hands))
           (blocked :reason death
-                   :context ((death true)
-                             (description "You approach the mass and grab onto it. Immediately, your mind is overwhelmed with visions and vistas it cannot assimilate. As the mass pulls you into itself, it all becomes clearer, but it's much too late by then."))))
+                   :context {:death true :description "You approach the mass and grab onto it. Immediately, your mind is overwhelmed with visions and vistas it cannot assimilate. As the mass pulls you into itself, it all becomes clearer, but it's much too late by then."}))
         ((= ?weapon @high-voltage)
           (cond
             ((:rmung @high-voltage)
               ; Tentacles grab you even avoiding the exposed wire
               (blocked :reason death
-                       :context ((death true)
-                                 (description "Deftly avoiding the exposed wire, the tentacles grab you and pull you into the rippling slime. Immediately, your mind is overwhelmed with visions and vistas it cannot assimilate. As the mass pulls you into itself, it all becomes clearer, but it's much too late by then."))))
+                       :context {:death true :description "Deftly avoiding the exposed wire, the tentacles grab you and pull you into the rippling slime. Immediately, your mind is overwhelmed with visions and vistas it cannot assimilate. As the mass pulls you into itself, it all becomes clearer, but it's much too late by then."}))
             (true
               (blocked :reason death
-                       :context ((death true)
-                                 (description "The tentacles grab you and pull you into the rippling slime. Immediately, your mind is overwhelmed with visions and vistas it cannot assimilate. As the mass pulls you into itself, it all becomes clearer, but it's much too late by then."))))))
-        ((:weapon ?weapon)
+                       :context {:death true :description "The tentacles grab you and pull you into the rippling slime. Immediately, your mind is overwhelmed with visions and vistas it cannot assimilate. As the mass pulls you into itself, it all becomes clearer, but it's much too late by then."}))))
+        ((:weapon ?weapon false)
           `((move ?weapon nil)
             (narrate ,(str "The " (desc ?weapon) " is engulfed by the mass and disappears. The mass itself is unchanged."))
             (success)))
@@ -556,14 +549,13 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "Set on the wall, incongruous in its surroundings, is a metal box. "
+        {:description (str "Set on the wall, incongruous in its surroundings, is a metal box. "
                "On one side a coaxial cable enters the box. On the other, a cablelike appendage leads from the box "
                (if (in? @mass @inner-lair) "to the mass" "and ends in a blackened stump")
                ". "
                (if (:open ?self)
                  "The cover is off the box, revealing electronic innards."
-                 "There is a metal cover on the box."))))))
+                 "There is a metal cover on the box."))}))
 
     :examine (fn ()
       `((focus @repeater
@@ -783,8 +775,7 @@
               '((dequeue line-in-water)
                 (dequeue hand-dives)
                 (blocked :reason death
-                         :context ((death true)
-                                   (description "As you foolishly reach into the water for the line, your hands become electrified. Nanoseconds later, the rest of you does as well.")))))))
+                         :context {:death true :description "As you foolishly reach into the water for the line, your hands become electrified. Nanoseconds later, the rest of you does as well."})))))
         (true
           ; Pull line out of water
           '((set ?self :powered true)
@@ -859,8 +850,7 @@
     ((not (:wearable @boots))
       ; No boots - electrocuted through water
       (blocked :reason death
-               :context ((death true)
-                         (description "You shove the exposed conductors into the socket, producing a shower of sparks! You are standing in electrified water. You are even grounded. Do you know what this means? Can you say \"dead?\""))))
+               :context {:death true :description "You shove the exposed conductors into the socket, producing a shower of sparks! You are standing in electrified water. You are even grounded. Do you know what this means? Can you say \"dead?\""}))
     ((:rmung @output-cable)
       ; Output cable already cut - just fries the stump
       '((move @high-voltage @input-socket)
@@ -891,8 +881,7 @@
           ((not (:wearable @boots))
             '((set @high-voltage :powered false)
               (blocked :reason death
-                       :context ((death true)
-                                 (description "The exposed ends of the high voltage line drop into the water! Four thousand volts of electricity, only slightly attenuated by the resistance of the water, course through your body! The result is shocking.")))))
+                       :context {:death true :description "The exposed ends of the high voltage line drop into the water! Four thousand volts of electricity, only slightly attenuated by the resistance of the water, course through your body! The result is shocking."})))
           (true
             '((set @high-voltage :powered false)
               (queue line-in-water -1)
@@ -902,8 +891,7 @@
         (cond
           ((not (:wearable @boots))
             (blocked :reason death
-                     :context ((death true)
-                               (description "Four thousand volts of electricity, only slightly attenuated by the resistance of the water, course through your body! The result is shocking."))))
+                     :context {:death true :description "Four thousand volts of electricity, only slightly attenuated by the resistance of the water, course through your body! The result is shocking."}))
           (true
             '((queue line-in-water -1)
               (narrate "Sparks and bubbles burst from the electrified water.")
@@ -988,8 +976,7 @@
             ((>= ?stage 9)
               `((set @hacker :lair-cnt ,?stage)
                 (blocked :reason death
-                  :context ((death true)
-                            (description "The hacker is surprisingly strong. He drags you toward the thing in the corner, exhorting you to join it, and at last, forcibly, you do. You are not the first, or the last.")))))
+                  :context {:death true :description "The hacker is surprisingly strong. He drags you toward the thing in the corner, exhorting you to join it, and at last, forcibly, you do. You are not the first, or the last."})))
             (true (success)))))
       ((in? @hacker @outer-lair)
         '((move @hacker @inner-lair)
@@ -1028,7 +1015,7 @@
                 (set @smooth-stone :touched false)
                 (set @player :score 100)
                 (emphasize "The stone smashes into the creature, sticking to its ichorous hide. The thing thrashes about, trying to bite at the stone, which is glowing brighter and brighter. Small hands issue from beneath its scales to tug in vain at the irritant. The creature begins to show gaping holes of dark, light-devouring nothingness around the stone. Its wings spread painfully, as though it were trying to fly away, and then fold. It widens its jaw in an almost human scream of agony. The black hole of its maw overwhelms it, and indeed the creature appears to be swallowing itself. At last, a grey cloud of greasy smoke surrounds the glowing stone, still suspended in midair. Then even that vanishes, and the stone drops to the ground, no longer glowing. The thing is gone.")
-                (success :context ((victory true)))))
+                (success :context {:victory true})))
             (true
               (blocked :reason invulnerable :message "You can't force yourself to get that close to it."))))
         ((= ?weapon @high-voltage)
@@ -1078,11 +1065,10 @@
             ((in? @frob (loc @player))
               `((set @frob :count ,?stage)
                 (blocked :reason death
-                         :context ((death true)
-                                   (description ,(str "The creature leaps, a mountain falling on you, and the darkness swallows you, never to brighten again."
+                         :context {:death true :description ,(str "The creature leaps, a mountain falling on you, and the darkness swallows you, never to brighten again."
                                                      (if (held? @smooth-stone)
                                                        "\n\nThe smooth stone, all that's left where you were standing, drops quietly into the pool."
-                                                       "")))))))
+                                                       ""))})))
             (true
               `((set @frob :count ,?stage)
                 (success)))))

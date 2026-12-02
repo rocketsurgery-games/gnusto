@@ -65,6 +65,7 @@ from . import GrueRuntime, load_grue
 from .expr import EffectExecutor, EvalError, ExprEvaluator
 from .save import list_saves, load_game, save_game
 from .sexpr import Keyword, SExpr, SExprError, SList, Symbol, parse, to_string
+from .values import display, readable
 
 
 def _extract_blocked_message(
@@ -80,7 +81,7 @@ def _extract_blocked_message(
     if context:
         for key, value in context:
             if key == "message":
-                return str(value)
+                return display(value)
 
     # Generate default message from reason
     reason = reason or "unknown"
@@ -345,12 +346,12 @@ class ReplEvaluator:
             return expr.name
         if isinstance(expr, str):
             return expr
-        return str(self._base_eval.eval(expr))
+        return display(self._base_eval.eval(expr))
 
     def _to_value(self, expr: SExpr) -> Any:
         """Convert expression to its value, preserving type (int, str, etc)."""
         if isinstance(expr, Symbol):
-            return expr.name  # Symbols become strings
+            return self.runtime.action_arg(expr)
         if isinstance(expr, str):
             return expr
         if isinstance(expr, (int, float, bool)):
@@ -363,7 +364,7 @@ class ReplEvaluator:
         room = self.runtime.get_player_room()  # Use room, not immediate location
         desc = self._base_eval.eval(parse("(room-description)"))
         visible = self.runtime.get_room_level_objects()
-        exits = self._base_eval.eval(parse("(exits)"))
+        exits = dict(self._base_eval.eval(parse("(exits)")).items())
         vehicle = self.runtime.get_player_vehicle()
         return LocationResult(
             room=room, description=desc, visible=visible, exits=exits, vehicle=vehicle
@@ -384,7 +385,7 @@ class ReplEvaluator:
         return InventoryResult(items=self._base_eval.eval(parse("(inventory)")))
 
     def _cmd_exits(self, expr: SList) -> ExitsResult:
-        return ExitsResult(exits=self._base_eval.eval(parse("(exits)")))
+        return ExitsResult(exits=dict(self._base_eval.eval(parse("(exits)")).items()))
 
     def _cmd_state(self, expr: SList) -> StateResult:
         return StateResult(runtime=self.runtime)
@@ -554,31 +555,10 @@ def _print_output(output: list[tuple[str, str | None, str]]) -> None:
 
 
 def _format_value(value: Any) -> str:
-    """Format a value for REPL output."""
-    if value is None:
-        return "nil"
-    if isinstance(value, bool):
-        return str(value).lower()
-    if isinstance(value, (int, float)):
-        return str(value)
-    if isinstance(value, str):
-        return value
+    """Format a value for REPL output: its readable form (spec section 4)."""
     if isinstance(value, set):
-        if value:
-            return f"({' '.join(sorted(value))})"
-        return "()"
-    if isinstance(value, list):
-        if value:
-            return f"({' '.join(_format_value(v) for v in value)})"
-        return "()"
-    if isinstance(value, SList):
-        return to_string(value)
-    if isinstance(value, Symbol):
-        return value.name
-    if isinstance(value, Keyword):
-        return f":{value.name}"
-    # Fallback
-    return str(value)
+        return readable(sorted(value))
+    return readable(value)
 
 
 def print_result(result: Any) -> bool:
@@ -709,7 +689,7 @@ def print_result(result: Any) -> bool:
         _print_output(result.output)
         print(f"[BLOCKED: {result.reason}]")
         for k, v in result.context:
-            print(f"  {k}: {v}")
+            print(f"  {k}: {readable(v)}")
         return True
 
     if isinstance(result, ActionError):
@@ -728,7 +708,7 @@ def print_result(result: Any) -> bool:
             return True
         print(f"[EVENT: {result.event_name}]")
         for k, v in result.context:
-            print(f"  {k}: {v}")
+            print(f"  {k}: {readable(v)}")
         for effect in result.effects:
             print(f"  Effect: {effect}")
         return True
@@ -824,7 +804,7 @@ def main():
             print("\n*** VICTORY! ***")
             if world.victory and world.victory.context:
                 for key, val in world.victory.context:
-                    print(f"  {key}: {val}")
+                    print(f"  {key}: {readable(val)}")
 
         defeat = runtime.check_defeat()
         if defeat:

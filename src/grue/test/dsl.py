@@ -579,12 +579,7 @@ class TestRunner:
                 raise EvalError(f"Verb must be a keyword: {verb_item}")
 
             # Remaining items are positional args
-            args = []
-            for item in items[2:]:
-                if isinstance(item, Symbol):
-                    args.append(item.name)
-                else:
-                    args.append(item)
+            args = [runtime.action_arg(item) for item in items[2:]]
 
             return runtime.do(target, verb, *args)
 
@@ -881,11 +876,7 @@ class TestRunner:
                 death_value = None
                 for key, val in result.context:
                     if key == "death":
-                        # Normalize to bool - context may have string "True" or bool True
-                        if isinstance(val, str):
-                            death_value = val.lower() == "true"
-                        else:
-                            death_value = bool(val)
+                        death_value = val is True
                         break
                 if death_value != expected:
                     failures.append(
@@ -904,11 +895,7 @@ class TestRunner:
                 victory_value = None
                 for key, val in result.context:
                     if key == "victory":
-                        # Normalize to bool - context may have string "True" or bool True
-                        if isinstance(val, str):
-                            victory_value = val.lower() == "true"
-                        else:
-                            victory_value = bool(val)
+                        victory_value = val is True
                         break
                 if victory_value != expected:
                     failures.append(

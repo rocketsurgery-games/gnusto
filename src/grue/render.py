@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from .expr import Environment, ExprEvaluator, GrueFn
-from .sexpr import Keyword, SExpr, SList, Symbol
+from .sexpr import Keyword, SExpr, SList, SMap, Symbol, entity
 
 
 class RenderError(Exception):
@@ -79,7 +79,7 @@ def _eval_selector(
                 raise RenderError(f"fn requires params and body, got {spec}")
             body = spec[2]
             evaluator = ExprEvaluator(state, functions or {})
-            env = Environment(bindings={"self": entity_name})
+            env = Environment(bindings={"?self": entity(entity_name)})
             return evaluator.eval(body, env)
     raise RenderError(
         f":render selector must be a keyword, string, or (fn () ...), "
@@ -323,6 +323,10 @@ def render_reads(spec: SExpr | None) -> set[RenderRead]:
     reads: set[RenderRead] = set()
 
     def walk(expr: SExpr) -> None:
+        if isinstance(expr, SMap):
+            for item in expr.items:
+                walk(item)
+            return
         if not isinstance(expr, SList) or len(expr) == 0:
             return
         head = expr[0]
@@ -492,6 +496,10 @@ def event_render_tags(body: SExpr | None) -> tuple[set[str], bool]:
 
     def walk(expr: Any) -> None:
         nonlocal exact
+        if isinstance(expr, SMap):
+            for item in expr.items:
+                walk(item)
+            return
         if not isinstance(expr, SList) or len(expr) == 0:
             return
         head = expr[0]

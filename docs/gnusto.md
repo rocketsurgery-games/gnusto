@@ -294,7 +294,7 @@ a mixture of conversation and exposition like this:
 # Open questions
 
 ## Result context
-What do we _really_ want from effects like `(success :context (description "..."))`? Consider pulling all the context (e.g., `:context ((timer-display ...`) into explicit ui-effects that give instructions on how context should be displayed to the user.
+What do we _really_ want from effects like `(success :context {:description "..."})`? Consider pulling all the context (e.g., `:context {:timer-display ...`) into explicit ui-effects that give instructions on how context should be displayed to the user.
 
 Related: Look at @help-key:click for an example of very repetitive success messages. The agent's narrative stitching should help reduce this repetition, but we may want to revisit how Grue expresses context for the agent to work with.
 

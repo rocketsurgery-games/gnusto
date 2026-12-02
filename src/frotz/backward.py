@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from grue import GrueWorld
-from grue.sexpr import SList, Symbol, Keyword
+from grue.sexpr import SList, SMap, Symbol, Keyword
 
 from .effects import (
     EffectAnalysis,
@@ -821,6 +821,10 @@ class BackwardAnalyzer:
             paths: List to append successful paths to
             target_ref: If provided, only record paths to effects that modify this ref
         """
+        if isinstance(expr, SMap):  # {k v ...}: keys and values are expressions
+            for item in expr.items:
+                self._walk_for_effects(item, condition_stack, paths, target_ref)
+            return
         if not isinstance(expr, SList) or not expr.items:
             return
 
@@ -1086,6 +1090,10 @@ class BackwardAnalyzer:
         condition_stack: list[tuple[Any, bool]],
     ):
         """Walk expression tree looking for (blocked ...) with condition context."""
+        if isinstance(expr, SMap):  # {k v ...}: keys and values are expressions
+            for item in expr.items:
+                self._walk_for_blockers(item, results, condition_stack)
+            return
         if not isinstance(expr, SList) or not expr.items:
             return
 

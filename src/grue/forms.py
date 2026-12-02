@@ -11,7 +11,8 @@ FormDispatcher.dispatch().
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
-from .sexpr import Keyword, SExpr, SList, Symbol, parse_param_list
+from .gmap import GrueMap
+from .sexpr import Keyword, SExpr, SList, SMap, Symbol, entity, parse_param_list
 
 
 class FormParseError(Exception):
@@ -235,7 +236,7 @@ class GrueEvent:
           :location @terminal-room   ; Only fires when player is here
           :on-turn (cond
             ((= (:help-stage @hacker) 1)
-              '((set @hacker :help-stage 2) (success :context ((stage 2)))))
+              '((set @hacker :help-stage 2) (success :context {:stage 2})))
             (true
               '((dequeue hacker-helps) (success)))))
     """
@@ -396,9 +397,9 @@ def parse_kwargs(items: list[SExpr]) -> dict[str, SExpr]:
 
 
 def expect_symbol(expr: SExpr, what: str) -> str:
-    """Expect a symbol and return its name."""
+    """Expect a symbol and return its name (an Entity for ``@name``)."""
     if isinstance(expr, Symbol):
-        return expr.name
+        return entity(expr.name) if expr.name.startswith("@") else expr.name
     raise FormParseError(f"Expected {what} (symbol), got {expr}")
 
 
@@ -414,14 +415,21 @@ def sexpr_to_value(expr: SExpr) -> Any:
 
     Keywords are preserved as ``Keyword`` values (self-denoting, distinct from
     strings) rather than lowered to a ``":name"`` string — a keyword value and a
-    same-named string are different values.
+    same-named string are different values. ``@name`` is an entity, ``nil`` is
+    nil, and any other bare symbol is a symbol value.
     """
     if isinstance(expr, Symbol):
-        return expr.name
+        if expr.name.startswith("@"):
+            return entity(expr.name)
+        if expr.name.lower() == "nil":
+            return None
+        return expr
     elif isinstance(expr, (str, int, bool)):
         return expr
     elif isinstance(expr, SList):
         return [sexpr_to_value(item) for item in expr]
+    elif isinstance(expr, SMap):
+        return GrueMap([(sexpr_to_value(k), sexpr_to_value(v)) for k, v in expr.pairs()])
     elif isinstance(expr, Keyword):
         return expr
     else:
@@ -498,23 +506,19 @@ def parse_rdesc(expr: SExpr, where: str) -> "str | dict[str, Any]":
 
 
 def parse_context(expr: SExpr) -> list[tuple[str, Any]]:
-    """Parse context like ((mechanism push-bar) (note auto-closing))."""
-    if not isinstance(expr, SList):
-        raise FormParseError(f"Expected context list, got {expr}")
+    """Parse a context map like ``{:mechanism "push-bar" :note "auto-closing"}``.
+
+    Keys are keywords; values are literal data (``victory``/``defeat`` contexts
+    are static, so they are not evaluated).
+    """
+    if not isinstance(expr, SMap):
+        raise FormParseError(f"Expected a context map {{:key value ...}}, got {expr}")
 
     context = []
-    for item in expr:
-        if not isinstance(item, SList) or len(item) < 2:
-            raise FormParseError(f"Expected (key value) context, got {item}")
-
-        key = expect_symbol(item[0], "context key")
-        # Keep the raw value - might be symbol, list, etc.
-        value = (
-            sexpr_to_value(item[1])
-            if len(item) == 2
-            else [sexpr_to_value(v) for v in item.items[1:]]
-        )
-        context.append((key, value))
+    for key, value in expr.pairs():
+        if not isinstance(key, Keyword):
+            raise FormParseError(f"Context keys must be keywords, got {key}")
+        context.append((key.name, sexpr_to_value(value)))
 
     return context
 
@@ -870,7 +874,7 @@ def _parse_event(expr: SList, world: GrueWorld) -> None:
           :location @terminal-room   ; Only fires when player is here
           :on-turn (cond
             ((= (:help-stage @hacker) 1)
-              '((set @hacker :help-stage 2) (success :context ((stage 2)))))
+              '((set @hacker :help-stage 2) (success :context {:stage 2})))
             (true
               '((dequeue hacker-helps) (success)))))
 
@@ -879,7 +883,7 @@ def _parse_event(expr: SList, world: GrueWorld) -> None:
           (def page1-desc "...")
           :location @terminal-room
           :on-turn (condp = (:comp-cnt @hacker)
-            0 (success :context ((description page1-desc)))
+            0 (success :context {:description page1-desc})
             ...))
     """
     if len(expr) < 2:
