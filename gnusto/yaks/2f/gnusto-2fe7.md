@@ -62,3 +62,9 @@ moved: shaving -> shorn
 *engine-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T11:16:51Z
+
+*rust-port-planner · kind: landed · commit: 9508efa7ccd8b13845168867c6a0392a309f7572 · source: 4e32cab5b8b0abf844e4225d0da12ec0dd734bd8 · branch: main*
+
+landed: [9508efa](https://github.com/rocketsurgery-games/gnusto/commit/9508efa7ccd8b13845168867c6a0392a309f7572) gnusto-2fe7: one mutation path; remove EffectExecutor and allow_mutations, setup and REPL use the effect engine
