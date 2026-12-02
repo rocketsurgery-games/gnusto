@@ -5,6 +5,8 @@ type: task
 priority: 3
 created: '2026-09-14T03:44:11Z'
 parent: gnusto-otr.14
+depends_on:
+- gnusto-6602
 tags:
 - docs
 - bug
