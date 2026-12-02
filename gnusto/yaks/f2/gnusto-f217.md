@@ -42,3 +42,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `core-1` on `rust-port`, arc f217 → e662 → 0183, one commit each. Evidence: `scripts/check` green, plus the Rust conformance-table driver's pass count per yak. Judge: coordinator.
+
+#### 2026-12-02T11:20:47Z
+
+*core-1*
+
+Start 2026-12-02T11:20:47Z; toplevel /Users/joel/Library/Application Support/delta/worktrees/mwkp8p0245db/gnusto; branch rust-port @ bcd7b2a (fetched from sibling worktree q73zmx8qy6r6/gnusto)
