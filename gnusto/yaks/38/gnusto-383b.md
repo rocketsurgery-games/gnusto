@@ -36,3 +36,16 @@ Claim: worker `world-2` on `rust-port`. Evidence: `scripts/check` green, with wo
 
 Start: 2026-12-02T07:37Z (date -u). toplevel: /Users/joel/Library/Application Support/delta/worktrees/fewawpna05p0/gnusto
 Friction: branch `rust-port` did not exist in this checkout (only main/yaks). I fetched it from a sibling Delta worktree (q73zmx8qy6r6/gnusto, rust-port == 31b4f64) via `git fetch <path> rust-port:rust-port`, then checked out. HEAD now 31b4f64 as expected.
+
+#### 2026-12-02T07:41:34Z
+
+*world-2*
+
+Decision: maps stay native as `ExprKind::Map` inside the unevaluated `Expr` property values (grue-syntax already parses `{...}`); no separate value type yet. Python lowers to GrueMap at load; the Rust model leaves values to the evaluator, as it already did for lists and symbols.
+Decision: `Context` stays `Vec<(String, Expr)>` (keyword name without colon, source order). Loader now requires a map literal with keyword keys; the old `((k v))` list and non-keyword keys are errors, same as Python. The old multi-value `(key a b)` → list special case is gone (the map form has no equivalent).
+Decision: dump JSON gives each Grue type its own shape, since Python no longer collapses them: nil=null, entity={"entity":"@x"}, other symbol={"sym":"x"}, keyword={"kw":..}, list=array, map={"map":[[k,v],..]}. Both sides updated (dump.rs, scripts/dump_world.py). `nil` symbol (any case) lowers to null as in sexpr_to_value.
+Decision: map dump merges repeated keys (first position, last value) like GrueMap; keys compared by dumped JSON, which is Grue `=` for the literal forms that occur.
+Decision: param names dumped as written (`?x`); the one-`?`-strip special case is removed in dump.rs. Loader already kept `?`.
+Decision: kept the stricter-than-Python errors (stray items in :properties etc.); Python still accepts nothing new there. Python's `:properties` legacy `((k v))` form is still not accepted by Rust (as before).
+Added 3 tests in crates/grue/tests/load.rs (context map errors, per-type value dump incl. repeated map key, `?` params).
+Evidence: `scripts/check` exit 0 (fmt, clippy -D warnings, all tests); `world_dump_matches_python` ok, "4 game directories compared"; 80 sexpr fixtures, 0 errors.
