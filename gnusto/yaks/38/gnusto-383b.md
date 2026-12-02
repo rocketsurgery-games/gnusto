@@ -1,7 +1,7 @@
 ---
 id: gnusto-383b
 title: 'grue (Rust): follow main''s value cleanups in the loader and world dump'
-status: shaving
+status: shorn
 type: task
 priority: 1
 created: '2026-12-02T07:35:07Z'
@@ -49,3 +49,15 @@ Decision: param names dumped as written (`?x`); the one-`?`-strip special case i
 Decision: kept the stricter-than-Python errors (stray items in :properties etc.); Python still accepts nothing new there. Python's `:properties` legacy `((k v))` form is still not accepted by Rust (as before).
 Added 3 tests in crates/grue/tests/load.rs (context map errors, per-type value dump incl. repeated map key, `?` params).
 Evidence: `scripts/check` exit 0 (fmt, clippy -D warnings, all tests); `world_dump_matches_python` ok, "4 game directories compared"; 80 sexpr fixtures, 0 errors.
+
+#### 2026-12-02T07:41:34Z
+
+*world-2 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI5WnJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T07:41:34Z
+
+*world-2 · kind: change · section: none*
+
+No user-facing change.
