@@ -31,10 +31,10 @@
     :on-enter (fn (?from)
       (cond
         ((and (:open @trap-door) (not (:touched @trap-door)))
-          '((set @trap-door :open false)
-            (set @trap-door :touched true)
-            (narrate "The trap door crashes shut, and you hear someone barring it.")
-            (success)))
+          (effects (set @trap-door :open false)
+                   (set @trap-door :touched true)
+                   (narrate "The trap door crashes shut, and you hear someone barring it.")
+                   (success)))
         (true (success))))))
 
 ; === Troll Room ===
@@ -65,44 +65,44 @@
     :attack (fn (?weapon)
       (cond
         ((:dead ?self)
-          (blocked :message "The troll is already dead."))
+          (blocked "The troll is already dead."))
         ; Bare-handed against a troll is suicide (ZIL WEAPON-FUNCTION guard).
         ((not (some (fn (?o) (:weapon ?o false)) (contents @player)))
-          (blocked :message "Trying to attack a troll with your bare hands is suicidal."))
+          (blocked "Trying to attack a troll with your bare hands is suicidal."))
         (true
           (let ((?s (- (:strength ?self) 1)))
             (if (<= ?s 0)
-              '((set @troll :dead true)
-                (set @troll :fighting false)
-                (set @axe :invisible false)
-                (move @axe @troll-room)
-                (narrate "The fatal blow strikes the troll square in the heart: he dies. Almost as soon as
+              (effects (set @troll :dead true)
+                       (set @troll :fighting false)
+                       (set @axe :invisible false)
+                       (move @axe @troll-room)
+                       (narrate "The fatal blow strikes the troll square in the heart: he dies. Almost as soon as
                 the troll breathes his last breath, a cloud of sinister black fog envelops him, and when the
                 fog lifts, the carcass has disappeared. His bloody axe clatters to the floor.")
-                (success))
-              `((set @troll :strength ,?s)
-                (narrate "The troll takes a heavy blow and staggers, but recovers and resumes his fighting stance.")
-                (success)))))))
+                       (success))
+              (effects (set @troll :strength ?s)
+                       (narrate "The troll takes a heavy blow and staggers, but recovers and resumes his fighting stance.")
+                       (success)))))))
 
     ; The troll is the barrier for the east/west exits: it fends you off while
     ; alive, and lets you pass once slain (ZIL TROLL-FLAG).
     :through (fn ()
       (cond
         ((:dead ?self) (success))
-        (true (blocked :message "The troll fends you off with a menacing gesture."))))
+        (true (blocked "The troll fends you off with a menacing gesture."))))
 
     :examine (fn ()
       (cond
         ((:dead ?self)
-          '((focus @troll "The troll is gone, leaving only the lingering reek of black fog.") (success)))
+          (effects (focus @troll "The troll is gone, leaving only the lingering reek of black fog.") (success)))
         (true
-          '((focus @troll "A nasty-looking troll, brandishing a bloody axe, blocks all passages out of the room.") (success)))))
+          (effects (focus @troll "A nasty-looking troll, brandishing a bloody axe, blocks all passages out of the room.") (success)))))
 
     :tell (fn ()
-      '((narrate "The troll isn't much of a conversationalist.") (success)))
+      (effects (narrate "The troll isn't much of a conversationalist.") (success)))
 
     :take (fn ()
-      (blocked :message "The troll spits in your face, saying \"Better luck next time.\""))))
+      (blocked "The troll spits in your face, saying \"Better luck next time.\""))))
 
 (object @axe
   :location @troll
@@ -110,4 +110,4 @@
   ; Held by the troll (and unseen) until he dies, then it drops into the room.
   :properties (:weapon true :takeable true :invisible true)
   :behaviors (
-    :examine (fn () '((focus @axe "It's a bloody axe.") (success)))))
+    :examine (fn () (effects (focus @axe "It's a bloody axe.") (success)))))

@@ -65,6 +65,8 @@
 ;   syntax-error          a special form is malformed (defn name, for bindings, ...)
 ;   undeclared-property   read or write of a property the entity never declares
 ;   overflow              integer arithmetic left the signed 64-bit range
+;   bad-effect            a malformed effect list, or an effect built with bad
+;                         arguments (spec section 6)
 ;   eval-error            any other evaluation error
 ;
 ; The Python driver maps exception classes to these kinds (the evaluator has one
@@ -339,14 +341,14 @@
   :src "(let ((empty '())) `(a ,@empty c))"
   :expect (a c))
 (case "quasi/nested-lists"
-  :src "`((set foo ,(+ 10 20)) (success))"
-  :expect ((set foo 30) (success)))
+  :src "`((foo ,(+ 10 20)) (done))"
+  :expect ((foo 30) (done)))
 (case "quasi/conditional-effects-included"
-  :src "(let ((condition true)) `((effect1) ,@(if condition '((effect2)) '()) (success)))"
-  :expect ((effect1) (effect2) (success)))
+  :src "(let ((condition true)) `((effect1) ,@(if condition '((effect2)) '()) (done)))"
+  :expect ((effect1) (effect2) (done)))
 (case "quasi/conditional-effects-omitted"
-  :src "(let ((condition false)) `((effect1) ,@(if condition '((effect2)) '()) (success)))"
-  :expect ((effect1) (success)))
+  :src "(let ((condition false)) `((effect1) ,@(if condition '((effect2)) '()) (done)))"
+  :expect ((effect1) (done)))
 (case "quasi/multiple-unquotes"
   :src "(let ((a 1) (b 2)) `(,a ,b ,(+ a b)))"
   :expect (1 2 3))
@@ -359,6 +361,123 @@
 
 (case "fn/with-type-annotation-still-callable"
   :src "((fn (?x :number) (+ ?x 1)) 5)" :expect 6)
+
+; =============================================================================
+; effects/: effect and outcome values (spec section 6)
+;
+; Effects and outcomes are built by ordinary calls with evaluated arguments.
+; An effect value prints as the call that builds it. `(effects ...)` splices
+; nested effect lists, drops nil, and needs exactly one outcome.
+; =============================================================================
+
+(case "effects/mutation-prints-as-call"
+  :src "(move @key @player)" :expect (move @key @player))
+(case "effects/arguments-are-evaluated"
+  :src "(set @player :score (+ 40 2))" :expect (set @player :score 42))
+(case "effects/variable-argument"
+  :src "(let ((?who @hacker)) (narrate (str \"hi \" ?who)))"
+  :expect (narrate "hi @hacker"))
+(case "effects/inc-default-amount"
+  :src "(inc @player :score)" :expect (inc @player :score))
+(case "effects/inc-explicit-amount"
+  :src "(inc @player :score 5)" :expect (inc @player :score 5))
+(case "effects/queue-countdown"
+  :src "(queue @alarm 3)" :expect (queue @alarm 3))
+(case "effects/queue-indefinite"
+  :src "(queue @alarm)" :expect (queue @alarm))
+(case "effects/set-in-needs-a-path-list"
+  :src "(set-in @player :stats 9)" :error type-error)
+(case "effects/set-in-prints-path-list"
+  :src "(set-in @player '(:stats :hp) 9)" :expect (set-in @player (:stats :hp) 9))
+(case "effects/output-effects"
+  :src "(list (narrate \"a\") (say @hacker \"b\") (focus @idol \"c\") (reveal @key \"d\") (emphasize \"e\") (splash \"f\") (splash @idol \"g\") (sfx \"h\"))"
+  :expect ((narrate "a") (say @hacker "b") (focus @idol "c") (reveal @key "d")
+           (emphasize "e") (splash "f") (splash @idol "g") (sfx "h")))
+(case "effects/outcomes-print"
+  :src "(list (success) (success \"ok\") (blocked \"no\") (blocked) (default) (victory \"won\"))"
+  :expect ((success) (success "ok") (blocked "no") (blocked) (default) (victory "won")))
+(case "effects/outcome-context-map"
+  :src "(success \"ok\" :context {:n (+ 1 2)})"
+  :expect (success "ok" :context {:n 3}))
+(case "effects/redirect-action"
+  :src "(redirect @door :open)" :expect (redirect @door :open))
+(case "effects/redirect-with-args"
+  :src "(let ((?thing @door)) (redirect ?thing :rub @key \"x\"))"
+  :expect (redirect @door :rub @key "x"))
+(case "effects/redirect-needs-a-verb"
+  :src "(redirect @door)" :error arity)
+(case "effects/redirect-to-room"
+  :src "(redirect :to @hallway)" :expect (redirect :to @hallway))
+
+(case "effects/list-prints-readably"
+  :src "(effects (move @key @player) (narrate \"hi\") (success))"
+  :expect (effects (move @key @player) (narrate "hi") (success)))
+(case "effects/list-splices-nested-lists"
+  :src "(let ((?inner (effects (move @a @b) (success)))) (effects (set @a :x 1) ?inner))"
+  :expect (effects (set @a :x 1) (move @a @b) (success)))
+(case "effects/list-splices-plain-lists"
+  :src "(effects (list (move @a @b) (move @c @d)) (success))"
+  :expect (effects (move @a @b) (move @c @d) (success)))
+(case "effects/list-drops-nil"
+  :src "(effects (when false (move @a @b)) nil (success))"
+  :expect (effects (success)))
+(case "effects/list-keeps-conditional-effect"
+  :src "(effects (when true (move @a @b)) (success))"
+  :expect (effects (move @a @b) (success)))
+(case "effects/list-order-is-kept"
+  :src "(effects (narrate \"1\") (success) (narrate \"2\"))"
+  :expect (effects (narrate "1") (success) (narrate "2")))
+(case "effects/zero-outcomes"
+  :src "(effects (move @a @b))" :error bad-effect)
+(case "effects/empty"
+  :src "(effects)" :error bad-effect)
+(case "effects/only-nil"
+  :src "(effects nil nil)" :error bad-effect)
+(case "effects/two-outcomes"
+  :src "(effects (success) (blocked \"x\"))" :error bad-effect)
+(case "effects/same-outcome-twice"
+  :src "(effects (success) (success))" :error bad-effect)
+(case "effects/nested-list-adds-an-outcome"
+  :src "(effects (effects (success)) (success))" :error bad-effect)
+(case "effects/not-an-effect-number"
+  :src "(effects 42 (success))" :error bad-effect)
+(case "effects/not-an-effect-quoted-list"
+  :src "(effects '(move @a @b) (success))" :error bad-effect)
+(case "effects/not-an-effect-string"
+  :src "(effects \"narrate\" (success))" :error bad-effect)
+
+(case "effects/entity-argument-required"
+  :src "(move \"@key\" @player)" :error type-error)
+(case "effects/property-must-be-keyword"
+  :src "(set @a 5 1)" :error type-error)
+(case "effects/property-keyword-type"
+  :src "(set @a \"prop\" 1)" :error type-error)
+(case "effects/text-must-be-a-string"
+  :src "(narrate 5)" :error type-error)
+(case "effects/amount-must-be-integer"
+  :src "(inc @a :n \"x\")" :error type-error)
+(case "effects/speaker-must-be-entity"
+  :src "(say \"hacker\" \"hi\")" :error type-error)
+(case "effects/context-must-be-a-map"
+  :src "(success :context '((a 1)))" :error type-error)
+(case "effects/context-keys-are-keywords"
+  :src "(success :context {\"a\" 1})" :error type-error)
+(case "effects/arity-move"
+  :src "(move @a)" :error arity)
+(case "effects/arity-expose"
+  :src "(expose @a @b)" :error arity)
+(case "effects/arity-focus"
+  :src "(focus @idol)" :error arity)
+
+(case "effects/effect-values-equal-structurally"
+  :src "(list (= (move @a @b) (move @a @b)) (= (move @a @b) (move @a @c)) (= (success) (success)))"
+  :expect (true false true))
+(case "effects/effect-is-not-its-printed-list"
+  :src "(= (move @a @b) '(move @a @b))" :expect false)
+(case "effects/quote-is-plain-data"
+  :src "'((move @a @b) (success))" :expect ((move @a @b) (success)))
+(case "effects/no-substitution-inside-quote"
+  :src "(let ((?x 1)) '((set @a :n ?x)))" :expect ((set @a :n ?x)))
 
 ; =============================================================================
 ; lang/: pure language features (was tests/grue/test_grue_language.py)

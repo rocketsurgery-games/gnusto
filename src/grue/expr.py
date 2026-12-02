@@ -42,9 +42,38 @@ Built-in Effects (for test :setup and REPL debugging):
     (take OBJ)                - Move object to player inventory
 """
 
+import functools
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Protocol
 
+from .effects import (
+    CONSTRUCTORS,
+    Blocked,
+    Default,
+    Effect,
+    EffectList,
+    Focus,
+    Mutation,
+    MutationKind,
+    Output,
+    Outcome,
+    Redirect,
+    RedirectTo,
+    Reveal,
+    Say,
+    Splash,
+    Success,
+    Victory,
+    build_effects,
+)
+from .errors import (  # noqa: F401  (re-exported)
+    BadEffectError,
+    EvalError,
+    GrueOverflowError,
+    GrueTypeError,
+    UndeclaredPropertyError,
+    UnboundVariableError,
+)
 from .gmap import GrueMap
 from .sexpr import (
     Entity,
@@ -160,64 +189,6 @@ class GrueFn:
         return f"(fn ({param_str}) ...)"
 
 
-# === Behavior Result Types ===
-# These are returned by behavior expressions like (success), (blocked), etc.
-
-
-@dataclass
-class BehaviorSuccess:
-    """Result indicating the behavior succeeded.
-
-    Usage in behaviors:
-        (success)                           ; Simple success
-        (success :message "Done!")          ; With message context
-        (success :context {:key value})    ; With structured context
-
-    For behaviors with effects, use quoted effect lists instead:
-        '((move @key @player) (success :message "Got it!"))
-    """
-
-    context: dict[str, Any] = field(default_factory=dict)
-
-
-@dataclass
-class BehaviorBlocked:
-    """Result indicating the behavior was blocked.
-
-    Usage in behaviors:
-        (blocked :reason locked)
-        (blocked :reason no-key :message "The door is locked.")
-    """
-
-    reason: str = "unknown"
-    context: dict[str, Any] = field(default_factory=dict)
-
-
-@dataclass
-class BehaviorRedirect:
-    """Result indicating the action should be redirected.
-
-    Usage in behaviors:
-        (redirect (do @other-door :open))
-    """
-
-    action: SExpr
-    context: dict[str, Any] = field(default_factory=dict)
-
-
-@dataclass
-class BehaviorDefault:
-    """Result indicating the default action should be used.
-
-    Usage in behaviors:
-        (default)                           ; Use default
-        (default (do @container :open))     ; With explicit action
-    """
-
-    action: SExpr | None = None
-    context: dict[str, Any] = field(default_factory=dict)
-
-
 class WorldState(Protocol):
     """Protocol for world state access."""
 
@@ -306,18 +277,20 @@ class MutableWorldState(WorldState, Protocol):
 
 # === Effect Interpretation (Applicative Effect System) ===
 #
-# In the pure effect model, behaviors return quoted lists of effect descriptors:
+# Behaviors and events are pure: their body evaluates to an effect list built by
+# ordinary calls (see effects.py and docs/grue-semantics.md section 6):
 #
 #     :examine (fn ()
-#       '((move @key @player)
-#         (success :message "Found a key!")))
+#       (effects
+#         (move @key @player)
+#         (success "Found a key!")))
 #
-# EffectInterpreter processes these lists:
-# 1. Validates structure (exactly one terminator)
-# 2. Applies mutation effects (move, set-flag, etc.)
-# 3. Returns an EffectOutcome with the terminator info
+# EffectInterpreter applies one built list:
+# 1. Applies mutation effects (move, set, queue, ...) in list order
+# 2. Collects output effects (narrate, say, ...) in list order
+# 3. Returns an EffectOutcome describing the list's one outcome
 #
-# This enables static analysis: behaviors are pure functions State → EffectList,
+# This enables static analysis: behaviors are pure functions State -> EffectList,
 # and effects can be inspected before execution.
 
 
@@ -344,594 +317,174 @@ class EffectOutcome:
     )  # [(type, entity, text), ...]
 
 
+def event_name(e: Any) -> str:
+    """An event's name as the queue keys it: the entity ``@dam-flood`` is the
+    event ``dam-flood``."""
+    s = str(e)
+    return s[1:] if s.startswith("@") else s
+
+
 class EffectInterpreter:
-    """Interpret effect lists from pure behaviors.
+    """Apply a built effect list (``effects.EffectList``) to a world state.
 
-    Effect lists are Python lists (from quoted expressions) like:
-        [["move", "@key", "@player"], ["success", Keyword("message"), "Found it!"]]
-
-    Effect vocabulary:
-        Mutations:
-            (move obj dest)           - Move object
-            (set-flag obj flag)       - Set flag
-            (clear-flag obj flag)     - Clear flag
-            (set-prop obj prop val)   - Set property
-            (set @obj :prop val)      - Set object property
-            (set global val)          - Set global variable
-            (set-in @obj path val)    - Set nested property (path is list of keys)
-            (inc @obj :prop [amt])    - Increment object property
-            (inc global [amt])        - Increment global
-            (dec @obj :prop [amt])    - Decrement object property
-            (dec global [amt])        - Decrement global
-            (queue event [countdown]) - Queue event
-            (dequeue event)           - Remove event from queue
-            (expose @obj)             - Set :known true (makes entity available in agent context)
-
-        Terminators (exactly one required):
-            (success [:message ...] [:context ...])
-            (blocked :reason ... [:message ...])
-            (redirect (do @target :verb ...))
-            (default)
+    The vocabulary is closed: ``effects.MutationKind`` names the state changes,
+    the ``Output`` classes the player-facing output, the ``Outcome`` classes how
+    the list ends. Each effect already carries evaluated, type-checked
+    arguments, so applying one never evaluates anything.
     """
 
-    # Effect names that mutate state
-    MUTATIONS = frozenset(
-        {
-            "move",
-            "set-prop",
-            "set",
-            "set-in",
-            "inc",
-            "dec",
-            "queue",
-            "dequeue",
-            "take",
-            "expose",
-        }
-    )
+    # Mutation heads the runtime can apply (the closed set frotz must model).
+    MUTATIONS = frozenset(k.value for k in MutationKind)
 
-    # Effect names that terminate the effect list
-    TERMINATORS = frozenset({"success", "blocked", "redirect", "default", "victory"})
-
-    # Effect names that produce structured player-facing output. Each maps to a
-    # render block (gnusto-7256.2); the GAME picks the semantic category, the
-    # renderer picks the presentation. Text-only: narrate/emphasize/sfx. Entity+
-    # text: focus/reveal. speaker+text: say. splash takes text or entity+text.
-    OUTPUT_EFFECTS = frozenset(
-        {"narrate", "say", "focus", "reveal", "emphasize", "splash", "sfx"}
-    )
-
-    def __init__(
-        self,
-        state: MutableWorldState,
-        bindings: dict[str, Any] | None = None,
-        functions: dict[str, Any] | None = None,
-    ):
+    def __init__(self, state: MutableWorldState):
         self.state = state
-        self.bindings = bindings or {}
-        self.functions = functions or {}
         self._effects_applied: list[str] = []
-
-    def _resolve_arg(self, arg: Any) -> Any:
-        """Resolve an argument, substituting ?variables and evaluating expressions.
-
-        (The in-quote substitution rule is removed by gnusto-70f5.) Only
-        *symbols* are variable references or call heads; a string or entity is
-        always plain data.
-
-        Args:
-            arg: The argument value (symbol, string, number, list, etc.)
-
-        Returns:
-            The resolved value, with ?xxx variables substituted and expressions evaluated
-        """
-        if isinstance(arg, Symbol):
-            name = arg.name
-            if name.startswith("?"):
-                if name in self.bindings:
-                    return self.bindings[name]
-                if name in ACTION_BINDINGS:
-                    return None
-                raise UnboundVariableError(name)
-        elif isinstance(arg, list):
-            # A list headed by a symbol is a call, e.g. (loc @chair); any other
-            # list is plain data.
-            if len(arg) > 0 and isinstance(arg[0], Symbol):
-                slist = self._list_to_slist(arg)
-                evaluator = ExprEvaluator(
-                    self.state, self.functions, allow_mutations=False
-                )
-                evaluator._env = Environment(bindings=dict(self.bindings))
-                return evaluator.eval(slist)
-        return arg
-
-    def _list_to_slist(self, lst: list) -> SList:
-        """Convert quoted data back to an SList for evaluation."""
-        items: list[Any] = []
-        for item in lst:
-            if isinstance(item, Entity):
-                items.append(Symbol(str(item)))
-            elif item is None:
-                items.append(Symbol("nil"))
-            elif isinstance(item, list):
-                items.append(self._list_to_slist(item))
-            else:
-                items.append(item)
-        return SList(items)
-
-    @staticmethod
-    def _name_of(v: Any) -> Any:
-        """A property or event name given as a keyword, symbol or string."""
-        if isinstance(v, (Keyword, Symbol)):
-            return v.name
-        return v
-
-    @staticmethod
-    def _head_name(effect: Any) -> str | None:
-        """The effect name of ``(name args...)`` data, or None if malformed."""
-        if isinstance(effect, list) and effect and isinstance(effect[0], Symbol):
-            return effect[0].name
-        return None
-
-    def interpret(self, effects: list) -> EffectOutcome:
-        """Process an effect list and return the outcome.
-
-        Args:
-            effects: List of effect descriptors (from quoted expression)
-
-        Returns:
-            EffectOutcome with outcome type, context, and applied effects
-
-        Raises:
-            EvalError: If validation fails (no terminator, multiple terminators, etc.)
-        """
-        self._effects_applied = []
         self._output: list[tuple[str, str | None, str]] = []
 
-        # Validate and find terminator
-        terminator = self._validate_and_find_terminator(effects)
-
-        # Apply all mutation and output effects
-        for effect in effects:
-            effect_name = self._head_name(effect)
-            if effect_name is None:
-                continue
-            if effect_name in self.MUTATIONS:
+    def interpret(self, effects: EffectList) -> EffectOutcome:
+        """Apply the mutations and collect the output of ``effects`` in list
+        order, then return its outcome."""
+        self._effects_applied = []
+        self._output = []
+        for effect in effects.items:
+            if isinstance(effect, Mutation):
                 self._apply_mutation(effect)
-            elif effect_name in self.OUTPUT_EFFECTS:
+            elif isinstance(effect, Output):
                 self._collect_output(effect)
+        return self._outcome(effects.outcome)
 
-        # Convert terminator to outcome
-        return self._terminator_to_outcome(terminator)
+    def interpret_setup(self, effects: list[Effect]) -> list[str]:
+        """Apply built mutations with no outcome (test setup).
 
-    def interpret_setup(self, effects: list) -> list[str]:
-        """Process an effect list for test :setup (no terminator required).
-
-        Args:
-            effects: List of effect descriptors
-
-        Returns:
-            List of applied effect descriptions
-
-        Raises:
-            EvalError: If an effect is invalid
+        Returns the applied effect descriptions. Outcomes and output are
+        rejected: setup changes state, it does not end an action.
         """
         self._effects_applied = []
-
         for effect in effects:
-            effect_name = self._head_name(effect)
-            if effect_name is None:
-                continue
-            if effect_name in self.TERMINATORS:
-                raise EvalError(f"Terminator '{effect_name}' not allowed in :setup")
-            if effect_name in self.MUTATIONS:
-                self._apply_mutation(effect)
-            else:
-                raise EvalError(f"Unknown effect in :setup: {effect_name}")
-
+            if isinstance(effect, Outcome):
+                raise EvalError(f"Outcome '{effect.name}' not allowed in :setup")
+            if not isinstance(effect, Mutation):
+                raise EvalError(f"Unknown effect in :setup: {effect.name}")
+            self._apply_mutation(effect)
         return self._effects_applied
 
-    def _validate_and_find_terminator(self, effects: list) -> list:
-        """Find and validate the terminator in an effect list.
-
-        Args:
-            effects: The effect list
-
-        Returns:
-            The terminator effect (e.g., ["success", ...])
-
-        Raises:
-            EvalError: If no terminator, multiple terminators, or unknown effects
-        """
-        terminator = None
-        for effect in effects:
-            effect_name = self._head_name(effect)
-            if effect_name is None:
-                raise EvalError(f"Invalid effect (must be non-empty list): {effect}")
-            if effect_name in self.TERMINATORS:
-                if terminator is not None:
-                    raise EvalError(
-                        f"Multiple terminators in effect list: "
-                        f"{terminator[0].name} and {effect_name}"
-                    )
-                terminator = effect
-            elif (
-                effect_name not in self.MUTATIONS
-                and effect_name not in self.OUTPUT_EFFECTS
-            ):
-                raise EvalError(f"Unknown effect: {effect_name}")
-
-        if terminator is None:
-            raise EvalError(
-                "Effect list must contain exactly one terminator "
-                "(success, blocked, redirect, default, or victory)"
-            )
-
-        return terminator
-
-    def _apply_mutation(self, effect: list) -> None:
-        """Apply a mutation effect to the state."""
-        name = effect[0].name
-        # Resolve all arguments, substituting ?variables from bindings
-        args = [self._resolve_arg(arg) for arg in effect[1:]]
-
-        if name == "move":
-            if len(args) != 2:
-                raise EvalError(f"'move' expects 2 arguments, got {len(args)}")
-            obj, dest = args[0], args[1]
-            self.state.move_object(obj, dest)
-            self._effects_applied.append(f"move {obj} to {dest}")
-
-        elif name == "set-prop":
-            if len(args) != 3:
-                raise EvalError(f"'set-prop' expects 3 arguments, got {len(args)}")
-            obj, prop, val = args[0], args[1], args[2]
-            prop = self._name_of(prop)
-            self.state.set_object_property(obj, prop, val)
-            self._effects_applied.append(f"set-prop {obj} {prop} = {readable(val)}")
-
-        elif name == "set":
-            # Two forms:
-            # (set @obj :prop value) - set object property (3 args)
-            # (set global-name value) - set global (2 args, legacy)
-            if len(args) != 3:
-                raise EvalError(
-                    f"'set' expects 3 arguments (obj prop value), got {len(args)}"
-                )
-            obj, prop, val = args[0], args[1], args[2]
-            prop = self._name_of(prop)
-            self.state.set_object_property(obj, prop, val)
-            self._effects_applied.append(f"set {obj} {prop} = {readable(val)}")
-
-        elif name == "inc":
-            # (inc @obj :prop [amount]) - increment object property
-            if len(args) < 2 or len(args) > 3:
-                raise EvalError(
-                    f"'inc' expects 2-3 arguments (obj prop [amount]), got {len(args)}"
-                )
-            obj, prop = args[0], args[1]
-            prop = self._name_of(prop)
-            amount = args[2] if len(args) > 2 else 1
-            current = self.state.get_object_property(obj, prop) or 0
+    def _apply_mutation(self, m: Mutation) -> None:
+        """Apply one mutation to the state and record its description."""
+        applied = self._effects_applied
+        kind = m.kind
+        if kind is MutationKind.MOVE:
+            self.state.move_object(m.obj, m.dest)
+            applied.append(f"move {m.obj} to {m.dest}")
+        elif kind is MutationKind.TAKE:
+            self.state.move_object(m.obj, self.state.player_name)
+            applied.append(f"take {m.obj}")
+        elif kind is MutationKind.SET:
+            self.state.set_object_property(m.obj, m.prop.name, m.value)
+            applied.append(f"set {m.obj} {m.prop.name} = {readable(m.value)}")
+        elif kind is MutationKind.SET_IN:
+            self._set_in(m.obj, m.path, m.value)
+            path_str = ".".join(str(_key_name(k)) for k in m.path)
+            applied.append(f"set-in {m.obj} {path_str} = {readable(m.value)}")
+        elif kind in (MutationKind.INC, MutationKind.DEC):
+            prop = m.prop.name
+            amount = 1 if m.amount is None else m.amount
+            current = self.state.get_object_property(m.obj, prop) or 0
+            step = checked_add if kind is MutationKind.INC else checked_sub
             self.state.set_object_property(
-                obj, prop, checked_add(current, amount, "inc")
+                m.obj, prop, step(current, amount, kind.value)
             )
-            self._effects_applied.append(f"inc {obj} {prop} by {readable(amount)}")
-
-        elif name == "dec":
-            # (dec @obj :prop [amount]) - decrement object property
-            if len(args) < 2 or len(args) > 3:
-                raise EvalError(
-                    f"'dec' expects 2-3 arguments (obj prop [amount]), got {len(args)}"
-                )
-            obj, prop = args[0], args[1]
-            prop = self._name_of(prop)
-            amount = args[2] if len(args) > 2 else 1
-            current = self.state.get_object_property(obj, prop) or 0
-            self.state.set_object_property(
-                obj, prop, checked_sub(current, amount, "dec")
+            applied.append(f"{kind.value} {m.obj} {prop} by {readable(amount)}")
+        elif kind is MutationKind.QUEUE:
+            event = event_name(m.event)
+            self.state.queue_event(event, m.countdown)
+            applied.append(
+                f"queue {event}"
+                + (f" (countdown={m.countdown})" if m.countdown else "")
             )
-            self._effects_applied.append(f"dec {obj} {prop} by {readable(amount)}")
-
-        elif name == "set-in":
-            # (set-in @obj '(:path :keys) value) - set nested property
-            if len(args) != 3:
-                raise EvalError(f"'set-in' expects 3 arguments, got {len(args)}")
-            obj, path, value = args[0], args[1], args[2]
-            if not isinstance(path, (list, tuple)) or len(path) == 0:
-                raise EvalError("'set-in' path must be a non-empty list")
-            self._set_in(obj, path, value)
-            path_str = ".".join(str(self._name_of(k)) for k in path)
-            self._effects_applied.append(f"set-in {obj} {path_str} = {readable(value)}")
-
-        elif name == "queue":
-            if len(args) < 1 or len(args) > 2:
-                raise EvalError(f"'queue' expects 1-2 arguments, got {len(args)}")
-            event = str(self._name_of(args[0]))
-            countdown = args[1] if len(args) > 1 else None
-            self.state.queue_event(event, countdown)
-            self._effects_applied.append(
-                f"queue {event}" + (f" (countdown={countdown})" if countdown else "")
-            )
-
-        elif name == "dequeue":
-            if len(args) != 1:
-                raise EvalError(f"'dequeue' expects 1 argument, got {len(args)}")
-            event = str(self._name_of(args[0]))
+        elif kind is MutationKind.DEQUEUE:
+            event = event_name(m.event)
             self.state.dequeue_event(event)
-            self._effects_applied.append(f"dequeue {event}")
+            applied.append(f"dequeue {event}")
+        elif kind is MutationKind.EXPOSE:
+            self.state.set_object_property(m.obj, "known", True)
+            applied.append(f"expose {m.obj}")
+        else:  # unreachable: MutationKind is closed
+            raise BadEffectError(f"Unknown mutation: {kind}")
 
-        elif name == "take":
-            if len(args) != 1:
-                raise EvalError(f"'take' expects 1 argument, got {len(args)}")
-            obj = args[0]
-            self.state.move_object(obj, self.state.player_name)
-            self._effects_applied.append(f"take {obj}")
-
-        elif name == "expose":
-            if len(args) != 1:
-                raise EvalError(f"'expose' expects 1 argument, got {len(args)}")
-            obj = args[0]
-            self.state.set_object_property(obj, "known", True)
-            self._effects_applied.append(f"expose {obj}")
-
-        else:
-            raise EvalError(f"Unknown mutation effect: {name}")
-
-    def _set_in(self, obj: str, path: list, value: Any) -> None:
-        """(set-in @obj (:prop key ...) value): set a nested value in a property.
+    def _set_in(self, obj: str, path: tuple, value: Any) -> None:
+        """(set-in @obj '(:prop key ...) value): set a nested value in a property.
 
         The first path element names the property; the rest index into its
         value, creating maps as needed (like ``assoc-in``).
         """
-        prop = self._name_of(path[0])
+        prop = _key_name(path[0])
         if len(path) == 1:
             self.state.set_object_property(obj, prop, value)
             return
         current = self.state.get_object_property(obj, prop)
-        self.state.set_object_property(obj, prop, _assoc_in(current, path[1:], value))
+        self.state.set_object_property(
+            obj, prop, _assoc_in(current, list(path[1:]), value)
+        )
 
-    def _collect_output(self, effect: list) -> None:
-        """Collect a player-facing output effect.
+    def _collect_output(self, out: Output) -> None:
+        """Collect a player-facing output effect as (type, entity_or_None, text).
 
         Each effect names a semantic block category; the renderer decides how it
-        looks (gnusto-7256.2). All emit into the ordered output stream as
-        (type, entity_or_None, text):
-
-        - (narrate "text")          general narrative prose
-        - (emphasize "text")        a beat that should land harder
-        - (sfx "text")              onomatopoeia / sound-effect lettering
-        - (say @speaker "text")     dialogue attributed to a speaker
-        - (focus @entity "text")    close-up on an entity (surfaces its art)
-        - (reveal @entity "text")   discovery of something new
-        - (splash "text")           full-bleed dramatic beat (optional @entity art)
-        - (splash @entity "text")
+        looks (gnusto-7256.2).
         """
-        name = effect[0].name
-        args = [self._resolve_arg(arg) for arg in effect[1:]]
+        if isinstance(out, (Say, Focus, Reveal)):
+            who = out.speaker if isinstance(out, Say) else out.entity
+            self._output.append((out.name, display(who), display(out.text)))
+        elif isinstance(out, Splash):
+            ent = None if out.entity is None else display(out.entity)
+            self._output.append(("splash", ent, display(out.text)))
+        else:  # narrate, emphasize, sfx
+            self._output.append((out.name, None, display(out.text)))
 
-        # Text-only effects.
-        if name in ("narrate", "emphasize", "sfx"):
-            if len(args) != 1:
-                raise EvalError(f"'{name}' expects 1 argument (text), got {len(args)}")
-            self._output.append((name, None, display(args[0])))
-
-        elif name == "say":
-            if len(args) != 2:
-                raise EvalError(
-                    f"'say' expects 2 arguments (speaker, text), got {len(args)}"
-                )
-            self._output.append(("say", display(args[0]), display(args[1])))
-
-        # Entity + text effects.
-        elif name in ("focus", "reveal"):
-            if len(args) != 2:
-                raise EvalError(
-                    f"'{name}' expects 2 arguments (entity, text), got {len(args)}"
-                )
-            self._output.append((name, display(args[0]), display(args[1])))
-
-        # splash: optional entity art.
-        elif name == "splash":
-            if len(args) == 1:
-                self._output.append(("splash", None, display(args[0])))
-            elif len(args) == 2:
-                self._output.append(("splash", display(args[0]), display(args[1])))
-            else:
-                raise EvalError(
-                    f"'splash' expects (text) or (entity text), got {len(args)} args"
-                )
-
-    def _terminator_to_outcome(self, terminator: list) -> EffectOutcome:
-        """Convert a terminator effect to an EffectOutcome."""
-        name = terminator[0].name
-        args = terminator[1:]
-
-        if name == "success":
-            # New style: (success "reason text" [:context ...])
-            # Old style: (success [:message ...] [:context ...])
-            reason = None
-            if args and isinstance(args[0], str):
-                reason = args[0]
-                args = args[1:]
-            context = self._parse_terminator_kwargs(args)
+    def _outcome(self, o: Outcome) -> EffectOutcome:
+        """Convert a list's outcome to an EffectOutcome."""
+        common = dict(effects_applied=self._effects_applied, output=self._output)
+        if isinstance(o, (Success, Victory)):
+            context: dict[str, Any] = {"victory": True} if isinstance(o, Victory) else {}
+            if o.message is not None:
+                context["message"] = o.message
+            context.update(_context_dict(o.context))
+            return EffectOutcome(outcome="success", context=context, **common)
+        if isinstance(o, Blocked):
+            context = {} if o.message is None else {"message": o.message}
+            context.update(_context_dict(o.context))
+            # Authored blocks carry no reason code (see docs/grue.md).
             return EffectOutcome(
-                outcome="success",
-                reason=reason,
-                context=context,
-                effects_applied=self._effects_applied,
-                output=self._output,
+                outcome="blocked", reason="unknown", context=context, **common
             )
-
-        elif name == "victory":
-            # (victory) or (victory "message")
-            # Victory is like success but sets victory=true in context
-            reason = None
-            context = {"victory": True}
-            if args and isinstance(args[0], str):
-                reason = args[0]
-                args = args[1:]
-            context.update(self._parse_terminator_kwargs(args))
+        if isinstance(o, Default):
             return EffectOutcome(
-                outcome="success",
-                reason=reason,
-                context=context,
-                effects_applied=self._effects_applied,
-                output=self._output,
+                outcome="default", context=_context_dict(o.context), **common
             )
-
-        elif name == "blocked":
-            # New style: (blocked reason "message" [:key val ...]) where reason is a symbol/string
-            # Or: (blocked "message") where message only, reason defaults to unknown
-            # Old style: (blocked :reason keyword [:context ...])
-            # NOTE: quasiquote converts Symbol to string, so reason may be string or Symbol
-            reason = "unknown"
-            context: dict[str, Any] = {}
-            if args:
-                first_arg = args[0]
-                # Check for new positional style
-                if isinstance(first_arg, Symbol) and not isinstance(first_arg, Keyword):
-                    # (blocked reason "message" [:key val ...]) - reason is a symbol
-                    reason = first_arg.name
-                    if len(args) > 1:
-                        context["message"] = args[1]
-                    # Parse any remaining keyword args
-                    if len(args) > 2:
-                        context.update(self._parse_terminator_kwargs(args[2:]))
-                elif isinstance(first_arg, str):
-                    # Check if this is (blocked "reason" "message" ...) vs (blocked "message")
-                    # If second arg is also a string, treat first as reason
-                    if len(args) > 1 and isinstance(args[1], str):
-                        # (blocked "reason" "message" [:key val ...]) - reason as string
-                        reason = first_arg
-                        context["message"] = args[1]
-                        if len(args) > 2:
-                            context.update(self._parse_terminator_kwargs(args[2:]))
-                    else:
-                        # (blocked "message" [:key val ...]) - just a message, no reason
-                        context["message"] = first_arg
-                        if len(args) > 1:
-                            context.update(self._parse_terminator_kwargs(args[1:]))
-                elif isinstance(first_arg, Keyword):
-                    # Old style: (blocked :reason X :message "...")
-                    context = self._parse_terminator_kwargs(args)
-                    reason = context.pop("reason", "unknown")
-                    if hasattr(reason, "name"):
-                        reason = reason.name
-                    elif not isinstance(reason, str):
-                        reason = str(reason)
-            return EffectOutcome(
-                outcome="blocked",
-                reason=reason,
-                context=context,
-                effects_applied=self._effects_applied,
-                output=self._output,
-            )
-
-        elif name == "redirect":
-            if len(args) < 1:
-                raise EvalError("'redirect' requires an action argument")
-            # First non-keyword arg is the action
-            action = None
-            context = {}
-            i = 0
-            while i < len(args):
-                arg = args[i]
-                if hasattr(arg, "name") and isinstance(arg, Keyword):
-                    # Keyword argument
-                    if i + 1 < len(args):
-                        context[arg.name] = args[i + 1]
-                        i += 2
-                    else:
-                        i += 1
-                else:
-                    # The action
-                    action = arg
-                    i += 1
-            if action is None:
-                raise EvalError("'redirect' requires an action")
+        if isinstance(o, Redirect):
+            action = SList([Symbol("do"), o.target, o.verb, *o.action_args])
+            return EffectOutcome(outcome="redirect", redirect_action=action, **common)
+        if isinstance(o, RedirectTo):
+            # A :through barrier reroutes the movement: the runtime reads
+            # redirect_to from the context.
+            action = SList([Symbol("go"), Keyword("to"), o.room])
             return EffectOutcome(
                 outcome="redirect",
                 redirect_action=action,
-                context=context,
-                effects_applied=self._effects_applied,
-                output=self._output,
+                context={"redirect_to": o.room},
+                **common,
             )
-
-        elif name == "default":
-            context = self._parse_terminator_kwargs(args)
-            return EffectOutcome(
-                outcome="default",
-                context=context,
-                effects_applied=self._effects_applied,
-                output=self._output,
-            )
-
-        else:
-            raise EvalError(f"Unknown terminator: {name}")
-
-    def _parse_terminator_kwargs(self, args: list) -> dict[str, Any]:
-        """Parse keyword arguments from terminator args.
-
-        Args like [Keyword("message"), "Hello", Keyword("reason"), "locked"]
-        become {"message": "Hello", "reason": "locked"}
-
-        Special handling for :context - flattens a {:key value ...} map into result.
-        """
-        result: dict[str, Any] = {}
-        i = 0
-        while i < len(args):
-            arg = args[i]
-            # Check if it's a Keyword
-            if hasattr(arg, "name") and type(arg).__name__ == "Keyword":
-                key = arg.name
-                if i + 1 < len(args):
-                    val = args[i + 1]
-                    if key == "context":
-                        # {:key value ...}: values may use ?vars / calls, like any
-                        # effect argument (until gnusto-70f5 removes that rule)
-                        if not isinstance(val, GrueMap):
-                            raise GrueTypeError(
-                                f":context takes a map, got {type_name(val)}"
-                            )
-                        resolved = GrueMap(
-                            [(k, self._resolve_arg(v)) for k, v in val.items()]
-                        )
-                        result.update(ExprEvaluator._context_dict(resolved))
-                    else:
-                        result[key] = val
-                    i += 2
-                else:
-                    i += 1
-            else:
-                i += 1
-        return result
+        raise BadEffectError(f"Unknown outcome: {o.name}")
 
 
-class EvalError(Exception):
-    """Error during expression evaluation."""
-
-    pass
-
-
-class GrueTypeError(EvalError):
-    """An operation applied to a value of the wrong type."""
+def _key_name(k: Any) -> Any:
+    """A property name given as a keyword (or, for nested keys, any map key)."""
+    return k.name if isinstance(k, (Keyword, Symbol)) else k
 
 
-class GrueOverflowError(EvalError):
-    """Integer arithmetic left the signed 64-bit range."""
-
-
-class UndeclaredPropertyError(EvalError, ValueError):
-    """A property read (without a default) or write on an undeclared property."""
-
-
-class UnboundVariableError(EvalError):
-    """Raised when referencing an unbound variable."""
-
-    def __init__(self, name: str):
-        super().__init__(f"Unbound variable: {name}")
-        self.name = name
+def _context_dict(m: GrueMap) -> dict[str, Any]:
+    """A context map as the name -> value dict ActionResult carries."""
+    return {k.name: v for k, v in m.items()}
 
 
 @dataclass
@@ -1067,8 +620,6 @@ class ExprEvaluator:
             self._functions = dict(_get_cached_builtin_functions())
         else:
             self._functions = {}
-        # Mutation handlers (only used when allow_mutations=True)
-        self._mutation_handlers = self._init_mutation_handlers()
         # Map of special form names to handlers
         self._builtins: dict[str, Callable[..., Any]] = {
             # Arithmetic operators
@@ -1127,11 +678,8 @@ class ExprEvaluator:
             "->>": self._eval_thread_last,
             "cond->": self._eval_cond_thread,
             "cond->>": self._eval_cond_thread_last,
-            # Behavior results
-            "success": self._eval_success,
-            "blocked": self._eval_blocked,
-            "redirect": self._eval_redirect,
-            "default": self._eval_default,
+            # Effects and outcomes: ordinary calls that build values
+            "effects": self._eval_effects,
             # Debug/REPL
             "print": self._eval_print,
             # Data constructors
@@ -1170,13 +718,11 @@ class ExprEvaluator:
             "reduce": self._eval_reduce,
             "for": self._eval_for,
             "doseq": self._eval_doseq,
-            # Side effects - controlled by allow_mutations flag
-            # In behavior bodies (pure), these raise errors directing users to effect system
-            # In EffectExecutor context (allow_mutations=True), these work normally
-            "move": self._eval_mutation_dispatch,
-            "set": self._eval_mutation_dispatch,
-            "inc": self._eval_mutation_dispatch,
         }
+        for ctor_name in CONSTRUCTORS:
+            self._builtins[ctor_name] = functools.partial(
+                self._eval_effect_ctor, ctor_name
+            )
 
     def eval(self, expr: SExpr, env: Optional[Environment] = None) -> Any:
         """Evaluate an S-expression.
@@ -1746,16 +1292,16 @@ class ExprEvaluator:
     def _eval_queued(self, form: SList, env: Optional[Environment] = None) -> bool:
         """(queued? EVENT) - check if event is currently queued.
 
-        Event name is implicitly quoted if it's a symbol.
+        The event is the entity ``@name`` (a bare symbol ``name`` is still
+        read as the event's name).
         """
         if len(form) != 2:
             raise EvalError(f"'queued?' expects 1 argument, got {len(form) - 1}")
-        # Implicitly quote symbol event names
         event_arg = form[1]
-        if isinstance(event_arg, Symbol):
+        if isinstance(event_arg, Symbol) and not event_arg.name.startswith(("@", "?")):
             event = event_arg.name
         else:
-            event = self.eval(event_arg, env)
+            event = event_name(self.eval(event_arg, env))
         return self.state.is_queued(event)
 
     # === First-class functions ===
@@ -1842,7 +1388,7 @@ class ExprEvaluator:
         """(if condition then-expr else-expr) - conditional expression.
 
         Examples:
-            (if (held? @key) (success) (blocked :reason no-key))
+            (if (held? @key) (success) (blocked "You need the key."))
             (if (> score 10) "high" "low")
         """
         if len(form) < 3 or len(form) > 4:
@@ -1954,8 +1500,8 @@ class ExprEvaluator:
 
         Example:
             (match ((has-flag? ?self LOCKED) (has-flag? ?self OPEN))
-              ((true _)      (blocked :reason locked))
-              ((_ true)      (blocked :reason already-open))
+              ((true _)      (blocked "It is locked."))
+              ((_ true)      (blocked "It is already open."))
               ((false false) (success)))
 
         Pattern elements:
@@ -2043,8 +1589,8 @@ class ExprEvaluator:
 
         Example:
             (condp = state
-              :locked (blocked :reason locked)
-              :open   (blocked :reason already-open)
+              :locked (blocked "It is locked.")
+              :open   (blocked "It is already open.")
               :closed (success))
 
             (condp > health
@@ -2267,270 +1813,19 @@ class ExprEvaluator:
         # Evaluate body in the call environment
         return self.eval(fn.body, call_env)
 
-    # === Behavior Results ===
+    # === Effects ===
 
-    def _substitute_vars(self, expr: SExpr, env: Optional[Environment]) -> SExpr:
-        """Substitute ?-prefixed symbols with their values from the environment.
+    def _eval_effect_ctor(
+        self, name: str, form: SList, env: Optional[Environment] = None
+    ) -> Any:
+        """A move/set/narrate/success/... call: evaluate the arguments, build
+        the effect or outcome value (docs/grue-semantics.md section 6)."""
+        args = [self.eval(a, env) for a in form.items[1:]]
+        return CONSTRUCTORS[name](args)
 
-        Used to resolve variables in redirect actions so they can be dispatched
-        later when the environment is no longer available.
-        """
-        if isinstance(expr, Symbol):
-            name = expr.name
-            if name.startswith("?") and env is not None and env.has(name):
-                value = env.lookup(name)
-                # An entity goes back in as its `@name` symbol so the action
-                # parser reads it as one; any other value is spliced as is.
-                if isinstance(value, Entity):
-                    return Symbol(str(value))
-                return value
-            return expr
-        elif isinstance(expr, SList):
-            # Recursively substitute in list items
-            new_items = [self._substitute_vars(item, env) for item in expr.items]
-            return SList(new_items)
-        else:
-            return expr
-
-    def _parse_kwargs(self, form: SList, start: int = 1) -> dict[str, Any]:
-        """Parse keyword arguments from a form starting at given index."""
-        kwargs: dict[str, Any] = {}
-        items = list(form.items[start:])
-        i = 0
-        while i < len(items):
-            if isinstance(items[i], Keyword):
-                key = items[i].name
-                if i + 1 < len(items):
-                    # Don't evaluate the value - keep it as SExpr for effects
-                    kwargs[key] = items[i + 1]
-                    i += 2
-                else:
-                    raise EvalError(f"Keyword :{key} has no value")
-            else:
-                i += 1
-        return kwargs
-
-    def _parse_kwargs_from_list(self, items: list) -> dict[str, Any]:
-        """Parse keyword arguments from a list of items."""
-        kwargs: dict[str, Any] = {}
-        i = 0
-        while i < len(items):
-            if isinstance(items[i], Keyword):
-                key = items[i].name
-                if i + 1 < len(items):
-                    kwargs[key] = items[i + 1]
-                    i += 2
-                else:
-                    raise EvalError(f"Keyword :{key} has no value")
-            else:
-                i += 1
-        return kwargs
-
-    def _parse_context_list(
-        self, expr: SExpr, env: Optional[Environment] = None
-    ) -> dict[str, Any]:
-        """Evaluate a ``:context`` map ``{:key value ...}`` to a Python dict.
-
-        Keys must be keywords (they become the context entry names); values are
-        ordinary expressions.
-        """
-        if not isinstance(expr, SMap):
-            raise GrueTypeError(
-                f":context takes a map {{:key value ...}}, got {type_name(self.eval(expr, env))}"
-            )
-        return self._context_dict(
-            GrueMap([(self.eval(k, env), self.eval(v, env)) for k, v in expr.pairs()])
-        )
-
-    @staticmethod
-    def _context_dict(m: Any) -> dict[str, Any]:
-        """A context map as the name -> value dict ActionResult carries."""
-        if not isinstance(m, GrueMap):
-            raise GrueTypeError(f":context takes a map, got {type_name(m)}")
-        out: dict[str, Any] = {}
-        for k, v in m.items():
-            if not isinstance(k, Keyword):
-                raise GrueTypeError(
-                    f":context keys must be keywords, got {type_name(k)}"
-                )
-            out[k.name] = v
-        return out
-
-    def _eval_success(
-        self, form: SList, env: Optional[Environment] = None
-    ) -> BehaviorSuccess:
-        """(success "message" [:key value ...]) or (success [:key value ...])
-
-        Examples:
-            (success)
-            (success "Done!")                        ; New style with message
-            (success :message "Done!")               ; Old keyword style
-            (success :context {:mechanism "push-bar"})
-        """
-        context: dict[str, Any] = {}
-
-        # Check for new positional style: (success "message" [:key value ...])
-        args = form.items[1:]  # Skip the 'success' symbol
-        if args:
-            first_arg = args[0]
-            if isinstance(first_arg, str):
-                # (success "message" [:key val ...]) - positional message
-                context["message"] = first_arg
-                # Parse any remaining keyword args
-                if len(args) > 1:
-                    remaining_kwargs = self._parse_kwargs_from_list(args[1:])
-                    for key, val in remaining_kwargs.items():
-                        if key == "context":
-                            context.update(self._parse_context_list(val, env))
-                        else:
-                            context[key] = self.eval(val, env)
-            elif isinstance(first_arg, SList):
-                # Could be (success (str ...)) - evaluate as message
-                context["message"] = self.eval(first_arg, env)
-                # Parse any remaining keyword args
-                if len(args) > 1:
-                    remaining_kwargs = self._parse_kwargs_from_list(args[1:])
-                    for key, val in remaining_kwargs.items():
-                        if key == "context":
-                            context.update(self._parse_context_list(val, env))
-                        else:
-                            context[key] = self.eval(val, env)
-            elif isinstance(first_arg, Keyword):
-                # Old keyword style: (success :message "..." [:key val ...])
-                kwargs = self._parse_kwargs(form)
-                for key, val in kwargs.items():
-                    if key == "context":
-                        context.update(self._parse_context_list(val, env))
-                    elif key == "message":
-                        context[key] = self.eval(val, env)
-                    else:
-                        context[key] = self.eval(val, env)
-
-        return BehaviorSuccess(context=context)
-
-    def _eval_blocked(
-        self, form: SList, env: Optional[Environment] = None
-    ) -> BehaviorBlocked:
-        """(blocked "message" [:context {:key val ...}])
-
-        The preferred form is simply (blocked "message"). Reason codes are deprecated
-        and ignored. For backward compatibility, legacy forms are parsed but reason
-        codes are not exposed.
-
-        Examples:
-            (blocked "Something went wrong.")                    ; Preferred
-            (blocked :message "The door is locked.")             ; Keyword style (legacy)
-            (blocked :reason ignored :message "The door is locked.")  ; Reason ignored
-        """
-        context: dict[str, Any] = {}
-
-        args = form.items[1:]  # Skip the 'blocked' symbol
-        if args:
-            first_arg = args[0]
-            if isinstance(first_arg, str):
-                # (blocked "message") - preferred form
-                context["message"] = str(first_arg)
-            elif isinstance(first_arg, SList):
-                # Could be (blocked (str ...)) - evaluate as message
-                context["message"] = self.eval(first_arg, env)
-            elif isinstance(first_arg, Keyword):
-                # Keyword style: (blocked :reason X :message "..." :context ...)
-                # Parse but ignore :reason
-                kwargs = self._parse_kwargs(form)
-                for key, val in kwargs.items():
-                    if key == "reason":
-                        # Ignore reason codes - they are deprecated
-                        pass
-                    elif key == "context":
-                        context.update(self._parse_context_list(val))
-                    else:
-                        context[key] = self.eval(val, env)
-
-        # Always use "unknown" as reason - reason codes are deprecated
-        return BehaviorBlocked(reason="unknown", context=context)
-
-    def _eval_redirect(
-        self, form: SList, env: Optional[Environment] = None
-    ) -> BehaviorRedirect:
-        """(redirect ACTION [:key value ...]) or (redirect :action ACTION) or (redirect :to ROOM)
-
-        Examples:
-            (redirect (do @other-door :open))
-            (redirect :action (do @other-door :open))
-            (redirect :to @room)  ; Redirect movement to a specific room
-        """
-        if len(form) < 2:
-            raise EvalError("'redirect' requires an action or :to destination")
-
-        action = None
-        context: dict[str, Any] = {}
-
-        # Check if first arg is action (SList) or keywords
-        if isinstance(form[1], SList):
-            action = form[1]
-            kwargs = self._parse_kwargs(form, start=2)
-        else:
-            kwargs = self._parse_kwargs(form, start=1)
-
-        for k, v in kwargs.items():
-            if k == "action":
-                # Substitute ?-prefixed symbols with their values from the environment
-                action = self._substitute_vars(v, env)
-            elif k == "to":
-                # (redirect :to @room) - create a synthetic go action to the room
-                # This is used in :through behaviors to redirect movement
-                room = self.eval(v, env)
-                # Store the destination in context, runtime will handle the move
-                context["redirect_to"] = room
-                # Create a placeholder action (runtime will use redirect_to instead)
-                action = SList(
-                    [
-                        Symbol("go"),
-                        Keyword("to"),
-                        Symbol(str(room)) if isinstance(room, str) else v,
-                    ]
-                )
-            elif k == "context":
-                context.update(self._parse_context_list(v))
-            else:
-                context[k] = self.eval(v, env)
-
-        if action is None:
-            raise EvalError("'redirect' requires an action or :to destination")
-
-        return BehaviorRedirect(action=action, context=context)
-
-    def _eval_default(
-        self, form: SList, env: Optional[Environment] = None
-    ) -> BehaviorDefault:
-        """(default [ACTION] [:key value ...])
-
-        Examples:
-            (default)
-            (default (do @container :open))
-            (default :action (do @container :open))
-        """
-        action = None
-        context: dict[str, Any] = {}
-
-        if len(form) > 1:
-            # Check if first arg is an action (SList) or keyword
-            if isinstance(form[1], SList):
-                action = form[1]
-                kwargs = self._parse_kwargs(form, start=2)
-            else:
-                kwargs = self._parse_kwargs(form, start=1)
-
-            for k, v in kwargs.items():
-                if k == "action":
-                    # Don't evaluate action - keep as SExpr
-                    action = v
-                elif k == "context":
-                    context.update(self._parse_context_list(v))
-                else:
-                    context[k] = self.eval(v, env)
-
-        return BehaviorDefault(action=action, context=context)
+    def _eval_effects(self, form: SList, env: Optional[Environment] = None) -> Any:
+        """(effects E ...) - build an effect list."""
+        return build_effects([self.eval(a, env) for a in form.items[1:]])
 
     # === Debug/REPL ===
 
@@ -2629,7 +1924,7 @@ class ExprEvaluator:
             `(a b c) => ["a", "b", "c"]  (same as quote when no unquotes)
             `(a ,(+ 1 2) c) => ["a", 3, "c"]  (unquote evaluates)
             `(a ,@(list 1 2 3) b) => ["a", 1, 2, 3, "b"]  (unquote-splicing splices)
-            `((set x ,(compute-val)) (success)) => [["set", "x", <computed>], ["success"]]
+            `((point ,(compute-val)) (done)) => [["point", <computed>], ["done"]]
         """
         if len(form) != 2:
             raise EvalError("'quasiquote' requires exactly one argument")
@@ -3321,111 +2616,6 @@ class ExprEvaluator:
 
         base_env = env if env is not None else Environment()
         iterate(0, base_env)
-        return None
-
-    # === Side effects - Controlled by allow_mutations flag ===
-    #
-    # In the Applicative Effect System, behaviors must be pure functions that
-    # return effect lists. Direct mutation in behavior bodies is not allowed.
-    #
-    # However, functions called from EffectExecutor (during effect application)
-    # ARE allowed to use mutations - that's the runtime applying effects.
-    #
-    # Instead of direct mutation in behaviors:
-    #     :examine (fn () (move @key @player) (success :message "Got it!"))
-    #
-    # Return effect lists:
-    #     :examine (fn () '((move @key @player) (success :message "Got it!")))
-    #
-    # The runtime interprets the effect list and applies mutations.
-
-    def _eval_mutation_dispatch(
-        self, form: SList, env: Optional[Environment] = None
-    ) -> None:
-        """Dispatch mutation primitives - allowed if allow_mutations=True, error otherwise."""
-        if not self._allow_mutations:
-            effect_name = form[0].name if isinstance(form[0], Symbol) else str(form[0])
-            raise EvalError(
-                f"'{effect_name}' is not allowed in behavior bodies (behaviors must be pure). "
-                f"Use the effect system instead: return a quoted list with ({effect_name} ...) "
-                f"followed by a terminator like (success ...). "
-                f'Example: \'(({effect_name} ...) (success :message "..."))'
-            )
-
-        # Dispatch to the actual mutation handler
-        effect_name = form[0].name if isinstance(form[0], Symbol) else str(form[0])
-        handler = self._mutation_handlers.get(effect_name)
-        if handler:
-            return handler(form, env)
-        else:
-            raise EvalError(f"Unknown mutation: {effect_name}")
-
-    def _init_mutation_handlers(self) -> dict[str, Callable[..., Any]]:
-        """Initialize mutation handlers (used when allow_mutations=True)."""
-        return {
-            "move": self._eval_move_impl,
-            "set": self._eval_set_impl,
-            "inc": self._eval_inc_impl,
-        }
-
-    def _eval_move_impl(self, form: SList, env: Optional[Environment] = None) -> None:
-        """(move OBJ DEST) - Move object to destination."""
-        if len(form) != 3:
-            raise EvalError(f"'move' expects 2 arguments, got {len(form) - 1}")
-        obj = self.eval(form[1], env)
-        if isinstance(obj, Symbol):
-            obj = obj.name
-        dest = self.eval(form[2], env)
-        if isinstance(dest, Symbol):
-            dest = dest.name
-        if not hasattr(self.state, "move_object"):
-            raise EvalError("'move' requires mutable state")
-        self.state.move_object(obj, dest)
-        return None
-
-    def _eval_set_impl(self, form: SList, env: Optional[Environment] = None) -> None:
-        """(set @obj :prop value) - Set an object property."""
-        if len(form) != 4:
-            raise EvalError(
-                f"'set' expects 3 arguments: (set @obj :prop value), got {len(form) - 1}"
-            )
-        obj = self.eval(form[1], env)
-        if isinstance(obj, Symbol):
-            obj = obj.name
-        prop_arg = form[2]
-        if isinstance(prop_arg, Keyword):
-            prop = prop_arg.name
-        elif isinstance(prop_arg, Symbol):
-            prop = prop_arg.name
-        else:
-            prop = self.eval(prop_arg, env)
-        value = self.eval(form[3], env)
-        if not hasattr(self.state, "set_object_property"):
-            raise EvalError("'set' requires mutable state")
-        self.state.set_object_property(obj, prop, value)
-        return None
-
-    def _eval_inc_impl(self, form: SList, env: Optional[Environment] = None) -> None:
-        """(inc @obj :prop) or (inc @obj :prop amount) - Increment an entity property."""
-        if len(form) < 3 or len(form) > 4:
-            raise EvalError(
-                f"'inc' expects 2-3 arguments: (inc @obj :prop [amount]), got {len(form) - 1}"
-            )
-        obj = self.eval(form[1], env)
-        if isinstance(obj, Symbol):
-            obj = obj.name
-        prop_arg = form[2]
-        if isinstance(prop_arg, Keyword):
-            prop = prop_arg.name
-        elif isinstance(prop_arg, Symbol):
-            prop = prop_arg.name
-        else:
-            prop = self.eval(prop_arg, env)
-        amount = 1
-        if len(form) == 4:
-            amount = self.eval(form[3], env)
-        current = self.state.get_object_property(obj, prop) or 0
-        self.state.set_object_property(obj, prop, current + amount)
         return None
 
     # === Quantifiers ===

@@ -24,9 +24,11 @@ from copy import deepcopy
 from .parser import GrueWorld, GrueBehavior
 from .expr import (
     ExprEvaluator, EffectExecutor, EffectInterpreter, GrueFn, Environment, quote_to_data,
-    BehaviorSuccess, BehaviorBlocked, BehaviorRedirect, BehaviorDefault, is_truthy,
+    is_truthy,
     UndeclaredPropertyError,
 )
+from .effects import EffectList, as_effect_list
+from .values import type_name
 from .sexpr import Entity, SExpr, Symbol, SList, Keyword, entity, to_string
 from .values import display
 
@@ -1153,11 +1155,8 @@ class GrueRuntime:
                     _redirects=_redirects,
                     _max_redirects=_max_redirects,
                 )
-                # Preserve redirect chain and merge context
+                # Preserve redirect chain
                 final_result.redirects = _redirects
-                # Prepend redirect context to final context
-                if result.context:
-                    final_result.context = result.context + final_result.context
                 return final_result
             except ValueError as e:
                 return ActionResult(
@@ -1674,58 +1673,25 @@ class GrueRuntime:
         result: Any,
         evaluator: ExprEvaluator
     ) -> ActionResult:
-        """Convert a BehaviorSuccess/Blocked/etc. or effect list to ActionResult.
+        """Convert a behavior or event body's value to an ActionResult.
 
-        Supports two formats:
-        1. Simple outcomes: BehaviorSuccess/Blocked/Redirect/Default objects
-        2. Effect lists: Quoted list of effect descriptors '((move @x @y) (success))
+        The body must evaluate to an effect list (``(effects ...)``) or to a
+        single outcome such as ``(success)``, which is the list holding only it.
+        Anything else is an error outcome.
         """
-        # Effect list syntax: behavior returned a quoted list
-        if isinstance(result, (list, SList)):
-            return self._process_effect_list(result)
-
-        if isinstance(result, BehaviorSuccess):
-            self._increment_moves()
+        effects = as_effect_list(result)
+        if effects is None:
             return ActionResult(
-                outcome="success",
-                context=list(result.context.items()),
+                outcome="error",
+                error=f"Behavior returned unexpected type: {type_name(result)}"
             )
+        return self._process_effect_list(effects)
 
-        if isinstance(result, BehaviorBlocked):
-            return ActionResult(
-                outcome="blocked",
-                reason=result.reason,
-                context=list(result.context.items()),
-            )
-
-        if isinstance(result, BehaviorRedirect):
-            return ActionResult(
-                outcome="redirect",
-                default_action=result.action,
-                context=list(result.context.items())
-            )
-
-        if isinstance(result, BehaviorDefault):
-            return ActionResult(
-                outcome="default",
-                default_action=result.action,
-                context=list(result.context.items())
-            )
-
-        # Unknown result type - treat as error
-        return ActionResult(
-            outcome="error",
-            error=f"Behavior returned unexpected type: {type(result).__name__}"
-        )
-
-    def _process_effect_list(self, effects: list | SList) -> ActionResult:
-        """Process a list of effect descriptors using EffectInterpreter.
-
-        This is the new pure effects model where behaviors return quoted
-        effect lists like: '((move @key @player) (success :message "Found!"))
+    def _process_effect_list(self, effects: EffectList) -> ActionResult:
+        """Apply a built effect list with EffectInterpreter.
 
         Args:
-            effects: List of effect descriptors
+            effects: The list a behavior or event body evaluated to
 
         Returns:
             ActionResult with outcome and applied effects
@@ -1734,10 +1700,7 @@ class GrueRuntime:
         player_loc_before = self.state.objects[self.player_name].location
 
         try:
-            # Pass current bindings so ?actor, ?self, etc. get resolved
-            # Pass functions so nested expressions like (door-at-elevator) can be evaluated
-            interpreter = EffectInterpreter(self, self.bindings, self._functions)
-            outcome = interpreter.interpret(list(effects))
+            outcome = EffectInterpreter(self).interpret(effects)
         except Exception as e:
             return ActionResult(
                 outcome="error",
@@ -1765,8 +1728,6 @@ class GrueRuntime:
         # Convert EffectOutcome to ActionResult
         # EffectOutcome stores message in context dict
         context = [(key, value) for key, value in outcome.context.items()]
-        if outcome.reason:
-            context.append(("reason", outcome.reason))
 
         return ActionResult(
             outcome=outcome.outcome,

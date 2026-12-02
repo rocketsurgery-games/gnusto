@@ -41,7 +41,7 @@
   :properties (:invisible true)
   :behaviors (
     :through (fn ()
-      (blocked :reason glass-wall :message "There is a glass wall in the way."))))
+      (blocked "There is a glass wall in the way."))))
 
 ; === Roof ===
 
@@ -87,8 +87,8 @@
       (cond
         ; Coming from inside - start freezing
         ((not (:outside ?from-room false))
-          '((queue freezing)
-            (success)))
+          (effects (queue @freezing)
+                   (success)))
         (true (success))))))
 
 (room @smith-st-2
@@ -105,8 +105,8 @@
     :on-enter (fn (?from-room)
       (cond
         ((not (:outside ?from-room false))
-          '((queue freezing)
-            (success)))
+          (effects (queue @freezing)
+                   (success)))
         (true (success))))))
 
 ; === Snow Drift Barriers ===
@@ -114,7 +114,7 @@
 
 (def snow-drift-behaviors
   '(:through (fn ()
-      (blocked :reason snow-drifts :message "Impenetrable snow drifts block the street."))))
+      (blocked "Impenetrable snow drifts block the street."))))
 
 (object @snow-drifts-west
   :location @smith-st
@@ -145,20 +145,19 @@
     (cond
       ; Only freeze if player is outside
       ((not (:outside (loc @player) false))
-        '((dequeue freezing)
-          (set @player :freeze-count 0)
-          (success)))
+        (effects (dequeue @freezing)
+                 (set @player :freeze-count 0)
+                 (success)))
       ; Death after 5 stages
       ((>= (:freeze-count @player) 5)
-        (blocked :reason death
-                 :context {:death true :description "You are suffused with a warm, blissful numbness. It is marred only by the knowledge that before you wake again, you will die."}))
+        (blocked :context {:death true :description "You are suffused with a warm, blissful numbness. It is marred only by the knowledge that before you wake again, you will die."}))
       ; Advance freezing
       (true
         (let ((?new-count (+ (:freeze-count @player) 1)))
-          `((set @player :freeze-count ,?new-count)
-            (queue freezing 4)
-            (narrate ,(nth messages (:freeze-count @player)))
-            (success))))))
+          (effects (set @player :freeze-count ?new-count)
+                   (queue @freezing 4)
+                   (narrate (nth messages (:freeze-count @player)))
+                   (success))))))
 
 ; === Office Door ===
 ; Offices are always inaccessible - this is just flavor.
@@ -168,6 +167,6 @@
   :location nil  ; Global object, appears in rooms with offices
   :properties (:nodesc true :door true :openable true)
   :behaviors (
-    :examine (fn () '((focus @office-door "The offices are dark and locked.") (success)))
-    :open (fn () (blocked :reason locked :message "The offices are inaccessible."))
-    :knock (fn () (blocked :reason no-answer :message "No one answers."))))
+    :examine (fn () (effects (focus @office-door "The offices are dark and locked.") (success)))
+    :open (fn () (blocked "The offices are inaccessible."))
+    :knock (fn () (blocked "No one answers."))))

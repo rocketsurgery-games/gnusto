@@ -17,9 +17,9 @@ from grue.sexpr import SList, SMap, Symbol, Keyword
 from grue.reduce import Reducer
 
 
-# The effect-list mutation heads this analyzer models in `_walk_expr`. This must
-# stay in exact sync with the runtime's authoritative vocabulary
-# (grue.expr.EffectInterpreter.MUTATIONS): a mutation the runtime can apply but
+# The effect constructors this analyzer models in `_walk_expr`. This must stay
+# in exact sync with the runtime's authoritative vocabulary
+# (grue.effects.MutationKind, as grue.expr.EffectInterpreter.MUTATIONS): a mutation the runtime can apply but
 # the analyzer doesn't model is hidden state that silently corrupts every
 # downstream tool (reach, requires, depgraph, deadends). The equality is
 # enforced by tests/test_effects_completeness.py so a new runtime effect can't
@@ -28,7 +28,6 @@ HANDLED_EFFECT_MUTATIONS = frozenset(
     {
         "move",
         "set",
-        "set-prop",
         "set-in",
         "inc",
         "dec",
@@ -43,6 +42,12 @@ HANDLED_EFFECT_MUTATIONS = frozenset(
 # explicit effect-list head. These come from the `_do_*` handlers, not the
 # effect vocabulary, and are modeled in `_collect_takeable_effects`.
 HANDLED_RUNTIME_ACTIONS = frozenset({"take", "drop", "put", "go"})
+
+
+def queue_event_name(node: Any) -> str:
+    """The event a queue/dequeue/queued? argument names: ``@name`` -> ``name``."""
+    name = node.name if isinstance(node, Symbol) else str(node)
+    return name[1:] if name.startswith("@") else name
 
 
 @dataclass
@@ -569,8 +574,8 @@ class EffectAnalyzer:
     def _extract_path_keys(self, expr: Any) -> list[str]:
         """Extract the key names from a (set-in @obj (:a :b) ...) path expression.
 
-        The path may arrive quoted (an SList whose head is 'quote') or as a bare
-        SList of keywords/symbols. Returns the ordered key names, or [] if the
+        The path is a quoted list of keywords, ``'(:a :b)`` (an SList whose head
+        is 'quote'), or a bare SList of keywords/symbols. Returns the ordered key names, or [] if the
         path can't be statically resolved.
         """
         if isinstance(expr, SList):
@@ -638,7 +643,7 @@ class EffectAnalyzer:
         """Extract all possible literal values from an expression.
 
         Unlike _extract_literal_value which returns a single value,
-        this handles control flow (cond, if) and quasiquote (unquote)
+        this handles control flow (cond, if)
         to return the set of all possible values.
 
         Returns a set containing:
@@ -658,10 +663,6 @@ class EffectAnalyzer:
             return {None}
 
         name = head.name
-
-        # Handle (unquote expr) - unwrap and recurse
-        if name == "unquote" and len(expr.items) >= 2:
-            return self._extract_possible_values(expr.items[1])
 
         # Handle (cond (test1 result1) (test2 result2) ...)
         if name == "cond":
@@ -770,21 +771,6 @@ class EffectAnalyzer:
                         self._walk_expr(item)
                     return
 
-                # Effect detection: (set-prop @obj prop value) - variant
-                if name == "set-prop" and len(items) >= 4:
-                    obj = items[1]
-                    prop = items[2]
-                    value_expr = items[3]
-                    obj_name = self._resolve_object_ref(obj)
-                    if obj_name:
-                        prop_name = prop.name if isinstance(prop, (Symbol, Keyword)) else str(prop)
-                        ref = PropertyRef(obj_name, prop_name)
-                        target_values = self._extract_possible_values(value_expr)
-                        self.analysis.add_modify_values(ref, self._current_behavior, target_values)
-                    for item in items[3:]:
-                        self._walk_expr(item)
-                    return
-
                 # Effect detection: (move @obj dest) or (move ?self dest)
                 if name == "move" and len(items) >= 3:
                     obj = items[1]
@@ -792,7 +778,7 @@ class EffectAnalyzer:
                     obj_name = self._resolve_object_ref(obj)
                     if obj_name:
                         ref = LocationRef(obj_name)
-                        # Destination could be @room, @player, or complex (cond/unquote)
+                        # Destination could be @room, @player, or complex (cond/if)
                         target_values = self._extract_possible_values(dest)
                         self.analysis.add_modify_values(ref, self._current_behavior, target_values)
                     # Walk destination for reads
@@ -810,17 +796,13 @@ class EffectAnalyzer:
 
                 # Effect detection: (queue event) or (queue event countdown)
                 if name == "queue" and len(items) >= 2:
-                    event = items[1]
-                    event_name = event.name if isinstance(event, Symbol) else str(event)
-                    ref = QueueRef(event_name)
+                    ref = QueueRef(queue_event_name(items[1]))
                     self.analysis.add_modify(ref, self._current_behavior)
                     return
 
                 # Effect detection: (dequeue event)
                 if name == "dequeue" and len(items) >= 2:
-                    event = items[1]
-                    event_name = event.name if isinstance(event, Symbol) else str(event)
-                    ref = QueueRef(event_name)
+                    ref = QueueRef(queue_event_name(items[1]))
                     self.analysis.add_modify(ref, self._current_behavior)
                     return
 
@@ -885,9 +867,7 @@ class EffectAnalyzer:
 
                 # Read detection: (queued? event)
                 if name == "queued?" and len(items) >= 2:
-                    event = items[1]
-                    event_name = event.name if isinstance(event, Symbol) else str(event)
-                    ref = QueueRef(event_name)
+                    ref = QueueRef(queue_event_name(items[1]))
                     self.analysis.add_read(ref, self._current_behavior)
                     return
 

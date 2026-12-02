@@ -54,18 +54,18 @@ _MINI = """
 (object @door :location @cell :properties (:openable true :open false)
   :behaviors (
     :through (fn () (if (:open @door) (success)
-                        (blocked :reason closed :message "shut")))
+                        (blocked "shut")))
     :open (fn ()
       (cond
-        ((:open @door) (blocked :reason already-open :message "open"))
+        ((:open @door) (blocked "open"))
         {SOLVE}
-        (true (blocked :reason locked :message "locked"))))))
+        (true (blocked "locked"))))))
 """
 
 MINI = CorpusGame(
     name="mini",
     source=_MINI.replace(
-        "{SOLVE}", "((held? @key) '((set @door :open true) (success)))"
+        "{SOLVE}", "((held? @key) (effects (set @door :open true) (success)))"
     ),
     goal_reachable=True,
     anchors=[
@@ -102,8 +102,8 @@ COMBO = CorpusGame(
   :behaviors (
     :enter-code (fn (?code)
       (if (= ?code "4271")
-        '((set @safe :unlocked true) (success))
-        (blocked :reason wrong :message "nope")))))
+        (effects (set @safe :unlocked true) (success))
+        (blocked "nope")))))
 """,
     goal_reachable=True,
     anchors=[
@@ -128,8 +128,8 @@ TWOARG = CorpusGame(
   :behaviors (
     :connect (fn (?a ?b)
       (if (and (= ?a @wire) (= ?b @bulb))
-        '((set @panel :joined true) (success))
-        (blocked :reason bad :message "no")))))
+        (effects (set @panel :joined true) (success))
+        (blocked "no")))))
 """,
     goal_reachable=True,
     anchors=[(prop("@panel", "joined", True), True)],
@@ -150,8 +150,8 @@ COUNTER = CorpusGame(
   :behaviors (
     :pull (fn ()
       (if (>= (:pulls @lever) 3)
-        '((set @gate :open true) (success))
-        '((inc @lever :pulls) (success))))))
+        (effects (set @gate :open true) (success))
+        (effects (inc @lever :pulls) (success))))))
 """,
     goal_reachable=True,
     anchors=[
@@ -179,8 +179,8 @@ _ONEWAY = """
   :behaviors (
     :offer (fn ()
       (if (held? @crystal)
-        '((set @altar :offered true) (success))
-        (blocked :reason no-crystal :message "need the crystal")))))
+        (effects (set @altar :offered true) (success))
+        (blocked "need the crystal")))))
 (object @crystal :location @cave :properties (:takeable true))
 """
 

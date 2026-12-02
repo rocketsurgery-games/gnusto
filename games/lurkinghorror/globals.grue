@@ -12,11 +12,11 @@
   :properties (:nodesc true :tool true :touched true )
   :behaviors (
     :examine (fn ()
-      '((focus @hands "They're still attached to your wrists.") (success)))
+      (effects (focus @hands "They're still attached to your wrists.") (success)))
     :default (fn (?verb)
       (cond
         ((= ?verb :rub)
-          '((narrate "You rub your hands together for warmth.") (success)))
+          (effects (narrate "You rub your hands together for warmth.") (success)))
         (true (default))))))
 
 (object @feet
@@ -25,7 +25,7 @@
   :properties (:nodesc true :tool true :touched true )
   :behaviors (
     :examine (fn ()
-      '((focus @feet "They're at the ends of your legs, as usual.") (success)))))
+      (effects (focus @feet "They're at the ends of your legs, as usual.") (success)))))
 
 (object @head
   :description "your head"
@@ -33,7 +33,7 @@
   :properties (:nodesc true )
   :behaviors (
     :examine (fn ()
-      '((focus @head "It's on your shoulders.") (success)))))
+      (effects (focus @head "It's on your shoulders.") (success)))))
 
 (object @eyes
   :description "your eyes"
@@ -41,9 +41,9 @@
   :properties (:nodesc true )
   :behaviors (
     :open (fn ()
-      '((narrate "They are.") (success)))
+      (effects (narrate "They are.") (success)))
     :close (fn ()
-      '((narrate "That won't help.") (success)))))
+      (effects (narrate "That won't help.") (success)))))
 
 (object @me
   :description "yourself"
@@ -52,21 +52,21 @@
   :behaviors (
     :examine (fn ()
       ; TODO: V-DIAGNOSE - show status/health
-      '((focus @me "You look tired but determined.") (success)))
+      (effects (focus @me "You look tired but determined.") (success)))
     :listen (fn ()
-      '((narrate "Yes?") (success)))
+      (effects (narrate "Yes?") (success)))
     :wake (fn ()
-      '((narrate "You already are.") (success)))
+      (effects (narrate "You already are.") (success)))
     :follow (fn ()
-      '((narrate "You're getting ahead of yourself.") (success)))
+      (effects (narrate "You're getting ahead of yourself.") (success)))
     :look-behind (fn ()
       (cond
         ((< (random 100) 80)
-          '((narrate "You look back over your shoulder. There's nothing there.") (success)))
+          (effects (narrate "You look back over your shoulder. There's nothing there.") (success)))
         ((< (random 100) 80)
-          '((narrate "You look back over your shoulder. Was that a flicker of movement in the distance?") (success)))
+          (effects (narrate "You look back over your shoulder. Was that a flicker of movement in the distance?") (success)))
         (true
-          '((narrate "You look back over your shoulder. You see something duck back into the shadows.") (success)))))))
+          (effects (narrate "You look back over your shoulder. You see something duck back into the shadows.") (success)))))))
 
 ; ============================================================
 ; ENVIRONMENTAL GLOBALS
@@ -80,11 +80,11 @@
     :turn-on (fn ()
       (cond
         ((:lit (loc (player)) false)
-          '((narrate "It's already light.") (success)))
+          (effects (narrate "It's already light.") (success)))
         (true
-          (blocked :reason no-source :message "You need a light source!"))))
+          (blocked "You need a light source!"))))
     :turn-off (fn ()
-      (blocked :reason waste :message "That would be a waste of time."))))
+      (blocked "That would be a waste of time."))))
 
 (object @ceiling
   :description "ceiling"
@@ -93,7 +93,7 @@
   :behaviors (
     :look-under (fn ()
       ; In ZIL this redirects to V-LOOK; we just return success since look is special
-      '((narrate "You look around the room.") (success)))))
+      (effects (narrate "You look around the room.") (success)))))
 
 (object @air
   :description "air"
@@ -107,11 +107,11 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @ground "It's still there.") (success)))
+      (effects (focus @ground "It's still there.") (success)))
     :look-under (fn ()
-      '((narrate "You never did master X-rays. Freshman physics was such a drag.") (success)))
+      (effects (narrate "You never did master X-rays. Freshman physics was such a drag.") (success)))
     :climb (fn ()
-      (blocked :reason waste :message "That would be a waste of time."))))
+      (blocked "That would be a waste of time."))))
 
 (object @dirt
   :description "dirt"
@@ -126,9 +126,9 @@
   :behaviors (
     :through (fn ()
       ; V-WALK-AROUND in ZIL
-      '((narrate "Walking around reveals nothing new. To move elsewhere, just type the desired direction.") (success)))
+      (effects (narrate "Walking around reveals nothing new. To move elsewhere, just type the desired direction.") (success)))
     :walk-to (fn ()
-      '((narrate "Walking around reveals nothing new. To move elsewhere, just type the desired direction.") (success)))))
+      (effects (narrate "Walking around reveals nothing new. To move elsewhere, just type the desired direction.") (success)))))
 
 (object @noise
   :description "noise"
@@ -137,7 +137,7 @@
   ; No :examine - falls through to default "You see nothing special about the noise."
   :behaviors (
     :listen (fn ()
-      '((narrate "You listen carefully.") (success)))))
+      (effects (narrate "You listen carefully.") (success)))))
 
 (object @snow
   :description "snow"
@@ -147,9 +147,9 @@
     :examine (fn ()
       (cond
         ((:outside (loc (player)) false)
-          '((focus @snow "It's still coming down.") (success)))
+          (effects (focus @snow "It's still coming down.") (success)))
         (true
-          '((focus @snow "You are inside.") (success)))))))
+          (effects (focus @snow "You are inside.") (success)))))))
 
 ; ============================================================
 ; WALLS
@@ -161,11 +161,11 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @wall "It looks like a wall.") (success)))
+      (effects (focus @wall "It looks like a wall.") (success)))
     :push (fn ()
-      (blocked :reason solid :message "You can't pull down a wall that easily."))
+      (blocked "You can't pull down a wall that easily."))
     :pull (fn ()
-      (blocked :reason solid :message "You can't pull down a wall that easily."))))
+      (blocked "You can't pull down a wall that easily."))))
 
 (object @north-wall
   :description "north wall"
@@ -173,9 +173,9 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @north-wall "It looks like a wall.") (success)))
+      (effects (focus @north-wall "It looks like a wall.") (success)))
     :default (fn (?verb)
-      (redirect :action (do @wall ?verb)))))
+      (redirect @wall ?verb))))
 
 (object @south-wall
   :description "south wall"
@@ -183,9 +183,9 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @south-wall "It looks like a wall.") (success)))
+      (effects (focus @south-wall "It looks like a wall.") (success)))
     :default (fn (?verb)
-      (redirect :action (do @wall ?verb)))))
+      (redirect @wall ?verb))))
 
 (object @east-wall
   :description "east wall"
@@ -193,9 +193,9 @@
   :properties (:nodesc true )
   :behaviors (
     :examine (fn ()
-      '((focus @east-wall "It looks like a wall.") (success)))
+      (effects (focus @east-wall "It looks like a wall.") (success)))
     :default (fn (?verb)
-      (redirect :action (do @wall ?verb)))))
+      (redirect @wall ?verb))))
 
 (object @west-wall
   :description "west wall"
@@ -203,9 +203,9 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @west-wall "It looks like a wall.") (success)))
+      (effects (focus @west-wall "It looks like a wall.") (success)))
     :default (fn (?verb)
-      (redirect :action (do @wall ?verb)))))
+      (redirect @wall ?verb))))
 
 ; ============================================================
 ; ROOM / LOCATION REFERENCE
@@ -218,17 +218,17 @@
   :behaviors (
     :examine (fn ()
       ; In ZIL this redirects to V-LOOK
-      '((focus @global-room "You look around the room.") (success)))
+      (effects (focus @global-room "You look around the room.") (success)))
     :look-inside (fn ()
-      '((narrate "You look around the room.") (success)))
+      (effects (narrate "You look around the room.") (success)))
     :leave (fn ()
       ; Would need movement redirect - not supported yet
-      (blocked :reason need-direction :message "Which way do you want to go?"))
+      (blocked "Which way do you want to go?"))
     :exit (fn ()
-      (blocked :reason need-direction :message "Which way do you want to go?"))
+      (blocked "Which way do you want to go?"))
     :turn-on (fn ()
       ; "turn on room" -> "turn on light"
-      (redirect :action (do @light :turn-on)))))
+      (redirect @light :turn-on))))
 
 (object @global-hole
   :description "hole"
@@ -236,7 +236,7 @@
   :properties (:nodesc true :touched true)
   :behaviors (
     :reach-in (fn ()
-      '((narrate "You find nothing of interest.") (success)))))
+      (effects (narrate "You find nothing of interest.") (success)))))
 
 ; ============================================================
 ; SLEEP
@@ -249,9 +249,9 @@
   :behaviors (
     :take (fn ()
       ; "take sleep" -> "sleep"
-      (redirect :action (sleep)))
+      (redirect @global-sleep :sleep))
     :walk-to (fn ()
       ; "go to sleep" -> "sleep"
-      (redirect :action (sleep)))
+      (redirect @global-sleep :sleep))
     :find (fn ()
-      '((narrate "Sleep anywhere.") (success)))))
+      (effects (narrate "Sleep anywhere.") (success)))))

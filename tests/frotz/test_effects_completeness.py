@@ -41,11 +41,11 @@ PROP_EFFECTS = """
   :properties (:count 0 :size 3 :known false :data 0)
   :behaviors (
     :poke (fn ()
-      '((inc @widget :count)
-        (dec @widget :size)
-        (set-in @widget (:data) 5)
-        (expose @widget)
-        (success)))))
+      (effects (inc @widget :count)
+               (dec @widget :size)
+               (set-in @widget '(:data) 5)
+               (expose @widget)
+               (success)))))
 """
 
 

@@ -125,7 +125,7 @@
   :description "bird's nest"
   :properties (:takeable true :container true :open true :searchable true)
   :behaviors (
-    :examine (fn () '((focus @nest "It's a small bird's nest woven of twigs.") (success)))))
+    :examine (fn () (effects (focus @nest "It's a small bird's nest woven of twigs.") (success)))))
 
 ; The songbird: forest scenery. It's what fetches the bauble when the canary sings.
 (object @songbird
@@ -133,9 +133,9 @@
   :location nil
   :properties (:nodesc true)
   :behaviors (
-    :examine (fn () '((focus @songbird "You can't see any songbird, but you can hear it nearby.") (success)))
-    :listen (fn () '((narrate "The songbird's melody is sweet and clear.") (success)))
-    :take (fn () (blocked :message "The songbird is not here but is probably nearby."))))
+    :examine (fn () (effects (focus @songbird "You can't see any songbird, but you can hear it nearby.") (success)))
+    :listen (fn () (effects (narrate "The songbird's melody is sweet and clear.") (success)))
+    :take (fn () (blocked "The songbird is not here but is probably nearby."))))
 
 ; The brass bauble: appears when the clockwork canary is wound in the forest
 ; (see @canary :wind in thief.grue). Starts in limbo.
@@ -144,7 +144,7 @@
   :description "brass bauble"
   :properties (:takeable true :treasure true :value 1 :tvalue 1)
   :behaviors (
-    :examine (fn () '((focus @bauble "It's a beautiful brass bauble.") (success)))))
+    :examine (fn () (effects (focus @bauble "It's a beautiful brass bauble.") (success)))))
 
 ; === The grating (from above) ===
 ; The pile of leaves hides the grating until moved (CLEARING-FCN).
@@ -153,12 +153,12 @@
   :description "pile of leaves"
   :properties (:takeable true :burnable true)
   :behaviors (
-    :examine (fn () '((focus @leaves "It's a large pile of leaves.") (success)))
+    :examine (fn () (effects (focus @leaves "It's a large pile of leaves.") (success)))
     :move (fn ()
       (cond
-        ((:revealed @grate) '((narrate "There is nothing but leaves and a grating here.") (success)))
+        ((:revealed @grate) (effects (narrate "There is nothing but leaves and a grating here.") (success)))
         (true
-          '((set @grate :revealed true)
-            (narrate "In disturbing the pile of leaves, a grating is revealed.")
-            (success)))))
-    :take (fn () (redirect :action (do @leaves :move)))))
+          (effects (set @grate :revealed true)
+                   (narrate "In disturbing the pile of leaves, a grating is revealed.")
+                   (success)))))
+    :take (fn () (redirect @leaves :move))))

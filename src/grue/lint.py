@@ -57,6 +57,12 @@ def _key_name(node: SExpr) -> str | None:
     return None
 
 
+def _event_ref(node: SExpr) -> str | None:
+    """The event a ``(queue @name ...)`` argument names (``@name`` -> ``name``)."""
+    name = _key_name(node)
+    return name[1:] if name is not None and name.startswith("@") else name
+
+
 def _all_bodies(world: Any) -> Iterator[SExpr]:
     """Yield every code-bearing S-expression in the world (rooms, objects,
     events, defaults, functions, victory/defeat conditions)."""
@@ -107,7 +113,7 @@ def _queue_countdowns(event_name: str, bodies: Iterator[SExpr]) -> list[SExpr | 
                 isinstance(node, SList)
                 and _head(node) == "queue"
                 and len(node.items) >= 2
-                and _key_name(node.items[1]) == event_name
+                and _event_ref(node.items[1]) == event_name
             ):
                 found.append(node.items[2] if len(node.items) >= 3 else None)
     return found
@@ -120,7 +126,7 @@ def _self_requeues(event_name: str, body: SExpr | None) -> bool:
             isinstance(node, SList)
             and _head(node) == "queue"
             and len(node.items) >= 2
-            and _key_name(node.items[1]) == event_name
+            and _event_ref(node.items[1]) == event_name
         ):
             return True
     return False
@@ -153,7 +159,7 @@ def _mutates_prop(body: SExpr | None, entity: str, prop: str) -> bool:
         if not isinstance(node, SList) or len(node.items) < 3:
             continue
         head = _head(node)
-        if head not in ("set", "set-prop", "inc", "dec"):
+        if head not in ("set", "inc", "dec"):
             continue
         if _key_name(node.items[1]) == entity and _key_name(node.items[2]) == prop:
             return True
@@ -223,7 +229,7 @@ _IMPLIED_PROPERTIES: dict[str, str] = {
     "lightable": "lit",
 }
 
-_WRITE_HEADS = frozenset({"set", "set-prop", "inc", "dec"})
+_WRITE_HEADS = frozenset({"set", "inc", "dec"})
 
 
 def _declared_properties(world: Any, entity: str) -> set[str] | None:

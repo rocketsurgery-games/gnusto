@@ -111,12 +111,12 @@
   :properties (:takeable true :burnable true :treasure true :value 4 :tvalue 6)
   :behaviors (
     :examine (fn ()
-      '((focus @painting "A painting of unparalleled beauty by a neglected genius.") (success)))
+      (effects (focus @painting "A painting of unparalleled beauty by a neglected genius.") (success)))
     :mung (fn ()
-      '((set @painting :tvalue 0)
-        (narrate "Congratulations! Unlike the other vandals, who merely stole the artist's masterpieces, you have destroyed one.")
-        (success)))
-    :burn (fn () (redirect :action (do @painting :mung)))))
+      (effects (set @painting :tvalue 0)
+               (narrate "Congratulations! Unlike the other vandals, who merely stole the artist's masterpieces, you have destroyed one.")
+               (success)))
+    :burn (fn () (redirect @painting :mung))))
 
 ; === Scenery ===
 
@@ -125,5 +125,5 @@
   :location nil
   :properties (:nodesc true)
   :behaviors (
-    :examine (fn () '((focus @crack "It's a narrow crack in the rock.") (success)))
-    :through (fn () (blocked :message "You can't fit through the crack."))))
+    :examine (fn () (effects (focus @crack "It's a narrow crack in the rock.") (success)))
+    :through (fn () (blocked "You can't fit through the crack."))))

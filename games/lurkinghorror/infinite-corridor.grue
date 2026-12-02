@@ -57,9 +57,9 @@
       (cond
         ((:patrol-started @floor-waxer) (success))
         (true
-          '((set @floor-waxer :patrol-started true)
-            (queue waxer-moves 3)
-            (success)))))))
+          (effects (set @floor-waxer :patrol-started true)
+                   (queue @waxer-moves 3)
+                   (success)))))))
 
 ; === INF-2: Middle ===
 
@@ -170,8 +170,8 @@
       (cond
         ; Coming from inside - start freezing
         ((not (:outside ?from-room false))
-          '((queue freezing)
-            (success)))
+          (effects (queue @freezing)
+                   (success)))
         (true (success))))))
 
 ; === Great Court Exit Barrier ===
@@ -186,6 +186,5 @@
       (cond
         ((:warned @great-court-exit-barrier) (success))
         (true
-          '((set @great-court-exit-barrier :warned true)
-            (blocked :reason warning
-              :message "Remember, this is one of the doors that's always locked at night. You won't be able to get back in if you go out.")))))))
+          (effects (set @great-court-exit-barrier :warned true)
+                   (blocked "Remember, this is one of the doors that's always locked at night. You won't be able to get back in if you go out.")))))))

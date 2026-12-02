@@ -21,18 +21,15 @@
   ; Compute predicted new heat for overcook check (check happens AFTER heating)
   (let ((temp (:temp @microwave))
         (new-food-heat (+ (prop @chinese-food heat) temp)))
-    `(; Heat chinese food if in microwave
-      ,@(if (inside? @chinese-food @microwave)
-            `((set-prop @chinese-food heat ,new-food-heat))
-            '())
+    (list ; Heat chinese food if in microwave
+      (when (inside? @chinese-food @microwave)
+            (set @chinese-food :heat new-food-heat))
       ; Heat carton if in microwave
-      ,@(if (inside? @carton @microwave)
-            `((set-prop @carton heat ,(+ (prop @carton heat) temp)))
-            '())
+      (when (inside? @carton @microwave)
+            (set @carton :heat (+ (prop @carton heat) temp)))
       ; Overcook chinese food if heat > 20 (after this heating)
-      ,@(if (and (inside? @chinese-food @microwave) (> new-food-heat 20))
-            '((set @chinese-food :rmung true))
-            '()))))
+      (when (and (inside? @chinese-food @microwave) (> new-food-heat 20))
+            (set @chinese-food :rmung true)))))
 
 (room @kitchen
   :description "Kitchen"
@@ -55,7 +52,7 @@
   :render (fn ()
     (cond
       ((:open ?self) :open)
-      ((queued? microwave-running) :running)
+      ((queued? @microwave-running) :running)
       (true :closed)))
   :rdesc (:open    "A 1980s microwave oven, door open, interior visible, mounted above a kitchen counter."
           :running "A 1980s microwave oven running, interior light on, mounted above a kitchen counter."
@@ -63,40 +60,40 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @microwave
-          ,(if (queued? microwave-running)
-            "The microwave oven hangs over the kitchen counter. It has more complicated controls
+      (effects (focus @microwave
+                 (if (queued? @microwave-running)
+                   "The microwave oven hangs over the kitchen counter. It has more complicated controls
             than your PC. There is an LED readout above the controls. The microwave is on."
-            (str "The microwave oven hangs over the kitchen counter. It has more complicated
+                   (str "The microwave oven hangs over the kitchen counter. It has more complicated
                  controls than your PC. There is an LED readout above the controls. The microwave is off
                  and it's "
-                 (if (:open ?self) "open" "closed")
-                 ".")))
-        (success)))
+                        (if (:open ?self) "open" "closed")
+                        ".")))
+               (success)))
 
     :open (fn ()
       (cond
         ((:open ?self)
-          (blocked :reason already-open))
-        ((queued? microwave-running)
+          (blocked))
+        ((queued? @microwave-running)
           ; Microwave is running - turn it off when opening
-          '((set ?self :open true)
-            (dequeue microwave-running)
-            (narrate "The microwave oven shuts off, and is now open.")
-            (success)))
+          (effects (set ?self :open true)
+                   (dequeue @microwave-running)
+                   (narrate "The microwave oven shuts off, and is now open.")
+                   (success)))
         (true
-          '((set ?self :open true)
-            (narrate "The microwave oven is now open.")
-            (success)))))
+          (effects (set ?self :open true)
+                   (narrate "The microwave oven is now open.")
+                   (success)))))
 
     :close (fn ()
       (cond
         ((not (:open ?self))
-          (blocked :reason already-closed))
+          (blocked))
         (true
-          '((set ?self :open false)
-            (narrate "The microwave oven is now closed.")
-            (success)))))
+          (effects (set ?self :open false)
+                   (narrate "The microwave oven is now closed.")
+                   (success)))))
 
     ; === LLM Interface Behaviors ===
     ; These are the primary way to interact with the microwave.
@@ -109,91 +106,82 @@
             (display (str mins ":" (if (< secs 10) "0" "") secs)))
         (cond
           ((> ?seconds 3600)
-            (blocked :reason too-long
-                     :message "You can't set it for that long a time."))
+            (blocked "You can't set it for that long a time."))
           (true
-            `((set @microwave :timer ,?seconds)
-              (narrate ,(str "The timer display now reads " display "."))
-              (success))))))
+            (effects (set @microwave :timer ?seconds)
+                     (narrate (str "The timer display now reads " display "."))
+                     (success))))))
 
     ; Set temperature: (do @microwave :set-temp warm/low/medium/high)
     :set-temp (fn (?level :symbol)
       (cond
-        ((queued? microwave-running)
-          (blocked :reason running
-                   :message "Nothing happens."))
+        ((queued? @microwave-running)
+          (blocked "Nothing happens."))
         ((= ?level 'warm)
-          '((set @microwave :temp 1)
-            (narrate "The bottom of the display now reads \"WARM\".")
-            (success)))
+          (effects (set @microwave :temp 1)
+                   (narrate "The bottom of the display now reads \"WARM\".")
+                   (success)))
         ((= ?level 'low)
-          '((set @microwave :temp 2)
-            (narrate "The bottom of the display now reads \"LOW\".")
-            (success)))
+          (effects (set @microwave :temp 2)
+                   (narrate "The bottom of the display now reads \"LOW\".")
+                   (success)))
         ((= ?level 'medium)
-          '((set @microwave :temp 3)
-            (narrate "The bottom of the display now reads \"MEDIUM\".")
-            (success)))
+          (effects (set @microwave :temp 3)
+                   (narrate "The bottom of the display now reads \"MEDIUM\".")
+                   (success)))
         ((= ?level 'high)
-          '((set @microwave :temp 4)
-            (narrate "The bottom of the display now reads \"HIGH\".")
-            (success)))
+          (effects (set @microwave :temp 4)
+                   (narrate "The bottom of the display now reads \"HIGH\".")
+                   (success)))
         (true
-          (blocked :reason unknown-temp
-                   :message "Unknown temperature setting. Use warm, low, medium, or high."))))
+          (blocked "Unknown temperature setting. Use warm, low, medium, or high."))))
 
     ; Start the microwave: (do @microwave :start)
     :start (fn ()
       (cond
-        ((queued? microwave-running)
-          (blocked :reason already-running
-                   :message "It's already started."))
+        ((queued? @microwave-running)
+          (blocked "It's already started."))
         ((:open ?self)
-          (blocked :reason door-open
-                   :message "Nothing happens, as there's a safety interlock engaged when the door is open."))
+          (blocked "Nothing happens, as there's a safety interlock engaged when the door is open."))
         ((= (:timer @microwave) 0)
-          (blocked :reason no-time
-                   :message "Nothing happens, as there's no time set on it yet."))
+          (blocked "Nothing happens, as there's no time set on it yet."))
         ((= (:temp @microwave) 0)
           ; No temp set - default to high (4)
-          '((set @microwave :temp 4)
-            (queue microwave-running)
-            (narrate "The microwave starts up. The timer begins counting down.")
-            (success)))
+          (effects (set @microwave :temp 4)
+                   (queue @microwave-running)
+                   (narrate "The microwave starts up. The timer begins counting down.")
+                   (success)))
         (true
-          '((queue microwave-running)
-            (narrate "The microwave starts up. The timer begins counting down.")
-            (success)))))
+          (effects (queue @microwave-running)
+                   (narrate "The microwave starts up. The timer begins counting down.")
+                   (success)))))
 
     ; Stop the microwave: (do @microwave :stop)
     :stop (fn ()
       (cond
-        ((queued? microwave-running)
-          `((dequeue microwave-running)
-            (narrate ,(str "The microwave stops. The timer display now reads " (format-timer) "."))
-            (success)))
+        ((queued? @microwave-running)
+          (effects (dequeue @microwave-running)
+                   (narrate (str "The microwave stops. The timer display now reads " (format-timer) "."))
+                   (success)))
         (true
-          (blocked :reason already-off
-                   :message "It's already off."))))
+          (blocked "It's already off."))))
 
     ; Clear the timer: (do @microwave :clear)
     :clear (fn ()
       (cond
-        ((queued? microwave-running)
-          (blocked :reason running
-                   :message "Nothing happens."))
+        ((queued? @microwave-running)
+          (blocked "Nothing happens."))
         (true
-          '((set @microwave :timer 0)
-            (narrate "The timer clears to zero.")
-            (success)))))
+          (effects (set @microwave :timer 0)
+                   (narrate "The timer clears to zero.")
+                   (success)))))
 
     ; Aliases for turn-on/turn-off
-    :turn-on (fn () (redirect :action (do @microwave :start)))
-    :turn-off (fn () (redirect :action (do @microwave :stop)))
+    :turn-on (fn () (redirect @microwave :start))
+    :turn-off (fn () (redirect @microwave :stop))
 
     :unplug (fn ()
-      (blocked :reason inaccessible
-               :message "You can't get to the plug."))))
+      (blocked "You can't get to the plug."))))
 
 ; === Microwave Controls ===
 ; Physical buttons: 0-9 (digits), WM/LO/MED/HI (temp), START/STOP/CLEAR
@@ -211,15 +199,15 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      `((focus @controls ,(str "There are controls labelled 0 to 9, WM, LO, MED, HI, START, CLEAR, and STOP. "
-                          "The timer display now reads " (format-timer) "."
-                          " The display shows \"" (nth temp-names (:temp @microwave)) "\"."))
-        (success)))
+      (effects (focus @controls (str "There are controls labelled 0 to 9, WM, LO, MED, HI, START, CLEAR, and STOP. "
+                                 "The timer display now reads " (format-timer) "."
+                                 " The display shows \"" (nth temp-names (:temp @microwave)) "\"."))
+               (success)))
 
     ; Redirect push to the microwave's explicit behaviors
     :push (fn ()
-      '((narrate "You can set the timer, temperature, and start/stop the microwave.")
-        (success)))))
+      (effects (narrate "You can set the timer, temperature, and start/stop the microwave.")
+               (success)))))
 
 ; === LED Readout/Display ===
 
@@ -229,12 +217,12 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      `((focus @readout ,(str "The display is currently displaying "
-                          (if (= (:timer @microwave) 0)
-                            "the current time"
-                            (format-timer))
-                          " and the word \"" (nth temp-names (:temp @microwave)) "\"."))
-        (success)))))
+      (effects (focus @readout (str "The display is currently displaying "
+                                 (if (= (:timer @microwave) 0)
+                                   "the current time"
+                                   (format-timer))
+                                 " and the word \"" (nth temp-names (:temp @microwave)) "\"."))
+               (success)))))
 
 ; === Kitchen Counter ===
 
@@ -258,27 +246,25 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @refrigerator ,(str "This is a medium-sized refrigerator whose door is "
-                          (if (:open ?self) "open" "closed")
-                          ". There is a sign on the front."))
-        (success)))
+      (effects (focus @refrigerator (str "This is a medium-sized refrigerator whose door is "
+                                 (if (:open ?self) "open" "closed")
+                                 ". There is a sign on the front."))
+               (success)))
 
     :read (fn ()
-      '((narrate "\"Everything in this fridge must have a name and date on it!\" (The sign has neither.)")
-        (success)))
+      (effects (narrate "\"Everything in this fridge must have a name and date on it!\" (The sign has neither.)")
+               (success)))
 
     :look-inside (fn ()
       (cond
         ((:open ?self)
-          '((narrate "The interior of the refrigerator is appalling. There are soggy lunch bags, ancient sandwiches and other less identifiable items.")
-            (success)))
+          (effects (narrate "The interior of the refrigerator is appalling. There are soggy lunch bags, ancient sandwiches and other less identifiable items.")
+                   (success)))
         (true
-          (blocked :reason closed
-                   :message "You have to open it to look in it."))))
+          (blocked "You have to open it to look in it."))))
 
     :unplug (fn ()
-      (blocked :reason inaccessible
-               :message "You can't get to the plug."))))
+      (blocked "You can't get to the plug."))))
 
 ; === Microwave Running Event ===
 ; Each turn: decrement timer by 60 seconds, heat contents.
@@ -293,16 +279,16 @@
   :on-turn
     (let ((new-timer (- (:timer @microwave) 60)))
       (if (<= new-timer 0)
-          `((set @microwave :timer 0)
-            (dequeue microwave-running)
-            ,@(heat-microwave-contents-effects)
-            (narrate "The microwave stops.")
-            (success :context {:timer-display "0:00"}))
-          `((set @microwave :timer ,new-timer)
-            ,@(heat-microwave-contents-effects)
-            (success :context {:timer-display ,(str (/ new-timer 60) ":"
-                                                    (if (< (mod new-timer 60) 10) "0" "")
-                                                    (mod new-timer 60))})))))
+          (effects (set @microwave :timer 0)
+                   (dequeue @microwave-running)
+                   (heat-microwave-contents-effects)
+                   (narrate "The microwave stops.")
+                   (success :context {:timer-display "0:00"}))
+          (effects (set @microwave :timer new-timer)
+                   (heat-microwave-contents-effects)
+                   (success :context {:timer-display (str (/ new-timer 60) ":"
+                                                           (if (< (mod new-timer 60) 10) "0" "")
+                                                           (mod new-timer 60))})))))
 
 ; === Cooling Event ===
 ; Items with a :heat property cool down over time when not being heated.
@@ -313,13 +299,12 @@
 (event item-cooling
   :on-turn
     (let ((should-cool (and (> (prop @chinese-food heat) 0)
-                            (not (and (inside? @chinese-food @microwave) (queued? microwave-running)))))
+                            (not (and (inside? @chinese-food @microwave) (queued? @microwave-running)))))
           (new-heat (- (prop @chinese-food heat) 1)))
-      `(; Cool chinese food if not in running microwave
+      (effects ; Cool chinese food if not in running microwave
         ; Use inside? for recursive check - food in carton in microwave also counts
-        ,@(if should-cool
-              `((set-prop @chinese-food heat ,new-heat))
-              '())
+        (when should-cool
+              (set @chinese-food :heat new-heat))
         ; Re-queue ourselves for 2 turns from now
-        (queue item-cooling 2)
+        (queue @item-cooling 2)
         (success))))

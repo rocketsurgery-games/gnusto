@@ -77,7 +77,7 @@ class GrueBehavior:
     """A behavior definition for a specific verb.
 
     Behaviors are functions with explicit parameters:
-        :give (fn (?item) (if (held? ?item) (success) (blocked :reason not-held)))
+        :give (fn (?item) (if (held? ?item) (success) (blocked "You're not holding that.")))
         :take (fn () (success))
 
     The body can be any expression - not limited to (cond ...).
@@ -229,16 +229,16 @@ class GrueEvent:
 
     Events run once per turn when queued. The body is evaluated like
     a behavior - typically a (cond ...) that returns success/blocked
-    or a quoted effect list.
+    or an `(effects ...)` list.
 
     Example:
         (event hacker-helps
           :location @terminal-room   ; Only fires when player is here
           :on-turn (cond
             ((= (:help-stage @hacker) 1)
-              '((set @hacker :help-stage 2) (success :context {:stage 2})))
+              (effects (set @hacker :help-stage 2) (success :context {:stage 2})))
             (true
-              '((dequeue hacker-helps) (success)))))
+              (effects (dequeue @hacker-helps) (success)))))
     """
 
     name: str
@@ -580,7 +580,7 @@ def parse_behaviors(
           :give (fn (?item)
             (if (held-by? ?item ?actor)
                 (success)
-                (blocked :reason not-held)))
+                (blocked "You're not holding that.")))
           :take (fn () (success))
           :examine shared-examine)  ; reference to defn or entity-scoped function
 
@@ -874,9 +874,9 @@ def _parse_event(expr: SList, world: GrueWorld) -> None:
           :location @terminal-room   ; Only fires when player is here
           :on-turn (cond
             ((= (:help-stage @hacker) 1)
-              '((set @hacker :help-stage 2) (success :context {:stage 2})))
+              (effects (set @hacker :help-stage 2) (success :context {:stage 2})))
             (true
-              '((dequeue hacker-helps) (success)))))
+              (effects (dequeue @hacker-helps) (success)))))
 
     With scoped definitions:
         (event compulsion
@@ -926,8 +926,8 @@ def _parse_default(expr: SList, world: GrueWorld) -> None:
 
     Example:
         (default take (cond
-          ((not (has-flag ?self TAKEBIT)) (blocked :reason not-takeable))
-          (true '((move ?self ?actor) (success)))))
+          ((not (has-flag ?self TAKEBIT)) (blocked "You can't take that."))
+          (true (effects (move ?self ?actor) (success)))))
     """
     if not isinstance(expr, SList) or len(expr) < 3:
         raise FormParseError(f"Expected (default VERB BODY), got {expr}")

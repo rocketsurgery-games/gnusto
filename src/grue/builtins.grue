@@ -112,52 +112,52 @@
 
 (default take (cond
   ((not (:takeable ?self false))
-    (blocked :reason not-takeable :message "That's not something you can take."))
+    (blocked "That's not something you can take."))
 
   ((held-by? ?self ?actor)
-    (blocked :reason already-held :message "You're already carrying that."))
+    (blocked "You're already carrying that."))
 
   ((not (visible? ?self))
-    (blocked :reason not-here :message "You don't see that here."))
+    (blocked "You don't see that here."))
 
   (true
-    '((move ?self ?actor) (narrate "Taken.") (success)))))
+    (effects (move ?self ?actor) (narrate "Taken.") (success)))))
 
 ; === drop ===
 ; Default drop behavior - must be holding the object
 
 (default drop (cond
   ((not (held-by? ?self ?actor))
-    (blocked :reason not-held :message "You're not carrying that."))
+    (blocked "You're not carrying that."))
 
   (true
-    '((move ?self (loc ?actor)) (narrate "Dropped.") (success)))))
+    (effects (move ?self (loc ?actor)) (narrate "Dropped.") (success)))))
 
 ; === open ===
 ; Default open behavior for OPENABLE objects
 
 (default open (cond
   ((not (:openable ?self false))
-    (blocked :reason not-openable :message "That's not something you can open."))
+    (blocked "That's not something you can open."))
 
   ((:open ?self false)
-    (blocked :reason already-open :message "It's already open."))
+    (blocked "It's already open."))
 
   (true
-    '((set ?self :open true) (narrate "Opened.") (success)))))
+    (effects (set ?self :open true) (narrate "Opened.") (success)))))
 
 ; === close ===
 ; Default close behavior for OPENABLE objects
 
 (default close (cond
   ((not (:openable ?self false))
-    (blocked :reason not-closeable :message "That's not something you can close."))
+    (blocked "That's not something you can close."))
 
   ((not (:open ?self false))
-    (blocked :reason already-closed :message "It's already closed."))
+    (blocked "It's already closed."))
 
   (true
-    '((set ?self :open false) (narrate "Closed.") (success)))))
+    (effects (set ?self :open false) (narrate "Closed.") (success)))))
 
 ; === put ===
 ; Default put behavior - put an item into a container. Bidirectional: the
@@ -173,27 +173,27 @@
   ((and (held-by? ?self ?actor) (:container ?value false))
     (cond
       ((and (:openable ?value false) (not (:open ?value false)))
-        (blocked :reason closed :message "It's closed."))
+        (blocked "It's closed."))
       (true
-        '((move ?self ?value) (narrate "Done.") (success)))))
+        (effects (move ?self ?value) (narrate "Done.") (success)))))
 
   ; Container-first: ?self is a container, ?value is a held item.
   ((and (:container ?self false) (held-by? ?value ?actor))
     (cond
       ((and (:openable ?self false) (not (:open ?self false)))
-        (blocked :reason closed :message "It's closed."))
+        (blocked "It's closed."))
       (true
-        '((move ?value ?self) (narrate "Done.") (success)))))
+        (effects (move ?value ?self) (narrate "Done.") (success)))))
 
   ; Neither reading works - diagnose the most likely intent (item-first).
   ((not (held-by? ?self ?actor))
-    (blocked :reason not-held :message "You're not carrying that."))
+    (blocked "You're not carrying that."))
 
   ((not (:container ?value false))
-    (blocked :reason not-container :message "That's not a container."))
+    (blocked "That's not a container."))
 
   (true
-    (blocked :reason cannot-put :message "You can't put that there."))))
+    (blocked "You can't put that there."))))
 
 ; === throw ===
 ; Default throw behavior. "throw X at Y" naturally parses to (do @X :throw @Y)
@@ -205,17 +205,17 @@
 
 (default throw (cond
   ((not (held-by? ?self ?actor))
-    (blocked :reason not-held :message "You're not holding that."))
+    (blocked "You're not holding that."))
 
   ; Thrown AT a target -> attack that target with this item.
   (?value
-    (redirect :action (do ?value :attack ?self)))
+    (redirect ?value :attack ?self))
 
   ; Bare throw -> it simply lands in the room.
   (true
-    '((move ?self (loc ?actor))
-      (narrate "You throw it. It clatters to the ground nearby.")
-      (success)))))
+    (effects (move ?self (loc ?actor))
+             (narrate "You throw it. It clatters to the ground nearby.")
+             (success)))))
 
 ; === eat ===
 ; Default eat behavior for FOOD objects (ZIL V-EAT). Consumes the item.
@@ -223,35 +223,33 @@
 
 (default eat (cond
   ((not (:food ?self false))
-    (blocked :reason not-edible
-             :message (str "I don't think that the " (desc ?self) " would agree with you.")))
+    (blocked (str "I don't think that the " (desc ?self) " would agree with you.")))
 
   ((not (visible? ?self))
-    (blocked :reason not-here :message "You don't see that here."))
+    (blocked "You don't see that here."))
 
   (true
-    '((move ?self nil)
-      (narrate "Thank you very much. It really hit the spot.")
-      (success)))))
+    (effects (move ?self nil)
+             (narrate "Thank you very much. It really hit the spot.")
+             (success)))))
 
 ; === drink ===
 ; Default drink behavior for DRINKABLE objects (ZIL V-DRINK). Consumes the item.
 
 (default drink (cond
   ((not (:drinkable ?self false))
-    (blocked :reason not-drinkable
-             :message (str "I don't think that the " (desc ?self) " would agree with you.")))
+    (blocked (str "I don't think that the " (desc ?self) " would agree with you.")))
 
   ((not (visible? ?self))
-    (blocked :reason not-here :message "You don't see that here."))
+    (blocked "You don't see that here."))
 
   (true
-    '((move ?self nil)
-      (narrate "Thank you very much. I was rather thirsty.")
-      (success)))))
+    (effects (move ?self nil)
+             (narrate "Thank you very much. I was rather thirsty.")
+             (success)))))
 
 ; === examine ===
 ; Default examine behavior - returns generic message when object has no :examine handler
 
 (default examine
-  `((narrate ,(str "You see nothing special about the " (desc ?self) ".")) (success)))
+  (effects (narrate (str "You see nothing special about the " (desc ?self) ".")) (success)))

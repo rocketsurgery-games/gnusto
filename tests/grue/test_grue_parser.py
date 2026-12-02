@@ -181,7 +181,7 @@ class TestBehaviorParsing:
             :open (fn ()
               (cond
                 ((not (:locked ?self)) (success))
-                (true (blocked :reason locked))))))
+                (true (blocked))))))
         """
         world = parse_grue(source)
 
@@ -203,7 +203,7 @@ class TestBehaviorParsing:
           :behaviors (
             :unlock (fn (?key)
               (cond
-                ((= ?key @KEY) '((set ?self :locked false) (success)))))))
+                ((= ?key @KEY) (effects (set ?self :locked false) (success)))))))
         """
         world = parse_grue(source)
 
@@ -240,7 +240,7 @@ class TestBehaviorParsing:
           :behaviors (
             :through (fn ()
               (cond
-                (true (default :action (go :direction in)))))))
+                (true (default))))))
         """
         world = parse_grue(source)
 

@@ -74,17 +74,17 @@
   :description "brass key"
   :ldesc "A small brass key lies on the floor."
   :behaviors (
-    :take (fn () '((move @key @player) (success :message "You pick up the key.")))
+    :take (fn () (effects (move @key @player) (success "You pick up the key.")))
     :drop (fn ()
       (cond
         ; Dropping in pit-bottom loses the key forever (black hole trigger)
         ((= (loc @player) @pit-bottom)
-          '((move @key @abyss)
-            (success :message "The key tumbles into a crack between the rocks and disappears forever.")))
+          (effects (move @key @abyss)
+                   (success "The key tumbles into a crack between the rocks and disappears forever.")))
         (true
-          '((move @key (loc @player))
-            (success :message "You drop the key.")))))
-    :examine (fn () (success :message "A small brass key, tarnished with age."))))
+          (effects (move @key (loc @player))
+                   (success "You drop the key.")))))
+    :examine (fn () (success "A small brass key, tarnished with age."))))
 
 ; Lockpick - alternate solution that breaks after use
 (object @lockpick
@@ -93,11 +93,11 @@
   :ldesc "A rusty lockpick lies wedged in a crack."
   :properties (:broken false)
   :behaviors (
-    :take (fn () '((move @lockpick @player) (success :message "You carefully extract the lockpick.")))
+    :take (fn () (effects (move @lockpick @player) (success "You carefully extract the lockpick.")))
     :examine (fn ()
       (if (:broken @lockpick)
-        (success :message "A broken lockpick. Useless now.")
-        (success :message "A rusty but functional lockpick. Looks fragile.")))))
+        (success "A broken lockpick. Useless now.")
+        (success "A rusty but functional lockpick. Looks fragile.")))))
 
 (object @cell-door
   :location @cell
@@ -106,57 +106,57 @@
   :behaviors (
     :examine (fn ()
       (if (:locked @cell-door)
-        (success :message "A heavy wooden door, locked tight.")
-        (success :message "A heavy wooden door, now unlocked.")))
+        (success "A heavy wooden door, locked tight.")
+        (success "A heavy wooden door, now unlocked.")))
 
     :unlock (fn ()
       (cond
         ((not (:locked @cell-door))
-          (success :message "It's already unlocked."))
+          (success "It's already unlocked."))
         ; Can unlock with key (reusable)
         ((held? @key)
-          '((set @cell-door :locked false)
-            (success :message "You unlock the door with the brass key.")))
+          (effects (set @cell-door :locked false)
+                   (success "You unlock the door with the brass key.")))
         ; OR with lockpick (breaks after use - irreversible!)
         ((and (held? @lockpick) (not (:broken @lockpick)))
-          '((set @cell-door :locked false)
-            (set @lockpick :broken true)
-            (success :message "You pick the lock. The rusty lockpick snaps as the door clicks open.")))
+          (effects (set @cell-door :locked false)
+                   (set @lockpick :broken true)
+                   (success "You pick the lock. The rusty lockpick snaps as the door clicks open.")))
         (true
-          (blocked :reason no-tool :message "You don't have anything to unlock it with."))))
+          (blocked "You don't have anything to unlock it with."))))
 
     :lock (fn ()
       (cond
         ((:locked @cell-door)
-          (success :message "It's already locked."))
+          (success "It's already locked."))
         ((not (held? @key))
-          (blocked :reason no-key :message "You don't have the key."))
+          (blocked "You don't have the key."))
         (true
-          '((set @cell-door :locked true)
-            (success :message "You lock the door.")))))
+          (effects (set @cell-door :locked true)
+                   (success "You lock the door.")))))
 
     :open (fn ()
       (cond
         ((:open @cell-door)
-          (success :message "It's already open."))
+          (success "It's already open."))
         ((:locked @cell-door)
-          (blocked :reason locked :message "The door is locked."))
+          (blocked "The door is locked."))
         (true
-          '((set @cell-door :open true)
-            (success :message "You open the door.")))))
+          (effects (set @cell-door :open true)
+                   (success "You open the door.")))))
 
     :close (fn ()
       (if (not (:open @cell-door))
-        (success :message "It's already closed.")
-        '((set @cell-door :open false)
-          (success :message "You close the door."))))
+        (success "It's already closed.")
+        (effects (set @cell-door :open false)
+                 (success "You close the door."))))
 
     :through (fn ()
       (cond
         ((:locked @cell-door)
-          (blocked :reason locked :message "The door is locked."))
+          (blocked "The door is locked."))
         ((not (:open @cell-door))
-          (blocked :reason closed :message "The door is closed."))
+          (blocked "The door is closed."))
         (true (success))))))
 
 ; --- Deadly trap ---
@@ -167,15 +167,15 @@
   :ldesc "A strange orb pulses with an eerie light."
   :properties (:touched false)
   :behaviors (
-    :examine (fn () (success :message "The orb pulses hypnotically. It looks dangerous to touch."))
+    :examine (fn () (success "The orb pulses hypnotically. It looks dangerous to touch."))
     :take (fn ()
-      '((set @player :dead true)
-        (set @orb :touched true)
-        (success :message "As your fingers touch the orb, dark energy surges through you. Everything goes black.")))
+      (effects (set @player :dead true)
+               (set @orb :touched true)
+               (success "As your fingers touch the orb, dark energy surges through you. Everything goes black.")))
     :touch (fn ()
-      '((set @player :dead true)
-        (set @orb :touched true)
-        (success :message "Dark energy courses through your body. You collapse.")))))
+      (effects (set @player :dead true)
+               (set @orb :touched true)
+               (success "Dark energy courses through your body. You collapse.")))))
 
 ; --- Irrelevant objects (red herrings) ---
 
@@ -185,11 +185,11 @@
   :ldesc "A dusty book lies in the corner."
   :properties (:read false)
   :behaviors (
-    :take (fn () '((move @book @player) (success :message "You pick up the dusty book.")))
+    :take (fn () (effects (move @book @player) (success "You pick up the dusty book.")))
     :read (fn ()
-      '((set @book :read true)
-        (success :message "The book contains ancient recipes. Nothing useful.")))
-    :examine (fn () (success :message "An old cookbook, covered in dust."))))
+      (effects (set @book :read true)
+               (success "The book contains ancient recipes. Nothing useful.")))
+    :examine (fn () (success "An old cookbook, covered in dust."))))
 
 (object @coin
   :location @pit
@@ -197,19 +197,19 @@
   :ldesc "A silver coin glints on a ledge."
   :properties (:flipped false)
   :behaviors (
-    :take (fn () '((move @coin @player) (success :message "You pocket the silver coin.")))
+    :take (fn () (effects (move @coin @player) (success "You pocket the silver coin.")))
     :flip (fn ()
-      '((set @coin :flipped (not (:flipped @coin)))
-        (success :message "You flip the coin. It lands heads.")))
-    :examine (fn () (success :message "A silver coin with a strange symbol."))))
+      (effects (set @coin :flipped (not (:flipped @coin)))
+               (success "You flip the coin. It lands heads.")))
+    :examine (fn () (success "A silver coin with a strange symbol."))))
 
 (object @rock
   :location @pit-bottom
   :description "sharp rock"
   :ldesc "Sharp rocks litter the ground."
   :behaviors (
-    :take (fn () '((move @rock @player) (success :message "You pick up a sharp rock.")))
-    :examine (fn () (success :message "A jagged rock. Could be used as a crude weapon."))))
+    :take (fn () (effects (move @rock @player) (success "You pick up a sharp rock.")))
+    :examine (fn () (success "A jagged rock. Could be used as a crude weapon."))))
 
 ; === Extended puzzle: Safe with OR-condition ===
 ; The safe contains a gem needed for... nothing yet, but demonstrates OR prerequisites
@@ -223,54 +223,54 @@
     :examine (fn ()
       (cond
         ((:damaged @safe)
-          (success :message "The safe has been pried open. It's damaged beyond repair."))
+          (success "The safe has been pried open. It's damaged beyond repair."))
         ((:open @safe)
-          (success :message "The safe door hangs open."))
+          (success "The safe door hangs open."))
         (true
-          (success :message "A small wall safe with a combination dial."))))
+          (success "A small wall safe with a combination dial."))))
 
     ; Open with combination (non-destructive, reversible)
     :dial (fn (?combo)
       (cond
         ((:open @safe)
-          (success :message "The safe is already open."))
+          (success "The safe is already open."))
         ((:damaged @safe)
-          (success :message "The safe is broken open. The dial doesn't work anymore."))
+          (success "The safe is broken open. The dial doesn't work anymore."))
         ((= ?combo "1234")  ; The correct combination
-          '((set @safe :open true)
-            (success :message "Click! The safe swings open.")))
+          (effects (set @safe :open true)
+                   (success "Click! The safe swings open.")))
         (true
-          (success :message "Nothing happens. Wrong combination."))))
+          (success "Nothing happens. Wrong combination."))))
 
     ; Force open with crowbar (destructive, irreversible, but works!)
     :force (fn ()
       (cond
         ((:open @safe)
-          (success :message "The safe is already open."))
+          (success "The safe is already open."))
         ((not (held? @crowbar))
-          (blocked :reason no-crowbar :message "You'd need something to pry it with."))
+          (blocked "You'd need something to pry it with."))
         (true
-          '((set @safe :open true)
-            (set @safe :damaged true)
-            (success :message "With a loud crack, you pry the safe open. The mechanism is ruined.")))))
+          (effects (set @safe :open true)
+                   (set @safe :damaged true)
+                   (success "With a loud crack, you pry the safe open. The mechanism is ruined.")))))
 
     :close (fn ()
       (cond
         ((not (:open @safe))
-          (success :message "It's already closed."))
+          (success "It's already closed."))
         ((:damaged @safe)
-          (success :message "The safe is too damaged to close properly."))
+          (success "The safe is too damaged to close properly."))
         (true
-          '((set @safe :open false)
-            (success :message "You close the safe.")))))))
+          (effects (set @safe :open false)
+                   (success "You close the safe.")))))))
 
 (object @crowbar
   :location @pit
   :description "rusty crowbar"
   :ldesc "A rusty crowbar leans against the wall."
   :behaviors (
-    :take (fn () '((move @crowbar @player) (success :message "You pick up the heavy crowbar.")))
-    :examine (fn () (success :message "A heavy iron crowbar, rusted but sturdy."))))
+    :take (fn () (effects (move @crowbar @player) (success "You pick up the heavy crowbar.")))
+    :examine (fn () (success "A heavy iron crowbar, rusted but sturdy."))))
 
 (object @gem
   :location @safe
@@ -278,9 +278,9 @@
   :behaviors (
     :take (fn ()
       (if (not (:open @safe))
-        (blocked :reason safe-closed :message "The gem is inside the closed safe.")
-        '((move @gem @player) (success :message "You take the sparkling gem."))))
-    :examine (fn () (success :message "A brilliant gem that catches the light."))))
+        (blocked "The gem is inside the closed safe.")
+        (effects (move @gem @player) (success "You take the sparkling gem."))))
+    :examine (fn () (success "A brilliant gem that catches the light."))))
 
 ; === Limbo location for permanently lost items ===
 (room @abyss
@@ -309,26 +309,26 @@
   :properties (:wearable true :worn false :takeable true)
   :behaviors (
     :take (fn ()
-      '((move @gloves @player)
-        (success :message "You pick up the thick gloves.")))
+      (effects (move @gloves @player)
+               (success "You pick up the thick gloves.")))
     :wear (fn ()
       (cond
         ((not (held? @gloves))
-          (blocked :reason not-held :message "You're not holding the gloves."))
+          (blocked "You're not holding the gloves."))
         ((:worn @gloves)
-          (success :message "You're already wearing them."))
+          (success "You're already wearing them."))
         (true
-          '((set @gloves :worn true)
-            (success :message "You put on the thick gloves.")))))
+          (effects (set @gloves :worn true)
+                   (success "You put on the thick gloves.")))))
     :remove (fn ()
       (if (not (:worn @gloves))
-        (success :message "You're not wearing them.")
-        '((set @gloves :worn false)
-          (success :message "You take off the gloves."))))
+        (success "You're not wearing them.")
+        (effects (set @gloves :worn false)
+                 (success "You take off the gloves."))))
     :examine (fn ()
       (if (:worn @gloves)
-        (success :message "Thick work gloves. You're wearing them.")
-        (success :message "Thick work gloves, good for handling hot objects.")))))
+        (success "Thick work gloves. You're wearing them.")
+        (success "Thick work gloves, good for handling hot objects.")))))
 
 (object @hot-lever
   :location nil  ; Visible via room's :visible list
@@ -337,21 +337,20 @@
   :behaviors (
     :examine (fn ()
       (if (:pulled @hot-lever)
-        (success :message "The lever is in the down position. Heat radiates from it.")
-        (success :message "A metal lever glowing with heat. It controls something.")))
+        (success "The lever is in the down position. Heat radiates from it.")
+        (success "A metal lever glowing with heat. It controls something.")))
     :pull (fn ()
       (cond
         ((:pulled @hot-lever)
-          (success :message "The lever is already pulled."))
+          (success "The lever is already pulled."))
         ((and (held? @gloves) (:worn @gloves))
-          '((set @hot-lever :pulled true)
-            (success :message "Protected by the gloves, you pull the hot lever. A distant clunk echoes.")))
+          (effects (set @hot-lever :pulled true)
+                   (success "Protected by the gloves, you pull the hot lever. A distant clunk echoes.")))
         ((held? @gloves)
-          (blocked :reason gloves-not-worn
-            :message "You're holding the gloves but not wearing them. That won't protect you."))
+          (blocked "You're holding the gloves but not wearing them. That won't protect you."))
         (true
-          '((set @player :dead true)
-            (success :message "You grab the lever and immediately smell burning flesh. The pain is unbearable.")))))))
+          (effects (set @player :dead true)
+                   (success "You grab the lever and immediately smell burning flesh. The pain is unbearable.")))))))
 
 ; === Pattern 2: Navigation Barrier (like LH floor-waxer barrier) ===
 ; A guard blocks passage unless you show them something (the gem)
@@ -370,19 +369,19 @@
   :behaviors (
     :examine (fn ()
       (if (:bribed @guard)
-        (success :message "The guard counts coins, ignoring you.")
-        (success :message "A guard in worn armor. Looks corruptible.")))
+        (success "The guard counts coins, ignoring you.")
+        (success "A guard in worn armor. Looks corruptible.")))
     :give (fn (?obj)
       (cond
         ((:bribed @guard)
-          (success :message "The guard waves you off. 'I already let you through.'"))
+          (success "The guard waves you off. 'I already let you through.'"))
         ; Must be holding the coin to give it
         ((and (= ?obj @coin) (held? @coin))
-          '((set @guard :bribed true)
-            (move @coin @guard)
-            (success :message "The guard pockets the coin with a wink. 'Go on through.'")))
+          (effects (set @guard :bribed true)
+                   (move @coin @guard)
+                   (success "The guard pockets the coin with a wink. 'Go on through.'")))
         (true
-          (success :message "The guard isn't interested in that."))))))
+          (success "The guard isn't interested in that."))))))
 
 (object @guard-barrier
   :location @guard-post
@@ -392,8 +391,7 @@
     :through (fn ()
       (if (:bribed @guard)
         (success)
-        (blocked :reason guard-blocks
-          :message "The guard steps in front of you. 'No one passes without... consideration.'")))))
+        (blocked "The guard steps in front of you. 'No one passes without... consideration.'")))))
 
 (room @treasury
   :description "Treasury"
@@ -407,8 +405,8 @@
   :ldesc "A glittering golden treasure sits on the pedestal."
   :properties (:takeable true)
   :behaviors (
-    :take (fn () '((move @treasure @player) (success :message "You take the golden treasure. It's heavy but valuable!")))
-    :examine (fn () (success :message "A beautiful golden artifact, encrusted with jewels."))))
+    :take (fn () (effects (move @treasure @player) (success "You take the golden treasure. It's heavy but valuable!")))
+    :examine (fn () (success "A beautiful golden artifact, encrusted with jewels."))))
 
 ; === Pattern 3: Global Object / nodesc (like LH power-cord) ===
 ; A wire runs through multiple rooms and needs to be cut
@@ -435,18 +433,17 @@
   :behaviors (
     :examine (fn ()
       (if (:severed @wire)
-        (success :message "The wire hangs in two pieces, no longer dangerous.")
-        (success :message "A thick electrical wire running along the ceiling. Looks dangerous.")))
+        (success "The wire hangs in two pieces, no longer dangerous.")
+        (success "A thick electrical wire running along the ceiling. Looks dangerous.")))
     :cut (fn ()
       (cond
         ((:severed @wire)
-          (success :message "It's already been cut."))
+          (success "It's already been cut."))
         ((not (held? @rock))
-          (blocked :reason no-tool
-            :message "You'd need something to cut it with."))
+          (blocked "You'd need something to cut it with."))
         (true
-          '((set @wire :severed true)
-            (success :message "You throw the rock at the wire, severing it in a shower of sparks!")))))))
+          (effects (set @wire :severed true)
+                   (success "You throw the rock at the wire, severing it in a shower of sparks!")))))))
 
 ; === Pattern 4: Timed Event (like LH maint-attack) ===
 ; After pulling the lever, something happens in 3 turns
@@ -455,8 +452,8 @@
   :on-turn
     (cond
       ((:alerted @guard)
-        '((dequeue alarm-triggers)
-          (success)))
+        (effects (dequeue @alarm-triggers)
+                 (success)))
       (true
-        '((set @guard :alerted true)
-          (success :message "ALARM! The guard snaps to attention!")))))
+        (effects (set @guard :alerted true)
+                 (success "ALARM! The guard snaps to attention!")))))

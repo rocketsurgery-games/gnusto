@@ -21,13 +21,13 @@
       ((lit? (loc @player))
         (cond
           ((> (:dark-turns @player) 0)
-            '((set @player :dark-turns 0) (success)))
+            (effects (set @player :dark-turns 0) (success)))
           (true (success))))
 
       ; In the dark, still within the grace period: tick the counter.
       ((< (:dark-turns @player) (:grue-grace @player))
         (let ((?n (+ (:dark-turns @player) 1)))
-          `((set @player :dark-turns ,?n) (success))))
+          (effects (set @player :dark-turns ?n) (success))))
 
       ; In the dark past the grace: the grue strikes. The (death true) context
       ; sets @player :dead and the harness ends the game (banner + /reset).
@@ -35,5 +35,4 @@
       ; item-scattering, or death counter (deterministic-conversion policy; see
       ; the translate-zil skill, "Death, victory, and JIGS-UP").
       (true
-        (blocked :reason death
-                 :context {:death true :description "Oh, no! You have walked into the slavering fangs of a lurking grue!"}))))
+        (blocked :context {:death true :description "Oh, no! You have walked into the slavering fangs of a lurking grue!"}))))

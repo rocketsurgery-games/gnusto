@@ -127,9 +127,9 @@ Walk behavior body looking for `(blocked ...)` outcomes:
 (:cut-it (fn (?obj)
   (cond
     ((not (held? ?self))
-      (blocked :reason "not-holding"))
+      (blocked))
     (true
-      '((set ?obj :severed true))))))
+      (set ?obj :severed true)))))
 ```
 
 The blocking path `(not (held? ?self))` implies precondition `held? = true`.
@@ -142,9 +142,9 @@ Walk behavior body tracking conditions that lead to target effects:
 (:operate (fn ()
   (cond
     ((:powered @machine)
-      '((set @target :active true)))
+      (set @target :active true))
     (true
-      (blocked :reason "no-power")))))
+      (blocked)))))
 ```
 
 To achieve `@target:active = true`, we need `@machine:powered = true`.
@@ -236,7 +236,7 @@ if behavior.object == "runtime" and behavior.verb == "drop":
 
 ### 4. Event Queue Handling
 
-**Runtime behavior**: Events are queued with `(queue event-name countdown)` and
+**Runtime behavior**: Events are queued with `(queue @event-name countdown)` and
 fire when countdown reaches 0.
 
 **Effect analysis**: Tracks `QueueRef(event)` modifications.

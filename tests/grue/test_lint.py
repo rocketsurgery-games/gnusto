@@ -17,12 +17,12 @@ _BROKEN = """
 (room @r :description "R")
 (object @p :location @r :properties (:comp-cnt 0))
 (object @paper :location @r
-  :behaviors (:read (fn () '((queue compulsion 2) (success)))))
+  :behaviors (:read (fn () (effects (queue @compulsion 2) (success)))))
 (event compulsion :location @r
   :on-turn (condp = (:comp-cnt @p)
-    0 `((set @p :comp-cnt 1) (narrate "page1") (success))
-    1 `((set @p :comp-cnt 2) (narrate "page2") (success))
-    `((dequeue compulsion) (success))))
+    0 (effects (set @p :comp-cnt 1) (narrate "page1") (success))
+    1 (effects (set @p :comp-cnt 2) (narrate "page2") (success))
+    (effects (dequeue @compulsion) (success))))
 """
 
 # Fixed by re-queuing in the advancing branches (the chain idiom).
@@ -35,7 +35,7 @@ _FIXED = _BROKEN.replace(
 )
 
 # Fixed by queuing indefinitely (fires every turn until it dequeues itself).
-_INDEFINITE = _BROKEN.replace("(queue compulsion 2)", "(queue compulsion)")
+_INDEFINITE = _BROKEN.replace("(queue @compulsion 2)", "(queue @compulsion)")
 
 
 def test_flags_finite_counter_event_without_requeue():
@@ -64,9 +64,9 @@ _BAD_WRITES = """
 (object @p :location @r :properties (:comp-cnt 0))
 (object @npc :location @r :properties (:person true))
 (object @door :location @r :properties (:openable true)
-  :behaviors (:kick (fn () '((set ?self :dented true) (success)))))
+  :behaviors (:kick (fn () (effects (set ?self :dented true) (success)))))
 (event surprise :location @r
-  :on-turn '((set @npc :invisible true) (success)))
+  :on-turn (effects (set @npc :invisible true) (success)))
 """
 
 
@@ -85,7 +85,7 @@ def test_declared_and_implied_properties_are_clean():
     (object @p :location @r)
     ; :dented declared; :open is IMPLIED by :openable
     (object @door :location @r :properties (:openable true :dented false)
-      :behaviors (:kick (fn () '((set ?self :dented true) (set ?self :open true) (success)))))
+      :behaviors (:kick (fn () (effects (set ?self :dented true) (set ?self :open true) (success)))))
     """
     assert lint_property_writes(parse_grue(src)) == []
 
@@ -97,7 +97,7 @@ def test_unresolvable_targets_are_skipped():
     (room @r :description "R")
     (object @p :location @r)
     (object @thing :location @r
-      :behaviors (:zap (fn () '((set ?actor :zapped true) (success)))))
+      :behaviors (:zap (fn () (effects (set ?actor :zapped true) (success)))))
     """
     assert lint_property_writes(parse_grue(src)) == []
 
@@ -125,7 +125,7 @@ _READ_WORLD = """
 (room @r :description "r")
 (object @p :location @r)
 (object @a :location @r :properties (:open true)
-  :behaviors (:look (fn () (success :message (str %s)))))
+  :behaviors (:look (fn () (success (str %s)))))
 (object @b :location @r :properties (:open false))
 """
 

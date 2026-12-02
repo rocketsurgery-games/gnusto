@@ -66,8 +66,7 @@
       ; TODO: Original ZIL checked total inventory size; for now just check forklift
       (cond
         ((held? @forklift)
-          (blocked :reason too-bulky
-                   :message "It's too tight a fit carrying that."))
+          (blocked "It's too tight a fit carrying that."))
         (true (success))))))
 
 ; Access hatch barrier in tomb - checks if hatch is open
@@ -79,9 +78,9 @@
     :through (fn (?dest ?from)
       (cond
         ((= (:attached-to @padlock) @access-hatch)
-          (blocked :reason locked :message "The padlock locks the hatch in place."))
+          (blocked "The padlock locks the hatch in place."))
         ((not (:open @access-hatch))
-          (blocked :reason closed :message "The access hatch is closed."))
+          (blocked "The access hatch is closed."))
         (true (success))))))
 
 ; ============================================================
@@ -97,10 +96,10 @@
     :examine (fn ()
       (cond
         ((= (loc @player) @tomb)
-          '((focus @graffiti "It reads \"The Tomb of the Unknown Tool.\"")
-            (success)))
+          (effects (focus @graffiti "It reads \"The Tomb of the Unknown Tool.\"")
+                   (success)))
         (true
-          (blocked :reason not-here :message "You don't see any notable graffiti here."))))))
+          (blocked "You don't see any notable graffiti here."))))))
 
 ; Padlock - starts locked to access hatch
 (object @padlock
@@ -111,48 +110,48 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @padlock
-          ,(str "The padlock has been spray painted many times by graffiti artists. It's currently fluorescent purple. In
+      (effects (focus @padlock
+                 (str "The padlock has been spray painted many times by graffiti artists. It's currently fluorescent purple. In
               spite of the many coats of paint, the lock manages to be rusty and, in fact, almost slimy-looking. The padlock is "
-             (if (:locked ?self)
-               (str "locked"
-                    (if (= (:attached-to @padlock) @access-hatch)
-                      " to the hatch"
-                      ""))
-               "unlocked")
-             "."))
-        (success)))
+                    (if (:locked ?self)
+                      (str "locked"
+                           (if (= (:attached-to @padlock) @access-hatch)
+                             " to the hatch"
+                             ""))
+                      "unlocked")
+                    "."))
+               (success)))
 
     :take (fn ()
       (cond
         ((= (:attached-to @padlock) @access-hatch)
-          (blocked :reason locked :message "The padlock locks the hatch in place."))
+          (blocked "The padlock locks the hatch in place."))
         ((held? ?self)
-          (blocked :reason already-have :message "You already have it."))
+          (blocked "You already have it."))
         (true
-          '((move ?self @player)
-            (success)))))
+          (effects (move ?self @player)
+                   (success)))))
 
     ; Bolt cutters are needed to unlock
     :unlock (fn ()
       (cond
         ((not (:locked ?self))
-          '((narrate "The padlock is already unlocked.")
-            (success)))
+          (effects (narrate "The padlock is already unlocked.")
+                   (success)))
         (true
-          (blocked :reason need-tool :message "You'll need some way to cut through that lock."))))
+          (blocked "You'll need some way to cut through that lock."))))
 
     :cut (fn ()
       (cond
         ((not (held? @bolt-cutters))
-          (blocked :reason need-tool :message "You don't have anything that could cut through that."))
+          (blocked "You don't have anything that could cut through that."))
         ((not (:locked ?self))
-          '((narrate "The padlock is already cut open.")
-            (success)))
+          (effects (narrate "The padlock is already cut open.")
+                   (success)))
         (true
-          '((set ?self :locked false)
-            (set @padlock :attached-to nil)
-            (move ?self (loc @player))
-            (narrate "The bolt cutters slice through the rusty hasp with a satisfying crunch. The padlock falls
+          (effects (set ?self :locked false)
+                   (set @padlock :attached-to nil)
+                   (move ?self (loc @player))
+                   (narrate "The bolt cutters slice through the rusty hasp with a satisfying crunch. The padlock falls
                                to the floor.")
-            (success)))))))
+                   (success)))))))

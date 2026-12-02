@@ -61,15 +61,15 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @chimney "The chimney leads upward, and looks climbable.") (success)))
+      (effects (focus @chimney "The chimney leads upward, and looks climbable.") (success)))
     ; Barrier for the Studio -> Kitchen chimney climb (ZIL UP-CHIMNEY-FUNCTION):
     ; you may only ascend carrying the lantern and at most one other item.
     :through (fn ()
       (cond
         ((empty? (inventory))
-          (blocked :message "Going up empty-handed is a bad idea."))
+          (blocked "Going up empty-handed is a bad idea."))
         ((or (not (held? @lamp)) (> (count (inventory)) 2))
-          (blocked :message "You can't get up there with what you're carrying."))
+          (blocked "You can't get up there with what you're carrying."))
         (true (success))))))
 
 (object @stairs
@@ -78,7 +78,7 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @stairs "The staircase leads both up and down.") (success)))))
+      (effects (focus @stairs "The staircase leads both up and down.") (success)))))
 
 ; === Kitchen window ===
 ; ZIL KITCHEN-WINDOW-F: openable, and the barrier for the Kitchen<->Behind House
@@ -91,26 +91,26 @@
   :behaviors (
     :open (fn ()
       (cond
-        ((:open ?self) (blocked :message "The window is already open."))
+        ((:open ?self) (blocked "The window is already open."))
         (true
-          '((set ?self :open true)
-            (narrate "With great effort, you open the window far enough to allow entry.")
-            (success)))))
+          (effects (set ?self :open true)
+                   (narrate "With great effort, you open the window far enough to allow entry.")
+                   (success)))))
     :close (fn ()
       (cond
-        ((not (:open ?self)) (blocked :message "The window is already closed."))
+        ((not (:open ?self)) (blocked "The window is already closed."))
         (true
-          '((set ?self :open false)
-            (narrate "The window closes (more easily than it opened).")
-            (success)))))
+          (effects (set ?self :open false)
+                   (narrate "The window closes (more easily than it opened).")
+                   (success)))))
     :examine (fn ()
       (cond
-        ((:open ?self) '((focus ?self "The window is open.") (success)))
-        (true '((focus ?self "The window is slightly ajar, but not enough to allow entry.") (success)))))
+        ((:open ?self) (effects (focus ?self "The window is open.") (success)))
+        (true (effects (focus ?self "The window is slightly ajar, but not enough to allow entry.") (success)))))
     :through (fn ()
       (cond
         ((:open ?self) (success))
-        (true (blocked :message "The window is closed."))))))
+        (true (blocked "The window is closed."))))))
 
 ; === Kitchen table + its contents ===
 
@@ -124,14 +124,14 @@
   :description "brown sack"
   :properties (:takeable true :container true :openable true :searchable true :burnable true)
   :behaviors (
-    :smell (fn () '((narrate "It smells of hot peppers.") (success)))))
+    :smell (fn () (effects (narrate "It smells of hot peppers.") (success)))))
 
 (object @lunch
   :location @sandwich-bag
   :description "lunch"
   :properties (:takeable true :food true)
   :behaviors (
-    :examine (fn () '((focus @lunch "It's a hot pepper sandwich.") (success)))))
+    :examine (fn () (effects (focus @lunch "It's a hot pepper sandwich.") (success)))))
 
 (object @garlic
   :location @sandwich-bag
@@ -156,7 +156,7 @@
   :properties (:container true :openable true :searchable true :transparent true)
   :behaviors (
     :take (fn ()
-      (blocked :message "The trophy case is securely fastened to the wall."))))
+      (blocked "The trophy case is securely fastened to the wall."))))
 
 ; The oriental rug hides the trap door. ZIL RUG-FCN + RUG-MOVED global (here the
 ; :moved property on the rug). Moving/pushing it reveals the (closed) trap door.
@@ -168,21 +168,21 @@
     :move (fn ()
       (cond
         ((:moved ?self)
-          (blocked :message "Having moved the carpet previously, you find it impossible to move it again."))
+          (blocked "Having moved the carpet previously, you find it impossible to move it again."))
         (true
-          '((set @rug :moved true)
-            (set @trap-door :invisible false)
-            (narrate "With a great effort, the rug is moved to one side of the room, revealing the dusty cover of a closed trap door.")
-            (success)))))
-    :push (fn () (redirect :action (do @rug :move)))
+          (effects (set @rug :moved true)
+                   (set @trap-door :invisible false)
+                   (narrate "With a great effort, the rug is moved to one side of the room, revealing the dusty cover of a closed trap door.")
+                   (success)))))
+    :push (fn () (redirect @rug :move))
     :raise (fn ()
       (cond
         ((:moved ?self)
-          (blocked :message "The rug is too heavy to lift."))
+          (blocked "The rug is too heavy to lift."))
         (true
-          (blocked :message "The rug is too heavy to lift, but in trying to take it you have noticed an irregularity beneath it."))))
+          (blocked "The rug is too heavy to lift, but in trying to take it you have noticed an irregularity beneath it."))))
     :take (fn ()
-      (blocked :message "The rug is extremely heavy and cannot be carried."))))
+      (blocked "The rug is extremely heavy and cannot be carried."))))
 
 ; ZIL TRAP-DOOR: starts INVISIBLE (hidden under the rug) and closed. It is the
 ; :via barrier for the Living Room -> Cellar descent (TRAP-DOOR-EXIT).
@@ -193,29 +193,29 @@
   :behaviors (
     :open (fn ()
       (cond
-        ((:open ?self) (blocked :message "It's already open."))
+        ((:open ?self) (blocked "It's already open."))
         ; Once you've descended, the door is barred from above (CELLAR-FCN).
-        ((= (loc @player) @cellar) (blocked :message "The door is locked from above."))
+        ((= (loc @player) @cellar) (blocked "The door is locked from above."))
         (true
-          '((set ?self :open true)
-            (narrate "The door reluctantly opens to reveal a rickety staircase descending into darkness.")
-            (success)))))
+          (effects (set ?self :open true)
+                   (narrate "The door reluctantly opens to reveal a rickety staircase descending into darkness.")
+                   (success)))))
     :close (fn ()
       (cond
-        ((not (:open ?self)) (blocked :message "It's already closed."))
+        ((not (:open ?self)) (blocked "It's already closed."))
         (true
-          '((set ?self :open false)
-            (narrate "The door swings shut and closes.")
-            (success)))))
-    :raise (fn () (redirect :action (do @trap-door :open)))
+          (effects (set ?self :open false)
+                   (narrate "The door swings shut and closes.")
+                   (success)))))
+    :raise (fn () (redirect @trap-door :open))
     :look-under (fn ()
       (cond
-        ((:open ?self) '((narrate "You see a rickety staircase descending into darkness.") (success)))
-        (true '((narrate "It's closed.") (success)))))
+        ((:open ?self) (effects (narrate "You see a rickety staircase descending into darkness.") (success)))
+        (true (effects (narrate "It's closed.") (success)))))
     :through (fn ()
       (cond
-        ((not (:moved @rug)) (blocked :message "You can't go that way."))
-        ((not (:open ?self)) (blocked :message "The trap door is closed."))
+        ((not (:moved @rug)) (blocked "You can't go that way."))
+        ((not (:open ?self)) (blocked "The trap door is closed."))
         (true (success))))))
 
 ; The nailed-shut wooden door to the west (ZIL WOODEN-DOOR, action FRONT-DOOR-FCN).
@@ -228,13 +228,13 @@
   :properties (:nodesc true :door true :transparent true :readable true :magic false)
   :behaviors (
     :read (fn ()
-      '((narrate "The engravings translate to \"This space intentionally left blank.\"") (success)))
-    :examine (fn () (redirect :action (do @wooden-door :read)))
-    :open (fn () (blocked :message "The door cannot be opened."))
+      (effects (narrate "The engravings translate to \"This space intentionally left blank.\"") (success)))
+    :examine (fn () (redirect @wooden-door :read))
+    :open (fn () (blocked "The door cannot be opened."))
     :through (fn ()
       (cond
         ((:magic @wooden-door) (success))
-        (true (blocked :message "The door is nailed shut."))))))
+        (true (blocked "The door is nailed shut."))))))
 
 ; The brass lantern — the primary light source (ZIL LAMP, action LANTERN).
 ; Battery drain (I-LANTERN) deferred to the darkness slice.
@@ -245,16 +245,16 @@
   :behaviors (
     :turn-on (fn ()
       (cond
-        ((:lit ?self) (blocked :message "It is already on."))
-        (true '((set ?self :lit true) (narrate "The brass lantern is now on.") (success)))))
+        ((:lit ?self) (blocked "It is already on."))
+        (true (effects (set ?self :lit true) (narrate "The brass lantern is now on.") (success)))))
     :turn-off (fn ()
       (cond
-        ((not (:lit ?self)) (blocked :message "It is already off."))
-        (true '((set ?self :lit false) (narrate "The brass lantern is now off.") (success)))))
+        ((not (:lit ?self)) (blocked "It is already off."))
+        (true (effects (set ?self :lit false) (narrate "The brass lantern is now off.") (success)))))
     :examine (fn ()
       (cond
-        ((:lit ?self) '((focus ?self "The lamp is on.") (success)))
-        (true '((focus ?self "The lamp is turned off.") (success)))))))
+        ((:lit ?self) (effects (focus ?self "The lamp is on.") (success)))
+        (true (effects (focus ?self "The lamp is turned off.") (success)))))))
 
 (object @sword
   :location @living-room
@@ -262,7 +262,7 @@
   :properties (:takeable true :weapon true)
   :behaviors (
     :examine (fn ()
-      '((focus @sword "It's an elvish sword of great antiquity.") (success)))))
+      (effects (focus @sword "It's an elvish sword of great antiquity.") (success)))))
 
 ; === Attic ===
 
@@ -277,7 +277,7 @@
   :properties (:takeable true :weapon true)
   :behaviors (
     :examine (fn ()
-      '((focus @knife "It's a nasty-looking knife.") (success)))))
+      (effects (focus @knife "It's a nasty-looking knife.") (success)))))
 
 (object @rope
   :location @attic
@@ -287,21 +287,21 @@
   :properties (:takeable true :tied false)
   :behaviors (
     :examine (fn ()
-      '((focus @rope "It's a large coil of rope.") (success)))
+      (effects (focus @rope "It's a large coil of rope.") (success)))
     :tie (fn (?to)
       (cond
         ((not (= (loc @player) @dome-room))
-          (blocked :message "You can't tie the rope to that."))
+          (blocked "You can't tie the rope to that."))
         ((not (= ?to @railing))
-          (blocked :message "You can't tie the rope to that."))
+          (blocked "You can't tie the rope to that."))
         ((:tied @rope)
-          (blocked :message "The rope is already tied to it."))
+          (blocked "The rope is already tied to it."))
         (true
-          '((set @rope :tied true)
-            (narrate "The rope drops over the side and comes within ten feet of the floor.")
-            (success)))))
+          (effects (set @rope :tied true)
+                   (narrate "The rope drops over the side and comes within ten feet of the floor.")
+                   (success)))))
     :untie (fn ()
       (cond
         ((:tied @rope)
-          '((set @rope :tied false) (narrate "The rope is now untied.") (success)))
-        (true (blocked :message "It is not tied to anything."))))))
+          (effects (set @rope :tied false) (narrate "The rope is now untied.") (success)))
+        (true (blocked "It is not tied to anything."))))))

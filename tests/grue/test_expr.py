@@ -10,34 +10,26 @@ from grue.expr import (
     eval_predicate,
     execute_effect,
 )
+from grue.effects import Blocked, EffectList, as_effect_list
+from grue.errors import BadEffectError
 from grue.sexpr import Entity, Keyword, Symbol, entity, parse
+from grue.values import readable
 
 
-def interpret(interp, effects):
-    return interp.interpret([fx(e) for e in effects])
+def build(interp, src, bindings=None):
+    """Evaluate Grue source to a value, as a behavior body does."""
+    env = Environment(bindings=dict(bindings or {}))
+    return ExprEvaluator(interp.state).eval(parse(src), env)
 
 
-def interpret_setup(interp, effects):
-    return interp.interpret_setup([fx(e) for e in effects])
+def interpret(interp, src, bindings=None):
+    """Build the effect list ``src`` and apply it."""
+    return interp.interpret(as_effect_list(build(interp, src, bindings)))
 
 
-def fx(x):
-    """Quoted effect data as the evaluator produces it from ``'(...)``.
-
-    The head of an effect (a list's first string) and ``?vars`` are symbols,
-    ``@names`` are entities, and other strings are plain strings.
-    """
-    if isinstance(x, list):
-        out = [fx(i) for i in x]
-        if out and isinstance(x[0], str):
-            out[0] = Symbol(x[0])
-        return out
-    if isinstance(x, str):
-        if x.startswith("@"):
-            return entity(x)
-        if x.startswith("?"):
-            return Symbol(x)
-    return x
+def interpret_setup(interp, src):
+    """Build a Grue list of mutations and apply it as test setup."""
+    return interp.interpret_setup(build(interp, f"(list {src})"))
 
 
 class MockWorldState:
@@ -285,7 +277,6 @@ class TestErrorHandling:
 # === EffectInterpreter Tests ===
 
 from grue.expr import EffectInterpreter, EffectOutcome
-from grue.sexpr import Keyword
 
 
 class MockStateWithQueues(MockWorldState):
@@ -305,275 +296,300 @@ class MockStateWithQueues(MockWorldState):
         return event in self.queues
 
 
+def _interp():
+    state = MockStateWithQueues()
+    return state, EffectInterpreter(state)
+
+
 class TestEffectInterpreterBasic:
-    """Test basic EffectInterpreter functionality."""
+    """Outcomes as constructor calls."""
 
     def test_success_simple(self):
-        """Simple success terminator."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["success"]])
+        state, interp = _interp()
+        result = interpret(interp, "(success)")
         assert result.outcome == "success"
         assert result.effects_applied == []
+        assert result.context == {}
 
     def test_success_with_message(self):
-        """Success with message context."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["success", Keyword("message"), "You got it!"]])
+        state, interp = _interp()
+        result = interpret(interp, '(success "You got it!")')
         assert result.outcome == "success"
         assert result.context["message"] == "You got it!"
 
-    def test_success_carries_render_beat_tag(self):
-        """(success :render :tag) lands the beat tag in context for the UI."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, 
-            [["success", Keyword("render"), Keyword("stage5"), Keyword("message"), "m"]]
+    def test_success_with_context(self):
+        state, interp = _interp()
+        result = interpret(
+            interp, '(success "m" :context {:render :stage5 :n (+ 1 2)})'
         )
-        assert result.outcome == "success"
-        # Beat tag preserved as a Keyword (resolves to <event>-stage5 downstream).
-        assert result.context["render"] == Keyword("stage5")
+        assert result.context == {"message": "m", "render": Keyword("stage5"), "n": 3}
 
-    def test_blocked_with_reason(self):
-        """Blocked with reason."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["blocked", Keyword("reason"), "locked"]])
-        assert result.outcome == "blocked"
-        assert result.reason == "locked"
+    def test_victory_marks_the_win(self):
+        state, interp = _interp()
+        result = interpret(interp, '(victory "You win." :context {:ending "x"})')
+        assert result.outcome == "success"
+        assert result.context == {"victory": True, "message": "You win.", "ending": "x"}
 
     def test_blocked_with_message(self):
-        """Blocked with reason and message."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, 
-            [
-                [
-                    "blocked",
-                    Keyword("reason"),
-                    "no-key",
-                    Keyword("message"),
-                    "You need a key.",
-                ]
-            ]
-        )
+        state, interp = _interp()
+        result = interpret(interp, '(blocked "You need a key.")')
         assert result.outcome == "blocked"
-        assert result.reason == "no-key"
         assert result.context["message"] == "You need a key."
 
-    def test_default_terminator(self):
-        """Default terminator."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["default"]])
-        assert result.outcome == "default"
+    def test_blocked_has_no_message_by_default(self):
+        state, interp = _interp()
+        assert interpret(interp, "(blocked)").context == {}
 
-    def test_redirect_with_action(self):
-        """Redirect with action."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["redirect", ["do", "@door", ":open"]]])
+    def test_blocked_with_context(self):
+        state, interp = _interp()
+        result = interpret(interp, '(blocked "No." :context {:death true})')
+        assert result.context == {"message": "No.", "death": True}
+
+    def test_default_outcome(self):
+        state, interp = _interp()
+        assert interpret(interp, "(default)").outcome == "default"
+
+    def test_redirect_builds_a_do_action(self):
+        state, interp = _interp()
+        result = interpret(interp, "(redirect @door :open)")
         assert result.outcome == "redirect"
-        assert result.redirect_action == fx(["do", "@door", ":open"])
+        assert readable(result.redirect_action) == "(do @door :open)"
+
+    def test_redirect_arguments_are_evaluated(self):
+        state, interp = _interp()
+        result = interpret(
+            interp, '(redirect ?self :rub ?tool "x")',
+            {"?self": entity("@door"), "?tool": entity("@key")},
+        )
+        assert readable(result.redirect_action) == '(do @door :rub @key "x")'
+
+    def test_redirect_to_reroutes_a_movement(self):
+        state, interp = _interp()
+        result = interpret(interp, "(redirect :to @hall)")
+        assert result.outcome == "redirect"
+        assert result.context == {"redirect_to": "@hall"}
 
 
 class TestEffectInterpreterMutations:
-    """Test EffectInterpreter mutation effects."""
+    """Mutations as constructor calls, applied in list order."""
 
     def test_move_effect(self):
-        """Move effect changes object location."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["move", "@key", "@hallway"], ["success"]])
+        state, interp = _interp()
+        result = interpret(interp, "(effects (move @key @hallway) (success))")
         assert result.outcome == "success"
         assert state.locations["@key"] == "@hallway"
         assert "move @key to @hallway" in result.effects_applied
 
     def test_set_property_effect(self):
-        """Set effect changes object property."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, 
-            [["set", "@player", Keyword("score"), 100], ["success"]]
-        )
-        assert result.outcome == "success"
+        state, interp = _interp()
+        result = interpret(interp, "(effects (set @player :score 100) (success))")
         assert state.properties["@player"]["score"] == 100
         assert "set @player score = 100" in result.effects_applied
 
+    def test_set_value_is_evaluated(self):
+        state, interp = _interp()
+        interpret(interp, "(effects (set @player :score (+ 40 2)) (success))")
+        assert state.properties["@player"]["score"] == 42
+
     def test_inc_effect(self):
-        """Inc effect increments object property."""
-        state = MockStateWithQueues()
+        state, interp = _interp()
         state.properties["@player"] = {"score": 10}
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["inc", "@player", Keyword("score")], ["success"]])
-        assert result.outcome == "success"
+        interpret(interp, "(effects (inc @player :score) (success))")
         assert state.properties["@player"]["score"] == 11
 
     def test_inc_effect_with_amount(self):
-        """Inc effect with custom amount."""
-        state = MockStateWithQueues()
+        state, interp = _interp()
         state.properties["@player"] = {"score": 10}
-        interp = EffectInterpreter(state)
-        result = interpret(interp, 
-            [["inc", "@player", Keyword("score"), 5], ["success"]]
-        )
-        assert result.outcome == "success"
+        interpret(interp, "(effects (inc @player :score 5) (success))")
         assert state.properties["@player"]["score"] == 15
 
     def test_dec_effect(self):
-        """Dec effect decrements object property."""
-        state = MockStateWithQueues()
+        state, interp = _interp()
         state.properties["@player"] = {"score": 10}
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["dec", "@player", Keyword("score")], ["success"]])
-        assert result.outcome == "success"
+        interpret(interp, "(effects (dec @player :score) (success))")
         assert state.properties["@player"]["score"] == 9
 
     def test_queue_effect(self):
-        """Queue effect adds event to queue."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["queue", "@alarm"], ["success"]])
-        assert result.outcome == "success"
-        assert "@alarm" in state.queues
-        assert state.queues["@alarm"] is None  # Indefinite
+        state, interp = _interp()
+        interpret(interp, "(effects (queue @alarm) (success))")
+        assert state.queues == {"alarm": None}  # Indefinite
 
     def test_queue_effect_with_countdown(self):
-        """Queue effect with countdown."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["queue", "@alarm", 5], ["success"]])
-        assert result.outcome == "success"
-        assert state.queues["@alarm"] == 5
+        state, interp = _interp()
+        interpret(interp, "(effects (queue @alarm 5) (success))")
+        assert state.queues["alarm"] == 5
 
     def test_dequeue_effect(self):
-        """Dequeue effect removes event from queue."""
-        state = MockStateWithQueues()
-        state.queues["@alarm"] = 3
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["dequeue", "@alarm"], ["success"]])
-        assert result.outcome == "success"
-        assert "@alarm" not in state.queues
+        state, interp = _interp()
+        state.queues["alarm"] = 3
+        interpret(interp, "(effects (dequeue @alarm) (success))")
+        assert "alarm" not in state.queues
 
-    def test_set_prop_effect(self):
-        """Set-prop effect changes object property."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, 
-            [["set-prop", "@flashlight", "battery_level", 50], ["success"]]
-        )
-        assert result.outcome == "success"
-        assert state.properties["@flashlight"]["battery_level"] == 50
+    def test_take_effect(self):
+        state, interp = _interp()
+        state.player_name = "@player"
+        state.locations["@key"] = "@hallway"
+        result = interpret(interp, "(effects (take @key) (success))")
+        assert state.locations["@key"] == "@player"
+        assert "take @key" in result.effects_applied
+
+    def test_expose_sets_known(self):
+        state, interp = _interp()
+        result = interpret(interp, "(effects (expose @students) (success))")
+        assert state.properties["@students"]["known"] is True
+        assert "expose @students" in result.effects_applied
 
     def test_multiple_effects(self):
-        """Multiple effects applied in order."""
-        state = MockStateWithQueues()
+        state, interp = _interp()
         state.properties["@player"] = {"score": 0}
-        interp = EffectInterpreter(state)
-        result = interpret(interp, 
-            [
-                ["move", "@key", "@player"],
-                ["set", "@key", Keyword("taken"), True],
-                ["inc", "@player", Keyword("score"), 10],
-                ["success", Keyword("message"), "You take the key."],
-            ]
+        result = interpret(
+            interp,
+            """(effects (move @key @player)
+                        (set @key :taken true)
+                        (inc @player :score 10)
+                        (success "You take the key."))""",
         )
-        assert result.outcome == "success"
         assert state.locations["@key"] == "@player"
         assert state.properties["@key"]["taken"] is True
         assert state.properties["@player"]["score"] == 10
         assert len(result.effects_applied) == 3
 
 
-class TestEffectInterpreterValidation:
-    """Test EffectInterpreter validation."""
+class TestEffectConstruction:
+    """The constructors check their arguments; (effects ...) builds the list."""
 
-    def test_no_terminator_error(self):
-        """Effect list without terminator raises error."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        with pytest.raises(EvalError) as excinfo:
-            interpret(interp, [["move", "@key", "@hallway"]])
-        assert "terminator" in str(excinfo.value).lower()
+    def _build(self, src):
+        return build(_interp()[1], src)
 
-    def test_multiple_terminators_error(self):
-        """Effect list with multiple terminators raises error."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        with pytest.raises(EvalError) as excinfo:
-            interpret(interp, [["success"], ["blocked", Keyword("reason"), "test"]])
-        assert "Multiple terminators" in str(excinfo.value)
+    def test_effects_returns_an_effect_list(self):
+        v = self._build("(effects (move @key @player) (success))")
+        assert isinstance(v, EffectList)
+        assert [e.name for e in v.items] == ["move", "success"]
 
-    def test_empty_effect_error(self):
-        """Empty effect raises error."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        with pytest.raises(EvalError) as excinfo:
-            interpret(interp, [[], ["success"]])
-        assert "non-empty list" in str(excinfo.value)
+    def test_a_lone_outcome_is_an_effect_list_body(self):
+        v = self._build("(blocked \"no\")")
+        assert isinstance(v, Blocked)
+        assert as_effect_list(v).items == (v,)
 
-    def test_invalid_effect_type_error(self):
-        """Non-list effect raises error."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        with pytest.raises(EvalError) as excinfo:
-            interpret(interp, ["not-a-list", ["success"]])
-        assert "non-empty list" in str(excinfo.value)
+    def test_nested_effect_lists_are_spliced(self):
+        v = self._build(
+            "(let ((?pre (effects (move @a @b) (success)))) (effects (set @a :x 1) ?pre))"
+        )
+        assert [e.name for e in v.items] == ["set", "move", "success"]
 
-    def test_unknown_effect_error(self):
-        """Unknown effect raises error."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        with pytest.raises(EvalError) as excinfo:
-            interpret(interp, [["unknown-effect", "arg"], ["success"]])
-        assert "Unknown effect" in str(excinfo.value)
+    def test_plain_lists_of_effects_are_spliced(self):
+        v = self._build("(effects (list (move @a @b) (move @c @d)) (success))")
+        assert [e.name for e in v.items] == ["move", "move", "success"]
+
+    def test_nil_is_dropped(self):
+        v = self._build("(effects (when false (move @a @b)) nil (success))")
+        assert [e.name for e in v.items] == ["success"]
+
+    def test_arguments_are_ordinary_expressions(self):
+        v = self._build("(effects (inc @p :score (+ 1 2)) (success))")
+        assert v.items[0].amount == 3
+
+    def test_no_outcome_is_bad_effect(self):
+        with pytest.raises(BadEffectError):
+            self._build("(effects (move @key @hallway))")
+
+    def test_two_outcomes_is_bad_effect(self):
+        with pytest.raises(BadEffectError):
+            self._build('(effects (success) (blocked "x"))')
+
+    def test_non_effect_is_bad_effect(self):
+        with pytest.raises(BadEffectError):
+            self._build("(effects 42 (success))")
+        with pytest.raises(BadEffectError):
+            self._build("(effects '(move @a @b) (success))")
+
+    def test_empty_effects_is_bad_effect(self):
+        with pytest.raises(BadEffectError):
+            self._build("(effects)")
+
+    def test_quoted_lists_are_plain_data(self):
+        # There is no quoting in effect lists: this is a list of symbols.
+        v = self._build("'((move @a @b) (success))")
+        assert as_effect_list(v) is None
+
+    def test_wrong_argument_types(self):
+        for src in [
+            '(move "@key" @player)',  # a string is not an entity
+            "(set @a prop 1)",  # a property is a keyword
+            '(narrate 5)',
+            "(queue 3)",
+            "(inc @a :n \"x\")",
+            "(say \"hacker\" \"hi\")",
+        ]:
+            with pytest.raises(EvalError):
+                self._build(src)
+
+    def test_wrong_arity(self):
+        for src in ["(move @a)", "(expose @a @b)", "(narrate \"a\" \"b\")",
+                    "(focus @idol)", "(set-in @a (:p) )"]:
+            with pytest.raises(EvalError):
+                self._build(src)
+
+    def test_context_must_be_a_map_of_keywords(self):
+        for src in ['(success :context ((a 1)))', '(success :context {"a" 1})',
+                    '(success 5)', '(blocked :note 1)']:
+            with pytest.raises(EvalError):
+                self._build(src)
+
+    def test_effect_values_print_as_constructor_calls(self):
+        v = self._build('(effects (move @key @player) (narrate "hi") (success "ok"))')
+        assert readable(v) == '(effects (move @key @player) (narrate "hi") (success "ok"))'
+
+    def test_effect_equality_is_structural(self):
+        a = self._build("(move @a @b)")
+        assert a == self._build("(move @a @b)")
+        assert a != self._build("(move @a @c)")
 
 
 class TestEffectInterpreterOutput:
-    """Output-effect vocabulary -> ordered (type, entity, text) stream (gnusto-7256.2)."""
+    """Output-effect vocabulary -> ordered (type, entity, text) stream (gnusto-7
+256.2)."""
 
     def _out(self, *effects):
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        return interpret(interp, [*effects, ["success"]]).output
+        state, interp = _interp()
+        return interpret(interp, f"(effects {' '.join(effects)} (success))").output
 
     def test_narrate(self):
-        assert self._out(["narrate", "The door creaks."]) == [
+        assert self._out('(narrate "The door creaks.")') == [
             ("narrate", None, "The door creaks.")
         ]
 
     def test_say_carries_speaker(self):
-        assert self._out(["say", "@hacker", "Losing, huh?"]) == [
+        assert self._out('(say @hacker "Losing, huh?")') == [
             ("say", "@hacker", "Losing, huh?")
         ]
 
     def test_focus_and_reveal_carry_entity(self):
-        assert self._out(["focus", "@idol", "A jade idol."]) == [
+        assert self._out('(focus @idol "A jade idol.")') == [
             ("focus", "@idol", "A jade idol.")
         ]
-        assert self._out(["reveal", "@key", "A brass key glints."]) == [
+        assert self._out('(reveal @key "A brass key glints.")') == [
             ("reveal", "@key", "A brass key glints.")
         ]
 
     def test_emphasize_and_sfx_are_text_only(self):
-        assert self._out(["emphasize", "The walls close in."]) == [
+        assert self._out('(emphasize "The walls close in.")') == [
             ("emphasize", None, "The walls close in.")
         ]
-        assert self._out(["sfx", "KRA-KOOM"]) == [("sfx", None, "KRA-KOOM")]
+        assert self._out('(sfx "KRA-KOOM")') == [("sfx", None, "KRA-KOOM")]
 
     def test_splash_entity_optional(self):
-        assert self._out(["splash", "You faint..."]) == [
+        assert self._out('(splash "You faint...")') == [
             ("splash", None, "You faint...")
         ]
-        assert self._out(["splash", "@photo", "A mouth, and what is in it?"]) == [
+        assert self._out('(splash @photo "A mouth, and what is in it?")') == [
             ("splash", "@photo", "A mouth, and what is in it?")
         ]
 
     def test_output_stream_preserves_order(self):
         assert self._out(
-            ["say", "@hacker", "Greetingage."],
-            ["narrate", "He turns back to his hacking."],
+            '(say @hacker "Greetingage.")',
+            '(narrate "He turns back to his hacking.")',
         ) == [
             ("say", "@hacker", "Greetingage."),
             ("narrate", None, "He turns back to his hacking."),
@@ -581,78 +597,46 @@ class TestEffectInterpreterOutput:
 
     def test_arity_errors(self):
         with pytest.raises(EvalError):
-            self._out(["focus", "@idol"])  # missing text
+            self._out('(focus @idol)')  # missing text
         with pytest.raises(EvalError):
-            self._out(["narrate", "a", "b"])  # too many
+            self._out('(narrate "a" "b")')  # too many
 
 
 class TestEffectInterpreterSetup:
     """Test EffectInterpreter.interpret_setup for test :setup."""
 
     def test_setup_mutations_only(self):
-        """Setup processes mutations without terminator."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        effects_applied = interpret_setup(interp, 
-            [["move", "@key", "@player"], ["set", "@door", Keyword("open"), True]]
+        state, interp = _interp()
+        effects_applied = interpret_setup(
+            interp, "(move @key @player) (set @door :open true)"
         )
         assert state.locations["@key"] == "@player"
         assert state.properties["@door"]["open"] is True
         assert len(effects_applied) == 2
 
-    def test_setup_rejects_terminators(self):
-        """Setup rejects terminator effects."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
+    def test_setup_rejects_outcomes(self):
+        state, interp = _interp()
         with pytest.raises(EvalError) as excinfo:
-            interpret_setup(interp, [["move", "@key", "@player"], ["success"]])
+            interpret_setup(interp, "(move @key @player) (success)")
         assert "not allowed in :setup" in str(excinfo.value)
 
     def test_setup_empty_list(self):
-        """Setup with empty list works."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        effects_applied = interpret_setup(interp, [])
-        assert effects_applied == []
-
-
-class TestExposeEffect:
-    """Test the (expose ...) effect."""
-
-    def test_expose_sets_known(self):
-        """(expose @entity) sets :known true on the entity."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        result = interpret(interp, [["expose", "@students"], ["success"]])
-        assert result.outcome == "success"
-        assert state.properties["@students"]["known"] is True
-        assert "expose @students" in result.effects_applied
+        state, interp = _interp()
+        assert interpret_setup(interp, "") == []
 
     def test_expose_in_setup(self):
-        """(expose) works in test :setup context."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        effects_applied = interpret_setup(interp, 
-            [
-                ["expose", "@students"],
-            ]
-        )
+        state, interp = _interp()
+        effects_applied = interpret_setup(interp, "(expose @students)")
         assert state.properties["@students"]["known"] is True
         assert len(effects_applied) == 1
 
-    def test_expose_wrong_arg_count(self):
-        """(expose) with wrong number of args raises error."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state)
-        with pytest.raises(EvalError) as excinfo:
-            interpret(interp, [["expose", "@a", "@b"], ["success"]])
-        assert "'expose' expects 1 argument" in str(excinfo.value)
-
     def test_expose_with_variable(self):
-        """(expose ?topic) resolves variable binding."""
-        state = MockStateWithQueues()
-        interp = EffectInterpreter(state, bindings={"?topic": entity("@lovecraft")})
-        result = interpret(interp, [["expose", "?topic"], ["success"]])
+        """(expose ?topic) is an ordinary variable reference."""
+        state, interp = _interp()
+        interpret(
+            interp, "(effects (expose ?topic) (success))",
+            {"?topic": entity("@lovecraft")},
+        )
         assert state.properties["@lovecraft"]["known"] is True
 
 

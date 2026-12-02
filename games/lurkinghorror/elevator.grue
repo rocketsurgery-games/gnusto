@@ -50,22 +50,6 @@
 (defn down-button-pressed? (?floor)
   (nth (:down-buttons @cs-elevator-room) ?floor))
 
-; Button setters - update the list at a specific index
-(defn set-go-button! (?floor ?val)
-  (set @cs-elevator-room :go-buttons (list-set (:go-buttons @cs-elevator-room) ?floor ?val)))
-
-(defn set-up-button! (?floor ?val)
-  (set @cs-elevator-room :up-buttons (list-set (:up-buttons @cs-elevator-room) ?floor ?val)))
-
-(defn set-down-button! (?floor ?val)
-  (set @cs-elevator-room :down-buttons (list-set (:down-buttons @cs-elevator-room) ?floor ?val)))
-
-(defn clear-all-buttons-at! (?floor)
-  "Clear all button presses for a floor"
-  (set-go-button! ?floor false)
-  (set-up-button! ?floor false)
-  (set-down-button! ?floor false))
-
 (defn any-button-pressed? (?floor)
   "Check if any button is pressed for a floor"
   (or (go-button-pressed? ?floor)
@@ -77,21 +61,20 @@
   (some (fn (?f) (and (any-button-pressed? ?f) (not (= (:floor @cs-elevator-room) ?f))))
         (range 4)))
 
-(defn should-stop-at? (?floor)
+(defn should-stop-at? (?floor ?dir)
   "Check if elevator should stop at a floor based on button state and direction"
   (or (go-button-pressed? ?floor)
-      (and (> (:direction @cs-elevator-room) 0) (up-button-pressed? ?floor))
-      (and (< (:direction @cs-elevator-room) 0) (down-button-pressed? ?floor))))
+      (and (> ?dir 0) (up-button-pressed? ?floor))
+      (and (< ?dir 0) (down-button-pressed? ?floor))))
 
-(defn pick-direction ()
-  "Determine which direction elevator should go based on pending calls"
+(defn next-direction ()
+  "The direction the elevator should go next, based on pending calls. Pure:
+callers set :direction to the result."
   (cond
     ; At basement - can only go up
-    ((= (:floor @cs-elevator-room) 0)
-      (set @cs-elevator-room :direction 1))
+    ((= (:floor @cs-elevator-room) 0) 1)
     ; At top floor - can only go down
-    ((= (:floor @cs-elevator-room) 3)
-      (set @cs-elevator-room :direction -1))
+    ((= (:floor @cs-elevator-room) 3) -1)
     ; In middle - check if there are calls in current direction
     (true
       (cond
@@ -99,16 +82,19 @@
         ((= (:direction @cs-elevator-room) -1)
           (cond
             ((and (= (:floor @cs-elevator-room) 1) (not (any-button-pressed? 0)))
-              (set @cs-elevator-room :direction 1))
+              1)
             ((and (= (:floor @cs-elevator-room) 2) (not (any-button-pressed? 0)) (not (any-button-pressed? 1)))
-              (set @cs-elevator-room :direction 1))))
+              1)
+            (true -1)))
         ; Going up, check if we should reverse
         ((= (:direction @cs-elevator-room) 1)
           (cond
             ((and (= (:floor @cs-elevator-room) 2) (not (any-button-pressed? 3)))
-              (set @cs-elevator-room :direction -1))
+              -1)
             ((and (= (:floor @cs-elevator-room) 1) (not (any-button-pressed? 2)) (not (any-button-pressed? 3)))
-              (set @cs-elevator-room :direction -1))))))))
+              -1)
+            (true 1)))
+        (true (:direction @cs-elevator-room))))))
 
 ; === Elevator Room ===
 (room @cs-elevator-room
@@ -148,9 +134,9 @@
     :through (fn ()
       (cond
         ((not (:stopped @cs-elevator-room))
-          (blocked :reason elevator-moving :message "The elevator is still moving."))
+          (blocked "The elevator is still moving."))
         ((not (:open @elevator-door))
-          (blocked :reason door-closed :message "The elevator doors are closed."))
+          (blocked "The elevator doors are closed."))
         (true (redirect :to (nth floor-rooms (:floor @cs-elevator-room))))))))
 
 ; === Interior Elevator Objects ===
@@ -166,13 +152,13 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @elevator-door ,(str "The elevator doors are " (if (:open ?self) "open" "closed") ".")) (success)))
+      (effects (focus @elevator-door (str "The elevator doors are " (if (:open ?self) "open" "closed") ".")) (success)))
     :open (fn ()
-      (redirect :action (do @open-button :push)))
+      (redirect @open-button :push))
     :close (fn ()
-      (redirect :action (do @close-button :push)))
+      (redirect @close-button :push))
     :through (fn ()
-      (redirect :action (go north)))))
+      (redirect @movement :go "north"))))
 
 ; Open button - opens doors when stopped
 (object @open-button
@@ -181,21 +167,21 @@
   :properties (:nodesc true )
   :behaviors (
     :examine (fn ()
-      '((focus @open-button "It's a white button labeled \"OPEN\".") (success)))
+      (effects (focus @open-button "It's a white button labeled \"OPEN\".") (success)))
     :push (fn ()
       (cond
         ((not (:stopped @cs-elevator-room))
-          '((narrate "The elevator is still moving. Nothing happens.") (success)))
+          (effects (narrate "The elevator is still moving. Nothing happens.") (success)))
         ((:open @elevator-door)
-          '((queue elevator-door-closes 2)
-            (narrate "The doors stay open.")
-            (success)))
+          (effects (queue @elevator-door-closes 2)
+                   (narrate "The doors stay open.")
+                   (success)))
         (true
-          '((set (door-at-elevator) :open true)
-            (set @elevator-door :open true)
-            (queue elevator-door-closes 2)
-            (narrate "The doors spring open.")
-            (success)))))))
+          (effects (set (door-at-elevator) :open true)
+                   (set @elevator-door :open true)
+                   (queue @elevator-door-closes 2)
+                   (narrate "The doors spring open.")
+                   (success)))))))
 
 ; Close button - closes doors
 (object @close-button
@@ -204,39 +190,39 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @close-button "It's a white button labeled \"CLOSE\".") (success)))
+      (effects (focus @close-button "It's a white button labeled \"CLOSE\".") (success)))
     :push (fn () (cond
       ((not (:stopped @cs-elevator-room))
-        '((narrate "The elevator is moving, the door is closed.") (success)))
+        (effects (narrate "The elevator is moving, the door is closed.") (success)))
       ((not (:open @elevator-door))
-        '((narrate "The door is already closed.") (success)))
+        (effects (narrate "The door is already closed.") (success)))
       (true
-        '((queue elevator-door-closes 2)
-          (narrate "You push the button.")
-          (success)))))))
+        (effects (queue @elevator-door-closes 2)
+                 (narrate "You push the button.")
+                 (success)))))))
 
 ; Floor buttons (B, 1, 2, 3)
 ; Shared behavior functions for individual floor buttons
 
 (defn floor-button-examine (?button)
   (let ((?floor (prop ?button floor)))
-    `((focus ,?button ,(str "The " (nth floor-names ?floor) " button is "
-                          (if (go-button-pressed? ?floor) "glowing" "dark") ".")) (success))))
+    (effects (focus ?button (str "The " (nth floor-names ?floor) " button is "
+                                 (if (go-button-pressed? ?floor) "glowing" "dark") ".")) (success))))
 
 (defn floor-button-push (?button)
   (let ((?floor (prop ?button floor)))
     (cond
       ((= (:floor @cs-elevator-room) ?floor)
-        '((narrate "The button doesn't light.") (success)))
+        (effects (narrate "The button doesn't light.") (success)))
       ((go-button-pressed? ?floor)
-        '((narrate "That button is already glowing.") (success)))
+        (effects (narrate "That button is already glowing.") (success)))
       (true
         (let ((?new-buttons (list-set (:go-buttons @cs-elevator-room) ?floor true)))
-          (pick-direction)  ; Sets (:direction @cs-elevator-room)
-          `((set @cs-elevator-room :go-buttons ,?new-buttons)
-            (queue elevator-moves 1)
-            (narrate ,(str "The button for the " (nth floor-names ?floor) " begins to glow."))
-            (success)))))))
+          (effects (set @cs-elevator-room :go-buttons ?new-buttons)
+                   (set @cs-elevator-room :direction (next-direction))
+                   (queue @elevator-moves 1)
+                   (narrate (str "The button for the " (nth floor-names ?floor) " begins to glow."))
+                   (success)))))))
 
 ; Shared behaviors for individual floor buttons
 (def floor-button-behaviors
@@ -257,8 +243,8 @@
                                         nil))
                             (range 4))))
         (if (empty? ?glowing)
-          '((focus @floor-button "The floor buttons are labeled B, 1, 2, and 3. None are glowing.") (success))
-          `((focus @floor-button ,(str "The floor buttons are labeled B, 1, 2, and 3. Glowing: " (join ", " ?glowing) ".")) (success)))))))
+          (effects (focus @floor-button "The floor buttons are labeled B, 1, 2, and 3. None are glowing.") (success))
+          (effects (focus @floor-button (str "The floor buttons are labeled B, 1, 2, and 3. Glowing: " (join ", " ?glowing) ".")) (success)))))))
 
 (object @basement-button
   :description "B button"
@@ -290,9 +276,9 @@
   :location @cs-elevator-room
   :properties (:nodesc true )
   :behaviors (
-    :examine (fn () '((focus @alarm-button "A red button labeled \"ALARM\".") (success)))
+    :examine (fn () (effects (focus @alarm-button "A red button labeled \"ALARM\".") (success)))
     :push (fn ()
-      '((narrate "For as long as you hold the button down, an ear-splitting alarm bell rings.") (success)))))
+      (effects (narrate "For as long as you hold the button down, an ear-splitting alarm bell rings.") (success)))))
 
 ; Stop switch - does nothing
 (object @stop-switch
@@ -300,10 +286,10 @@
   :location @cs-elevator-room
   :properties (:nodesc true)
   :behaviors (
-    :examine (fn () '((focus @stop-switch "A small switch labeled \"STOP\".") (success)))
-    :turn (fn () '((narrate "You flip the switch, but nothing happens.") (success)))
-    :turn-on (fn () '((narrate "You flip the switch, but nothing happens.") (success)))
-    :turn-off (fn () '((narrate "You flip the switch, but nothing happens.") (success)))))
+    :examine (fn () (effects (focus @stop-switch "A small switch labeled \"STOP\".") (success)))
+    :turn (fn () (effects (narrate "You flip the switch, but nothing happens.") (success)))
+    :turn-on (fn () (effects (narrate "You flip the switch, but nothing happens.") (success)))
+    :turn-off (fn () (effects (narrate "You flip the switch, but nothing happens.") (success)))))
 
 ; Access panel
 (object @access-panel
@@ -321,7 +307,7 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @access-panel ,(str "A small access panel in the wall. It is " (if (:open ?self) "open" "closed") ".")) (success)))))
+      (effects (focus @access-panel (str "A small access panel in the wall. It is " (if (:open ?self) "open" "closed") ".")) (success)))))
 
 ; === Call Buttons (outside elevator on each floor) ===
 
@@ -334,28 +320,28 @@
     :examine (fn ()
       (let ((?floor (prop (loc @player) floor)))
         (if (and ?floor (up-button-pressed? ?floor))
-          '((focus @up-button "The up-arrow is glowing.") (success))
-          '((focus @up-button "A white button with an up arrow.") (success)))))
+          (effects (focus @up-button "The up-arrow is glowing.") (success))
+          (effects (focus @up-button "A white button with an up arrow.") (success)))))
     :push (fn ()
       (let ((?floor (prop (loc @player) floor)))
         (cond
           ((nil? ?floor)
-            (blocked :reason no-floor :message "There's no elevator here."))
+            (blocked "There's no elevator here."))
           ((up-button-pressed? ?floor)
-            '((narrate "That button is already glowing.") (success)))
+            (effects (narrate "That button is already glowing.") (success)))
           ((and (:stopped @cs-elevator-room) (= ?floor (:floor @cs-elevator-room)))
             ; Elevator is here - just open the doors
-            '((queue elevator-door-opens 1)
-              (narrate "You push the up-arrow.")
-              (success)))
+            (effects (queue @elevator-door-opens 1)
+                     (narrate "You push the up-arrow.")
+                     (success)))
           (true
             ; Call the elevator
             (let ((?new-buttons (list-set (:up-buttons @cs-elevator-room) ?floor true)))
-              (pick-direction)
-              `((set @cs-elevator-room :up-buttons ,?new-buttons)
-                (queue elevator-moves 1)
-                (narrate "The up-arrow begins to glow.")
-                (success)))))))))
+              (effects (set @cs-elevator-room :up-buttons ?new-buttons)
+                       (set @cs-elevator-room :direction (next-direction))
+                       (queue @elevator-moves 1)
+                       (narrate "The up-arrow begins to glow.")
+                       (success)))))))))
 
 ; Down arrow button - calls elevator to come down
 (object @down-button
@@ -366,28 +352,28 @@
     :examine (fn ()
       (let ((?floor (prop (loc @player) floor)))
         (if (and ?floor (down-button-pressed? ?floor))
-          '((focus @down-button "The down-arrow is glowing.") (success))
-          '((focus @down-button "A white button with a down arrow.") (success)))))
+          (effects (focus @down-button "The down-arrow is glowing.") (success))
+          (effects (focus @down-button "A white button with a down arrow.") (success)))))
     :push (fn ()
       (let ((?floor (prop (loc @player) floor)))
         (cond
           ((nil? ?floor)
-            (blocked :reason no-floor :message "There's no elevator here."))
+            (blocked "There's no elevator here."))
           ((down-button-pressed? ?floor)
-            '((narrate "That button is already glowing.") (success)))
+            (effects (narrate "That button is already glowing.") (success)))
           ((and (:stopped @cs-elevator-room) (= ?floor (:floor @cs-elevator-room)))
             ; Elevator is here - just open the doors
-            '((queue elevator-door-opens 1)
-              (narrate "You push the down-arrow.")
-              (success)))
+            (effects (queue @elevator-door-opens 1)
+                     (narrate "You push the down-arrow.")
+                     (success)))
           (true
             ; Call the elevator
             (let ((?new-buttons (list-set (:down-buttons @cs-elevator-room) ?floor true)))
-              (pick-direction)
-              `((set @cs-elevator-room :down-buttons ,?new-buttons)
-                (queue elevator-moves 1)
-                (narrate "The down-arrow begins to glow.")
-                (success)))))))))
+              (effects (set @cs-elevator-room :down-buttons ?new-buttons)
+                       (set @cs-elevator-room :direction (next-direction))
+                       (queue @elevator-moves 1)
+                       (narrate "The down-arrow begins to glow.")
+                       (success)))))))))
 
 ; === Elevator Doors (one per floor) ===
 ; All doors share common behavior functions - each door has a :floor property.
@@ -395,42 +381,42 @@
 (defn elevator-door-examine (?door)
   (let ((?floor (prop ?door floor))
         (?here (elevator-at-floor? ?floor)))
-    `((focus ,?door ,(str "The elevator doors are " (if (:open ?door false) "open" "closed") "."
-                          (if (and (:open ?door false) ?here) " The elevator is beyond." ""))) (success))))
+    (effects (focus ?door (str "The elevator doors are " (if (:open ?door false) "open" "closed") "."
+                                 (if (and (:open ?door false) ?here) " The elevator is beyond." ""))) (success))))
 
 (defn elevator-door-open (?door)
   (let ((?floor (prop ?door floor)))
     (cond
       ((:open ?door false)
-        (blocked :reason already-open :message "The doors are already open."))
+        (blocked "The doors are already open."))
       ((not (elevator-at-floor? ?floor))
-        (blocked :reason elevator-not-here :message "The elevator isn't here."))
+        (blocked "The elevator isn't here."))
       (true
         ; Note: ?door = ?self when called from behaviors
-        '((set ?self :open true)
-          (set @elevator-door :open true)
-          (queue elevator-door-closes 2)
-          (narrate "The doors slide open.")
-          (success))))))
+        (effects (set ?self :open true)
+                 (set @elevator-door :open true)
+                 (queue @elevator-door-closes 2)
+                 (narrate "The doors slide open.")
+                 (success))))))
 
 (defn elevator-door-close (?door)
   (cond
     ((not (:open ?door false))
-      (blocked :reason already-closed :message "The doors are already closed."))
+      (blocked "The doors are already closed."))
     (true
       ; Note: ?door = ?self when called from behaviors
-      '((set ?self :open false)
-        (set @elevator-door :open false)
-        (narrate "The doors slide closed.")
-        (success)))))
+      (effects (set ?self :open false)
+               (set @elevator-door :open false)
+               (narrate "The doors slide closed.")
+               (success)))))
 
 (defn elevator-door-through (?door)
   (let ((?floor (prop ?door floor)))
     (cond
       ((not (:open ?door false))
-        (blocked :reason door-closed :message "The elevator doors aren't open."))
+        (blocked "The elevator doors aren't open."))
       ((not (elevator-at-floor? ?floor))
-        (blocked :reason elevator-not-here :message "The elevator isn't here."))
+        (blocked "The elevator isn't here."))
       (true
         (redirect :to @cs-elevator-room)))))
 
@@ -481,15 +467,15 @@
     (cond
       ((:open @elevator-door)
         ; Doors already open, just keep them open longer
-        '((queue elevator-door-closes 2) (success)))
+        (effects (queue @elevator-door-closes 2) (success)))
       (true
         ; Open the doors
         (let ((?door (door-at-elevator)))
-          `((set ,?door :open true)
-            (set @elevator-door :open true)
-            (queue elevator-door-closes 2)
-            ,@(if (elevator-here?) '((narrate "The elevator doors slide open.")) '())
-            (success))))))
+          (effects (set ?door :open true)
+                   (set @elevator-door :open true)
+                   (queue @elevator-door-closes 2)
+                   (when (elevator-here?) (narrate "The elevator doors slide open."))
+                   (success))))))
 
 ; Door closes event - auto-closes doors after 2 turns
 (event elevator-door-closes
@@ -502,11 +488,11 @@
       (true
         ; Close the doors and check if elevator should move
         (let ((?door (door-at-elevator)))
-          `((set ,?door :open false)
-            (set @elevator-door :open false)
-            ,@(if (elevator-called?) '((queue elevator-moves 1)) '())
-            ,@(if (elevator-here?) '((narrate "The elevator doors slide closed.")) '())
-            (success))))))
+          (effects (set ?door :open false)
+                   (set @elevator-door :open false)
+                   (when (elevator-called?) (queue @elevator-moves 1))
+                   (when (elevator-here?) (narrate "The elevator doors slide closed."))
+                   (success))))))
 
 ; Main elevator movement event
 (event elevator-moves
@@ -514,7 +500,7 @@
     (cond
       ; Don't move if any door is open
       ((some (fn (?d) (:open ?d false)) all-elevator-doors)
-        '((queue elevator-moves 1) (success)))
+        (effects (queue @elevator-moves 1) (success)))
 
       ; Starting to move from stopped
       ((:stopped @cs-elevator-room)
@@ -523,15 +509,16 @@
             ; Nothing to do
             (success))
           (true
-            ; Start moving - pick direction first (side effect)
-            (pick-direction)
-            (let ((?msg (if (here? @cs-elevator-room)
-                          (str "The elevator begins to move " (if (> (:direction @cs-elevator-room) 0) "upward" "downward") ".")
+            ; Start moving - pick the direction first
+            (let ((?dir (next-direction))
+                  (?msg (if (here? @cs-elevator-room)
+                          (str "The elevator begins to move " (if (> ?dir 0) "upward" "downward") ".")
                           (if (prop (loc @player) floor) "You hear the elevator begin moving." nil))))
-              `((set @cs-elevator-room :stopped false)
-                (queue elevator-moves 1)
-                ,@(if ?msg `((narrate ,?msg)) '())
-                (success))))))
+              (effects (set @cs-elevator-room :direction ?dir)
+                       (set @cs-elevator-room :stopped false)
+                       (queue @elevator-moves 1)
+                       (when ?msg (narrate ?msg))
+                       (success))))))
 
       ; Elevator is moving
       (true
@@ -542,12 +529,12 @@
               (?new-go-buttons (list-set (:go-buttons @cs-elevator-room) (+ (:floor @cs-elevator-room) (:direction @cs-elevator-room)) false))
               (?new-up-buttons (list-set (:up-buttons @cs-elevator-room) (+ (:floor @cs-elevator-room) (:direction @cs-elevator-room)) false))
               (?new-down-buttons (list-set (:down-buttons @cs-elevator-room) (+ (:floor @cs-elevator-room) (:direction @cs-elevator-room)) false)))
-          ; Pick direction based on updated state (side effect for now)
-          (pick-direction)
+          ; Pick the next direction from the current button state
+          (let ((?dir (next-direction)))
 
           ; Check if we should stop at this floor
           (cond
-            ((should-stop-at? ?new-loc)
+            ((should-stop-at? ?new-loc ?dir)
               ; Stop at this floor, clear button states
               (let ((?was-go (go-button-pressed? ?new-loc))
                     (?msg (if (here? @cs-elevator-room)
@@ -558,14 +545,15 @@
                             (if (prop (loc @player) floor)
                               "You no longer hear the elevator moving."
                               nil))))
-                `((set @cs-elevator-room :floor ,?new-loc)
-                  (set @cs-elevator-room :go-buttons ,?new-go-buttons)
-                  (set @cs-elevator-room :up-buttons ,?new-up-buttons)
-                  (set @cs-elevator-room :down-buttons ,?new-down-buttons)
-                  (set @cs-elevator-room :stopped true)
-                  (queue elevator-door-opens 1)
-                  ,@(if ?msg `((narrate ,?msg)) '())
-                  (success))))
+                (effects (set @cs-elevator-room :floor ?new-loc)
+                         (set @cs-elevator-room :direction ?dir)
+                         (set @cs-elevator-room :go-buttons ?new-go-buttons)
+                         (set @cs-elevator-room :up-buttons ?new-up-buttons)
+                         (set @cs-elevator-room :down-buttons ?new-down-buttons)
+                         (set @cs-elevator-room :stopped true)
+                         (queue @elevator-door-opens 1)
+                         (when ?msg (narrate ?msg))
+                         (success))))
             (true
               ; Keep moving. Give the player feedback even when they're waiting
               ; on a floor -- especially when the car passes their floor without
@@ -578,7 +566,8 @@
                             ((= ?new-loc ?player-floor)
                               (str "The elevator passes your floor, still heading " (if ?moving-up "up" "down") "."))
                             (true "You hear the elevator moving."))))
-                `((set @cs-elevator-room :floor ,?new-loc)
-                  (queue elevator-moves 1)
-                    ,@(if ?msg `((narrate ,?msg)) '())
-                    (success)))))))))
+                (effects (set @cs-elevator-room :floor ?new-loc)
+                         (set @cs-elevator-room :direction ?dir)
+                         (queue @elevator-moves 1)
+                         (when ?msg (narrate ?msg))
+                         (success))))))))))

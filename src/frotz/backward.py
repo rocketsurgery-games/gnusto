@@ -26,6 +26,7 @@ from .effects import (
     QueueRef,
     HeldRef,
     BehaviorRef,
+    queue_event_name,
 )
 
 
@@ -839,87 +840,39 @@ class BackwardAnalyzer:
 
         name = head.name
 
-        # Effect detection: (set @obj :prop value)
+        # Effect calls: (set @obj :prop v), (move @obj dest), (queue @event [n]),
+        # (dequeue @event). ?self resolves to the behavior's own object.
         if name == "set" and len(items) >= 4:
-            obj = items[1]
+            obj_name = self._resolve_object_ref(items[1])
             prop = items[2]
-            if isinstance(obj, Symbol) and obj.name.startswith("@") and isinstance(prop, Keyword):
-                effect_ref = PropertyRef(obj.name, prop.name)
+            if obj_name and isinstance(prop, Keyword):
+                effect_ref = PropertyRef(obj_name, prop.name)
                 if target_ref is None or effect_ref == target_ref:
                     paths.append(list(condition_stack))
             return
 
-        # Effect detection: (move @obj dest)
         if name == "move" and len(items) >= 3:
-            obj = items[1]
-            if isinstance(obj, Symbol) and obj.name.startswith("@"):
-                effect_ref = LocationRef(obj.name)
+            obj_name = self._resolve_object_ref(items[1])
+            if obj_name:
+                effect_ref = LocationRef(obj_name)
                 if target_ref is None or effect_ref == target_ref:
                     paths.append(list(condition_stack))
             return
 
-        # Effect detection: (queue event-name) or (queue event-name countdown)
-        if name == "queue" and len(items) >= 2:
-            event = items[1]
-            event_name = event.name if isinstance(event, Symbol) else str(event)
-            effect_ref = QueueRef(event_name)
+        if name in ("queue", "dequeue") and len(items) >= 2:
+            effect_ref = QueueRef(queue_event_name(items[1]))
             if target_ref is None or effect_ref == target_ref:
                 paths.append(list(condition_stack))
             return
 
-        # Effect detection: (dequeue event-name)
-        if name == "dequeue" and len(items) >= 2:
-            event = items[1]
-            event_name = event.name if isinstance(event, Symbol) else str(event)
-            effect_ref = QueueRef(event_name)
-            if target_ref is None or effect_ref == target_ref:
-                paths.append(list(condition_stack))
-            return
-
-        # (quote (...)) or quasiquote (`) - quoted effect list, check inside
-        if name in ("quote", "quasiquote") and len(items) >= 2:
-            quoted = items[1]
-            if isinstance(quoted, SList):
-                # Check each item in quoted list for effects
-                for item in quoted.items:
-                    if isinstance(item, SList) and item.items:
-                        inner_head = item.items[0]
-                        if isinstance(inner_head, Symbol):
-                            inner_name = inner_head.name
-                            # Check for set/move/queue/dequeue in quoted list
-                            if inner_name == "set" and len(item.items) >= 4:
-                                obj = item.items[1]
-                                prop = item.items[2]
-                                # Resolve ?self to actual object name
-                                obj_name = self._resolve_object_ref(obj)
-                                if obj_name and isinstance(prop, Keyword):
-                                    effect_ref = PropertyRef(obj_name, prop.name)
-                                    if target_ref is None or effect_ref == target_ref:
-                                        paths.append(list(condition_stack))
-                                        return
-                            elif inner_name == "move" and len(item.items) >= 3:
-                                obj = item.items[1]
-                                # Resolve ?self to actual object name
-                                obj_name = self._resolve_object_ref(obj)
-                                if obj_name:
-                                    effect_ref = LocationRef(obj_name)
-                                    if target_ref is None or effect_ref == target_ref:
-                                        paths.append(list(condition_stack))
-                                        return
-                            elif inner_name == "queue" and len(item.items) >= 2:
-                                event = item.items[1]
-                                event_name = event.name if isinstance(event, Symbol) else str(event)
-                                effect_ref = QueueRef(event_name)
-                                if target_ref is None or effect_ref == target_ref:
-                                    paths.append(list(condition_stack))
-                                    return
-                            elif inner_name == "dequeue" and len(item.items) >= 2:
-                                event = item.items[1]
-                                event_name = event.name if isinstance(event, Symbol) else str(event)
-                                effect_ref = QueueRef(event_name)
-                                if target_ref is None or effect_ref == target_ref:
-                                    paths.append(list(condition_stack))
-                                    return
+        # (when test body...) is (if test (do body...))
+        if name == "when" and len(items) >= 3:
+            test = items[1]
+            is_negated = self._is_negated_condition(test)
+            inner_cond = self._unwrap_negation(test) if is_negated else test
+            then_stack = condition_stack + self._decompose_condition(inner_cond, is_negated)
+            for b in items[2:]:
+                self._walk_for_effects(b, then_stack, paths, target_ref)
             return
 
         # (cond (test1 result1) (test2 result2) ...)
@@ -1333,9 +1286,7 @@ class BackwardAnalyzer:
 
         # (queued? event) - event must be in queue
         if name == "queued?" and len(items) >= 2:
-            event = items[1]
-            event_name = event.name if isinstance(event, Symbol) else str(event)
-            ref = QueueRef(event_name)
+            ref = QueueRef(queue_event_name(items[1]))
             return Constraint(ref, "=", must_be_true)
 
         # (= left right) - equality check

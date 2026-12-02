@@ -204,8 +204,22 @@ An effect list must contain **exactly one** outcome. Zero or several is a
 `bad-effect` error, as is anything in it that is not an effect or outcome.
 
 There is no quoting in effect lists and no evaluation inside quotes. A quoted
-list is plain data. (pending: `gnusto-70f5`; the old runtime substituted
-`?vars` and evaluated string-headed sublists inside `'(...)`.)
+list is plain data: quoting `(move @k @player)` gives a list of a symbol and two
+entities, not an effect.
+
+Argument rules: object, destination, speaker and event arguments are entities
+(events are entities too: `(queue @dam-flood 2)`); a property is a keyword;
+output text is a string; `inc`/`dec` amounts and `queue` countdowns are integers
+(`queue` also accepts `nil` for indefinite). A wrong type is a `type-error`, a
+wrong argument count an `arity` error, both raised where the constructor is
+called.
+
+The outcomes share one signature, `[message] [:context {...}]` for `success`,
+`blocked` and `victory` (the message string becomes the context entry
+`:message`, and `victory` also adds `:victory true`), and `[:context {...}]` for
+`default`. `(redirect TARGET :verb ARG ...)` redirects to the action `(do TARGET
+:verb ARG ...)`; `(redirect :to ROOM)` reroutes a movement from a `:through`
+behavior. There are no reason codes.
 
 ### Application
 

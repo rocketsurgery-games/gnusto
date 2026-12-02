@@ -37,7 +37,7 @@ patterns that show up in both are near-universal and belong in the shared
 - **Two flavors of conditional exit.** ZIL's `(DIR TO ROOM IF FLAG IS OPEN)`
   (window, trap door) maps to a `:via` barrier object whose `:through` gates on
   state; ZIL's `(DIR TO ROOM IF FLAG ELSE "msg")` (nailed door, chimney) also
-  becomes a `:via` barrier `:through` returning `(blocked :message ...)` on the
+  becomes a `:via` barrier `:through` returning `(blocked "...")` on the
   else branch. Only *unconditional* message exits use the new `:blocked` form.
   The barrier's `:through` cleanly reproduces ZIL PER-exits like
   `TRAP-DOOR-EXIT` (rug-not-moved → "You can't go that way"; closed → "The trap
@@ -343,7 +343,7 @@ patterns that show up in both are near-universal and belong in the shared
   *no* associated object. Zork's forest/mountain/house rooms are full of these.
   Added a first-class `(direction :blocked "message")` exit form (mutually
   exclusive with `:to`): parses into `GrueExit.blocked`, `_do_go` returns
-  `(blocked :message ...)`, the direction is omitted from the traversable exits
+  `(blocked "...")`, the direction is omitted from the traversable exits
   map, and frotz's explorer skips it. Documented in `docs/grue.md` and the
   `translate-zil` skill. Reserve `:via` barrier objects for boundaries the
   player can actually examine/manipulate (doors, boarded windows).
