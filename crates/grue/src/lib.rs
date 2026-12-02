@@ -49,8 +49,10 @@ mod gamestate;
 mod load;
 mod print;
 mod runtime;
+mod save;
 mod source;
 mod state;
+mod statedump;
 mod value;
 mod world;
 
@@ -67,8 +69,14 @@ pub use grue_syntax::{Interner, Name};
 pub use load::{LoadError, load_dir, load_sources, parse_sources};
 pub use print::{display, quote_string, readable, write_display, write_quoted, write_readable};
 pub use runtime::{Action, ActionResult, OutcomeKind, OutputLine, Runtime};
+pub use save::{
+    Loaded, SAVE_VERSION, SaveData, SaveEntry, SaveError, SavedObject, SavedQueue, decode_save,
+    list_saves, load_game, load_text, render_save, save_dir, save_game, save_path, saves_root,
+    turn_map,
+};
 pub use source::{Diagnostic, SourceFile, SourceMap};
 pub use state::{ENGINE_ENTITIES, EmptyWorld, Exit, WorldState};
+pub use statedump::{Json, canonical_json, dump_state, encode_value, write_json};
 pub use value::{Builtin, BuiltinFn, Closure, Function, List, Map, Value};
 pub use world::{
     Context, DefKind, ExitTarget, GrueBehavior, GrueDefeat, GrueEvent, GrueExit, GrueFunction,

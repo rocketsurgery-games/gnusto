@@ -217,6 +217,7 @@ dependencies = [
  "rustc-hash",
  "serde_json",
  "stacker",
+ "tempfile",
  "thiserror",
 ]
 

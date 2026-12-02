@@ -119,6 +119,10 @@ impl GameState {
         }
     }
 
+    pub(crate) fn clear_queue(&mut self) {
+        self.queue.clear();
+    }
+
     pub(crate) fn dequeue_event(&mut self, event: Name) {
         if let Some(i) = self.queue_position(event) {
             self.queue.remove(i);

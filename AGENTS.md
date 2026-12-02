@@ -168,7 +168,10 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   `scripts/sexpr_fixtures.py` (via `uv`), which regenerates the gitignored
   `crates/grue-syntax/tests/fixtures/` that the `grue-syntax` round-trip test compares against. It then runs `scripts/dump_world.py`, which writes the gitignored
   `crates/grue/tests/fixtures/<game>.json` (Python's loaded world) that the `grue` `world_dump` test
-  compares against.
+  compares against. `scripts/save_fixtures.py` then plays all 720 tests under Python and writes a
+  save plus state dump for each (`crates/grue/tests/save-fixtures/`); the `grue` `save` test loads them and
+  re-saves byte-identically, and `save_fixtures.py --verify-rust` (last step of the gate) loads
+  the Rust-written saves in Python.
 - **Crates** (`crates/`):
   - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
   - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)
