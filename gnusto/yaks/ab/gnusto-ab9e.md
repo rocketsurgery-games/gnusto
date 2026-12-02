@@ -1,7 +1,7 @@
 ---
 id: gnusto-ab9e
 title: Stable error kinds and an explicit recursion limit
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:27Z'
@@ -79,3 +79,15 @@ Decision: `@movement` is an engine entity (values.ENGINE_ENTITIES), the target o
 Decision: game fixes forced by the new rule: alchemy.grue dropped a dead `(= ?tool @key-1..4)` branch (objects exist only in the ZIL; such a tool already fell through to "You'll need a key."); maintenance-man.grue dropped `(queue @maint-descend)` (a ZIL routine name; queued a name with no handler = no-op); alchemy.test now unlocks with `@keyring`, urchins.test gives `@carton` (both were moving/using the undefined `@key-1`/`@flashlight`, i.e. silently no-op setup). Four tests in test_grue_runtime.py now define the entities they reference.
 Decision: lint covers quoted entity lists as warnings (data), evaluated refs as errors; object `:properties` values are data, not scanned.
 Friction: terminal-wrapped long lines made the codemod-style edits fragile; resolved by script + exact-match asserts.
+
+#### 2026-12-02T11:16:18Z
+
+*engine-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI7Wt5IBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T11:16:18Z
+
+*engine-1 · kind: change · section: none*
+
+No user-facing change.
