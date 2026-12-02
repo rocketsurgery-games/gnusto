@@ -27,3 +27,9 @@ Options to discuss with user before implementing:
   B. Gate/replace the '(Acknowledged - I'll continue narrating from here.)' priming line in parse-only mode (e.g. 'Acknowledged - I'll continue selecting actions.').
   C. Keep LLM summary for rich-narration mode only.
 Prefer A+B. Raised to user; do not implement until they weigh in on the memory model.
+
+#### 2026-12-02T03:49:56Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Decide A+B (extractive story-so-far, no 'continue narrating' priming) with Joel when porting the agent loop [gnusto-f8c3](/gnusto/yaks/f8/gnusto-f8c3.md), so the Rust loop doesn't copy the leak.
