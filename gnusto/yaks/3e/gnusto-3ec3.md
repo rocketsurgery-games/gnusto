@@ -9,6 +9,7 @@ parent: gnusto-aef4
 tags:
 - rust
 - lang
+needs: human
 ---
 
 The value-semantics answer on [gnusto-8e81](/gnusto/yaks/8e/gnusto-8e81.md) widened the goal: use the port to make Grue's semantics sound and coherent on their own terms, so neither VM's quirks define the language.
@@ -56,3 +57,27 @@ The headline: the games barely depend on the Python quirks.
 - **Test-only:** `EffectExecutor` is used only by test setup and the REPL.
 
 Most of the rules can therefore land as hard cutovers with tiny game diffs. The real design choices are in the ask.
+
+#### 2026-12-02T04:39:28Z
+
+*rust-port-planner · kind: ask · needs: human*
+
+asked: needs human
+
+The semantics audit is in [the draft](gnusto-3ec3/semantics-draft.md). Most of it follows from your "Clojure-like, sound" answer, so I'll just do it. That covers distinct types, no ALL-CAPS fallback, `i64` with overflow errors, integer-only arithmetic, Clojure `str`, variadic comparisons, constants evaluated once, error kinds and a recursion cap.
+
+Four decisions need you:
+
+1. **How effect lists get their values.** Today `'((move ?self (loc @player)) (success))` works by substituting `?vars` and evaluating string-headed sublists *inside a quote*. That's the heuristic. Options:
+   - A. **Quasiquote only:** `` `((move ,?self ,(loc @player)) (success)) ``. It's honest Lisp, but it's noisy. 751 `'` lists would be rewritten, 78 of which rely on `?var` substitution.
+   - B. **Effects as constructor calls:** `(do-effects (move ?self (loc @player)) (success))`, where `move` and the rest are pure functions returning effect values, evaluated normally. That's no quoting at all, the arguments are plain expressions, and frotz sees ordinary calls. The rewrite is mechanical: `'(...)` becomes `(effects ...)`.
+   - C. Keep `'` but define it formally: inside an effect list, `?x` and argument sublists are evaluated. That's the current behaviour, written down and kept as a special case.
+
+   Lean: **B.** It reads like what authors already write, removes quoting from the hot path, and gives the Rust `Mutation` enum a natural constructor per effect.
+2. **`?` names.** Today `?x` and `x` are the same binding. In the games, parameters are always `?x` (168 of 168) and `let` bindings mostly `?x` (53 of 59). Options:
+   - A. **`?` is just part of the name:** `?x` and `x` are different variables, and `?` is a naming convention.
+   - B. **`?` marks action bindings only:** `?self`/`?actor`/`?with`/... and nothing else, so parameters and locals drop the `?`. That's a big rewrite.
+
+   Lean: **A.** Also, only the action bindings read as `nil` when unset; any other unbound `?foo` is an error.
+3. **Maps.** Add a real `{:k v}` map literal and drop keyword lists as maps (nothing uses them). Lean: **yes**. It's also what effect `:context` and `set-in` want.
+4. **Undeclared property reads.** `(:nonexistent @player)` returns `nil` silently today, but reading `score` raises. Should an undeclared read always be an error, unless a default is given (`(:p @obj default)`)? Lean: **yes**, as AGENTS.md already says.
