@@ -1,7 +1,7 @@
 ---
 id: gnusto-cb68
 title: 'grue-test --trace: golden per-step JSONL trace of every test'
-status: hairy
+status: shaving
 type: task
 priority: 1
 created: '2026-12-02T03:20:25Z'
@@ -19,3 +19,9 @@ This is the oracle every Rust crate is diffed against. Today `grue-test` asserti
 
 - `grue-test games/ --trace out/` writes one deterministic `.jsonl` per test file; two runs are byte-identical.
 - Format documented in `docs/grue.md` (or a `docs/conformance.md`), since the Rust runner must emit the same format.
+
+#### 2026-12-02T04:33:34Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
