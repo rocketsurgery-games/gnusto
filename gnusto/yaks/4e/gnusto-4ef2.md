@@ -1,0 +1,19 @@
+---
+id: gnusto-4ef2
+title: 'grue: world model and loader (forms)'
+status: hairy
+type: task
+priority: 2
+created: '2026-12-02T03:20:30Z'
+parent: gnusto-f4f4
+depends_on:
+- gnusto-91f3
+tags:
+- rust
+---
+
+Port `forms.py` + `parser.py`: the top-level form registry becomes a `match`, `GrueWorld` becomes plain structs (`serde`-serializable), and `load_grue` concatenates files in the same order as `parser.py:121-135` and merges `builtins.grue`.
+
+## Acceptance
+
+Add a `--dump-world` JSON emitter on the Python side and diff the Rust dump against it for every game.
