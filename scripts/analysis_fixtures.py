@@ -22,6 +22,12 @@ lint (``fixtures/lint/``)
     status for ``--strict`` off and on. ``games.json``: ``frotz lint`` run
     through ``frotz.cli.main`` on every directory under ``games/``: stdout and
     exit status for both ``--strict`` settings.
+
+map (``fixtures/map/``)
+    ``cases.json``: map sources (the cases of ``tests/frotz/test_map.py`` plus
+    more) and ``games.json`` (every game directory): the exact stdout and exit
+    status of ``frotz map`` plain, ``--rooms``, ``--dot`` (to stdout),
+    ``--strict`` and ``--strict-refs`` through ``frotz.cli.main``.
 """
 
 import contextlib
@@ -530,12 +536,115 @@ def gen_lint(dirs: list[Path]) -> str:
     return f"lint: {len(cases)} cases ({n_findings} findings), {len(games)} games"
 
 
+# --- map --------------------------------------------------------------------
+
+MAP_CASES: list[tuple[str, str]] = [
+    (
+        "clean",
+        """
+(world :name "Clean" :player @player)
+(room @a :description "A" :exits ((north :to @b) (west :blocked "A wall.")))
+(room @b :description "B" :exits ((south :to @a) (in :to @a :via @door)))
+(object @player :location @a)
+(object @door :location @b :properties (:door true))
+(object @thing :location @a :properties (:takeable true))
+""",
+    ),
+    (
+        "dangling",
+        """
+(world :name "Dangling" :player @player)
+(room @a :description "A"
+  :exits ((north :to @nowhere)          ; dangling exit target
+          (east :to @b :via @ghostdoor)) ; dangling :via
+  :visible (@phantom))                   ; dangling :visible
+(room @b :description "B" :exits ((west :to @a)))
+(object @player :location @a)
+(object @orphan :location @limbo)        ; object in limbo
+""",
+    ),
+    (
+        "nil location",
+        """
+(world :name "Scenery" :player @player)
+(room @a :description "A" :visible (@fog))
+(object @player :location @a)
+(object @fog :location nil :properties (:nodesc true))
+""",
+    ),
+    (
+        "unnamed, dark rooms, odd directions, frontier from several rooms",
+        """
+(world :player @p)
+(room @cellar :description "Cellar" :properties (:lit false)
+  :exits ((up :to @hall) (out :to @yard :via @grate) (sw :to @maze-1) (down :to @maze-1)
+          (xyzzy :to @maze-2) (north :blocked "Wall." :via @phantom-door)))
+(room @hall :description "Hall" :properties (:lit true)
+  :exits ((down :to @cellar) (nw :to @maze-1) (se :to @maze-3)))
+(room @yard :description "Yard" :properties (:lit 0) :flags (outdoors)
+  :exits ((in :to @cellar :via @grate)))
+(room @zeta :description "Zeta")
+(object @p :location @hall)
+(object @grate :location @yard)
+(object @b-lost :location @b-limbo)
+(object @a-lost :location @a-limbo)
+""",
+    ),
+    (
+        "dangling via and visible sort order",
+        """
+(world :name "Sorted" :player @p)
+(room @b :description "B" :exits ((east :to @a :via @zz) (west :to @a :via @aa)) :visible (@y @x))
+(room @a :description "A" :exits ((north :to @b :via @aa)) :visible (@x))
+(object @p :location @a)
+""",
+    ),
+    ("empty world", '(world :name "Empty" :player @p)'),
+]
+
+
+def run_frotz_map(target: str, *flags: str) -> dict:
+    from frotz.cli import main as frotz_main
+
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        status = frotz_main(["map", target, *flags])
+    assert err.getvalue() == "", err.getvalue()
+    return {"stdout": out.getvalue(), "status": status}
+
+
+MAP_RUNS = {
+    "plain": [],
+    "rooms": ["--rooms"],
+    "dot": ["--dot"],
+    "strict": ["--strict"],
+    "strict_refs": ["--strict-refs"],
+}
+
+
+def gen_map(dirs: list[Path]) -> str:
+    cases = []
+    for name, source in MAP_CASES:
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            Path("case.grue").write_text(source, encoding="utf-8")
+            runs = {k: run_frotz_map("case.grue", *f) for k, f in MAP_RUNS.items()}
+        cases.append({"name": name, "source": source, "runs": runs})
+    write_json(OUT / "map" / "cases.json", cases)
+    games = {}
+    with chdir(ROOT):
+        for d in dirs:
+            rel = f"games/{d.name}"
+            games[d.name] = {k: run_frotz_map(rel, *f) for k, f in MAP_RUNS.items()}
+    write_json(OUT / "map" / "games.json", games)
+    return f"map: {len(cases)} cases, {len(games)} games x {len(MAP_RUNS)} runs"
+
+
 def main() -> int:
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     dirs = game_dirs()
-    for line in [gen_reduce(dirs), gen_lint(dirs)]:
+    for line in [gen_reduce(dirs), gen_lint(dirs), gen_map(dirs)]:
         print(line)
     return 0
 
