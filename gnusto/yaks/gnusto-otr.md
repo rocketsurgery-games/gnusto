@@ -120,3 +120,9 @@ Caveat worth your attention: requires slice-1 already shipped in cli.py but was 
 *Joel Webber · kind: move · from: shaving · to: hairy*
 
 moved: shaving -> hairy
+
+#### 2026-12-02T03:49:43Z
+
+*rust-port-planner*
+
+Port note: every remaining tool in this herd gets built in Rust, on the kernel ([gnusto-43a5](/gnusto/yaks/43/gnusto-43a5.md)) or the backward analyzer ([gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md)). The old explorer track (otr.12, otr.15) is retired.
