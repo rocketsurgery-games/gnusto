@@ -6,6 +6,8 @@ type: feature
 priority: 3
 created: '2026-06-21T00:10:00Z'
 parent: gnusto-4ac5
+depends_on:
+- gnusto-54d5
 ---
 
 Follow-on from [gnusto-4ac5.9](/gnusto/yaks/4a/gnusto-4ac5.9.md). The per-game theme.css LOADER and the
