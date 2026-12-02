@@ -1,7 +1,7 @@
 ---
 id: gnusto-e662
 title: 'grue: standard library builtins'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:30Z'
@@ -20,3 +20,9 @@ Port the ~100 builtins (`expr.py` dispatch tables at `1018-1114`): arithmetic, c
 *rust-port-planner*
 
 Scope note (coordinator): the builtins are the `expr.py` dispatch table (78 entries) plus `src/grue/builtins.grue` (255 lines, Grue-defined, loaded as source). Acceptance: every case in `tests/conformance/eval.grue` with `:setup nil` passes under the Rust table driver.
+
+#### 2026-12-02T11:18:40Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
