@@ -29,7 +29,7 @@ fn overflow(op: &str) -> GrueError {
     GrueError::new(ErrorKind::Overflow, format!("integer overflow in '{op}'"))
 }
 
-fn add(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn add(_: &mut Interp, args: &[Value]) -> Result<Value> {
     // Check every operand before adding, as `(+ 1 "a")` is a type error even
     // after an overflow would have happened.
     let ints = args
@@ -43,7 +43,7 @@ fn add(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     Ok(Value::Int(sum))
 }
 
-fn sub(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn sub(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let ints = args
         .iter()
         .map(|a| require_int(a, "-"))
@@ -61,7 +61,7 @@ fn sub(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     Ok(Value::Int(result))
 }
 
-fn mul(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn mul(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let ints = args
         .iter()
         .map(|a| require_int(a, "*"))
@@ -83,7 +83,7 @@ fn floor_div(a: i64, b: i64) -> Option<i64> {
     })
 }
 
-fn div(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn div(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let ints = args
         .iter()
         .map(|a| require_int(a, "/"))
@@ -99,7 +99,7 @@ fn div(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// Floor modulo: the result takes the sign of the divisor.
-fn modulo(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn modulo(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let x = require_int(&args[0], "mod")?;
     let y = require_int(&args[1], "mod")?;
     if y == 0 {
@@ -118,11 +118,11 @@ fn all_equal(args: &[Value]) -> bool {
     args[1..].iter().all(|v| *v == args[0])
 }
 
-fn eq(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn eq(_: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::Bool(all_equal(args)))
 }
 
-fn not_eq(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn not_eq(_: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::Bool(!all_equal(args)))
 }
 
@@ -135,32 +135,32 @@ fn compare(op: &str, args: &[Value], ok: fn(i64, i64) -> bool) -> Result<Value> 
     Ok(Value::Bool(ints.windows(2).all(|w| ok(w[0], w[1]))))
 }
 
-fn lt(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn lt(_: &mut Interp, args: &[Value]) -> Result<Value> {
     compare("<", args, |a, b| a < b)
 }
 
-fn gt(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn gt(_: &mut Interp, args: &[Value]) -> Result<Value> {
     compare(">", args, |a, b| a > b)
 }
 
-fn lte(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn lte(_: &mut Interp, args: &[Value]) -> Result<Value> {
     compare("<=", args, |a, b| a <= b)
 }
 
-fn gte(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn gte(_: &mut Interp, args: &[Value]) -> Result<Value> {
     compare(">=", args, |a, b| a >= b)
 }
 
-fn is_nil(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn is_nil(_: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::Bool(matches!(args[0], Value::Nil)))
 }
 
-fn list(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn list(_: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::list(args.to_vec()))
 }
 
 /// `(str x ...)`: the display forms, concatenated.
-fn str_(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn str_(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let mut out = String::new();
     for a in args {
         print::write_display(&mut out, a, interp.names());
@@ -169,7 +169,7 @@ fn str_(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// `(pr-str x ...)`: the readable forms, joined by a space.
-fn pr_str(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn pr_str(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let parts: Vec<String> = args
         .iter()
         .map(|a| print::readable(a, interp.names()))

@@ -24,7 +24,8 @@ use rustc_hash::FxHashMap;
 use crate::error::{GrueError, Result};
 use crate::value::{Builtin, Function, Value};
 
-pub(crate) use world::{sf_prop, sf_queued};
+pub(crate) use collections::assoc_path;
+pub(crate) use world::{eval_description, sf_prop, sf_queued};
 
 /// Every native builtin, by name.
 pub(crate) fn natives(names: &mut Interner) -> FxHashMap<Name, Value> {

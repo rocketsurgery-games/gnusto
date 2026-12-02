@@ -3,9 +3,11 @@
 
 use std::thread;
 
+use std::rc::Rc;
+
 use grue::{
-    CONSTRUCTORS, Effect, EffectList, ErrorKind, Interp, MemoryWorld, Mutation, MutationKind,
-    Outcome, Value, as_effect_list, load_sources, readable,
+    CONSTRUCTORS, Effect, EffectList, ErrorKind, Game, Interp, Mutation, MutationKind, Outcome,
+    Runtime, Value, as_effect_list, load_sources, readable,
 };
 
 const WORLD: &str = r#"
@@ -19,13 +21,11 @@ const WORLD: &str = r#"
 
 /// Evaluates `src` in the small world and hands the value and the evaluator's
 /// interner to `check`.
-fn with<R>(src: &str, check: impl FnOnce(Result<Value, ErrorKind>, &Interp<'_>) -> R) -> R {
+fn with<R>(src: &str, check: impl FnOnce(Result<Value, ErrorKind>, &Interp) -> R) -> R {
     let world = load_sources(&[("t.grue", WORLD)]).unwrap();
-    let mut names = world.names.clone();
-    let state = MemoryWorld::new(&world, &mut names);
-    let mut interp = Interp::load(&world, &state, names).unwrap();
-    let result = interp.eval_source(src).map_err(|e| e.kind);
-    check(result, &interp)
+    let mut rt = Runtime::new(Rc::new(Game::new(world).unwrap())).unwrap();
+    let result = rt.interp().eval_source(src).map_err(|e| e.kind);
+    check(result, rt.interp())
 }
 
 fn list(src: &str) -> EffectList {

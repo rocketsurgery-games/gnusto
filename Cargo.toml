@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 clap = { version = "4", features = ["derive"] }
+imbl = "7"
 indexmap = "2"
 lasso = "0.7"
 rustc-hash = "2"

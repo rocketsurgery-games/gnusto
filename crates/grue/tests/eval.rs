@@ -129,10 +129,9 @@ fn display_and_readable_differ_only_for_strings_and_nil() {
 #[test]
 fn a_constant_sees_only_earlier_definitions() {
     let load = |src: &str| {
-        let world = grue::load_sources(&[("t.grue", src)]).unwrap();
-        let mut names = world.names.clone();
-        let state = grue::MemoryWorld::new(&world, &mut names);
-        Interp::load(&world, &state, names)
+        let src = format!("(world :player @p) (object @p) {src}");
+        let world = grue::load_sources(&[("t.grue", &src)]).unwrap();
+        grue::Runtime::new(std::rc::Rc::new(grue::Game::new(world).unwrap()))
             .map(|_| ())
             .map_err(|e| e.kind)
     };

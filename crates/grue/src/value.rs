@@ -103,6 +103,21 @@ impl Value {
         !matches!(self, Value::Nil | Value::Bool(false))
     }
 
+    /// Python's truthiness, which is what the runtime's own flag reads
+    /// (`:invisible`, `:surface`, `:open`, ...) use: `nil`, `false`, `0`, the
+    /// empty string and the empty list are false. A map is always true, as it
+    /// is in `gmap.py`. Grue code never sees this; it uses
+    /// [`is_truthy`](Self::is_truthy).
+    #[must_use]
+    pub fn is_flag_set(&self) -> bool {
+        match self {
+            Value::Nil | Value::Bool(false) | Value::Int(0) => false,
+            Value::Str(s) => !s.is_empty(),
+            Value::List(l) => !l.is_empty(),
+            _ => true,
+        }
+    }
+
     /// Whether the value can hold other values, so that dropping it must not
     /// recurse (see [`dismantle`]).
     pub(crate) fn is_collection(&self) -> bool {
@@ -445,7 +460,7 @@ impl std::fmt::Debug for Closure {
 }
 
 /// The Rust signature of a builtin: the evaluated arguments in, a value out.
-pub type BuiltinFn = fn(&mut Interp<'_>, &[Value]) -> Result<Value>;
+pub type BuiltinFn = fn(&mut Interp, &[Value]) -> Result<Value>;
 
 /// A function implemented in Rust.
 #[derive(Clone, Copy)]

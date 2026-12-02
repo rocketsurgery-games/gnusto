@@ -41,12 +41,12 @@ pub(super) const TABLE: &[Builtin] = &[
     Builtin::new("effects", 0, None, effects),
 ];
 
-fn build(name: &str, interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn build(name: &str, interp: &mut Interp, args: &[Value]) -> Result<Value> {
     construct(name, args, interp.names())
         .expect("every name in the table is a constructor")
         .map(Value::from)
 }
 
-fn effects(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn effects(_: &mut Interp, args: &[Value]) -> Result<Value> {
     build_effects(args).map(Value::from)
 }

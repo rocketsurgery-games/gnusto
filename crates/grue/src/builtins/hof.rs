@@ -27,7 +27,7 @@ fn function<'a>(op: &str, v: &'a Value) -> Result<&'a Value> {
     }
 }
 
-fn map(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn map(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let f = function("map", &args[0])?;
     let items = seq(&args[1], "'map' second argument")?;
     let mut out = Vec::with_capacity(items.len());
@@ -39,7 +39,7 @@ fn map(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 
 /// Keeps the elements for which `(f x)` is truthy (or falsy, if `keep_truthy`
 /// is false).
-fn select(interp: &mut Interp<'_>, op: &str, args: &[Value], keep_truthy: bool) -> Result<Value> {
+fn select(interp: &mut Interp, op: &str, args: &[Value], keep_truthy: bool) -> Result<Value> {
     let f = function(op, &args[0])?;
     let items = seq(&args[1], &format!("'{op}' second argument"))?;
     let mut out = Vec::new();
@@ -51,16 +51,16 @@ fn select(interp: &mut Interp<'_>, op: &str, args: &[Value], keep_truthy: bool) 
     Ok(Value::list(out))
 }
 
-fn filter(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn filter(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     select(interp, "filter", args, true)
 }
 
-fn remove(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn remove(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     select(interp, "remove", args, false)
 }
 
 /// `(keep F COLL)`: like `map`, dropping the `nil` results.
-fn keep(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn keep(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let f = function("keep", &args[0])?;
     let items = seq(&args[1], "'keep' second argument")?;
     let mut out = Vec::new();
@@ -74,7 +74,7 @@ fn keep(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// `(reduce F INIT COLL)`: folds with `(F acc item)`.
-fn reduce(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn reduce(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let f = function("reduce", &args[0])?;
     let items = seq(&args[2], "'reduce' third argument")?;
     let mut acc = args[1].clone();
@@ -85,7 +85,7 @@ fn reduce(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// `(some F COLL)`: the first truthy `(F x)`, or `nil`.
-fn some(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn some(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let f = function("some", &args[0])?;
     let items = seq(&args[1], "'some' second argument")?;
     for item in items {
@@ -98,7 +98,7 @@ fn some(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// `(every? F COLL)`: is `(F x)` truthy for every element?
-fn every(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn every(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let f = function("every?", &args[0])?;
     let items = seq(&args[1], "'every?' second argument")?;
     for item in items {

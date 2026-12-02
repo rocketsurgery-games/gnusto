@@ -37,7 +37,7 @@ fn index_error(index: i64, what: &str, len: usize) -> GrueError {
 /// `(nth COLL INDEX [NOT-FOUND])`: the element at INDEX of a list, or the
 /// character of a string. Out of range is an `index` error unless NOT-FOUND is
 /// given. `nil` is the empty list.
-fn nth(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn nth(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let Value::Int(index) = &args[1] else {
         return Err(GrueError::type_error(format!(
             "'nth' index must be int, got {}",
@@ -72,7 +72,7 @@ fn nth(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// `(list-set LIST INDEX VALUE)`: a new list with the element at INDEX replaced.
-fn list_set(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn list_set(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let Value::Int(index) = &args[1] else {
         return Err(GrueError::type_error(format!(
             "'list-set' index must be int, got {}",
@@ -88,7 +88,7 @@ fn list_set(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     Ok(Value::list(items))
 }
 
-fn concat(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn concat(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let mut out = Vec::new();
     for a in args {
         out.extend_from_slice(seq(a, "'concat' argument")?);
@@ -98,7 +98,7 @@ fn concat(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 
 /// `(rest COLL)`: all but the first element. A string's rest is a list of its
 /// remaining characters.
-fn rest(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn rest(_: &mut Interp, args: &[Value]) -> Result<Value> {
     match &args[0] {
         Value::Str(s) => Ok(Value::list(
             s.chars()
@@ -113,7 +113,7 @@ fn rest(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     }
 }
 
-fn count(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn count(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let n = match &args[0] {
         Value::Nil => 0,
         Value::List(items) => items.len(),
@@ -129,7 +129,7 @@ fn count(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     Ok(Value::Int(i64::try_from(n).expect("a length fits in i64")))
 }
 
-fn cons(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn cons(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let items = seq(&args[1], "'cons' second argument")?;
     let mut out = Vec::with_capacity(items.len() + 1);
     out.push(args[0].clone());
@@ -138,7 +138,7 @@ fn cons(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// One step of `get-in`: `Some(value)` if the key is found.
-fn lookup_step(interp: &Interp<'_>, target: &Value, key: &Value) -> Result<Option<Value>> {
+fn lookup_step(interp: &Interp, target: &Value, key: &Value) -> Result<Option<Value>> {
     match target {
         Value::Map(m) => Ok(m.get(key).cloned()),
         Value::Entity(entity) => match key {
@@ -161,7 +161,7 @@ fn lookup_step(interp: &Interp<'_>, target: &Value, key: &Value) -> Result<Optio
 /// `(get-in TARGET KEYS [DEFAULT])`: traverses nested maps, lists (by index)
 /// and entities (by property). A key missing at any step gives DEFAULT, as
 /// does a final `nil`.
-fn get_in(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn get_in(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let keys = seq(&args[1], "'get-in' keys")?;
     let default = args.get(2).cloned().unwrap_or(Value::Nil);
     let mut current = args[0].clone();
@@ -181,7 +181,7 @@ fn get_in(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     })
 }
 
-fn hash_map(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn hash_map(_: &mut Interp, args: &[Value]) -> Result<Value> {
     if args.len() % 2 != 0 {
         return Err(GrueError::arity(format!(
             "'hash-map' expects 2 arguments per entry (key value), got {}",
@@ -196,7 +196,7 @@ fn hash_map(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 
 /// `(get COLL KEY [DEFAULT])`: a map's value, or a list's element by index.
 /// `nil` is the empty collection.
-fn get(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn get(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let default = args.get(2).cloned().unwrap_or(Value::Nil);
     match &args[0] {
         Value::Nil => Ok(default),
@@ -228,7 +228,7 @@ fn as_map(v: &Value, op: &str) -> Result<Map> {
     }
 }
 
-fn assoc(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn assoc(_: &mut Interp, args: &[Value]) -> Result<Value> {
     if args.len() % 2 == 0 {
         return Err(GrueError::arity(format!(
             "'assoc' expects a map and key/value pairs, got {} arguments",
@@ -242,7 +242,7 @@ fn assoc(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     Ok(Value::Map(map))
 }
 
-fn dissoc(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn dissoc(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let mut map = as_map(&args[0], "dissoc")?;
     for key in &args[1..] {
         map = map.dissoc(key);
@@ -250,19 +250,19 @@ fn dissoc(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     Ok(Value::Map(map))
 }
 
-fn keys(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn keys(_: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::list(
         as_map(&args[0], "keys")?.keys().cloned().collect(),
     ))
 }
 
-fn vals(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn vals(_: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::list(
         as_map(&args[0], "vals")?.values().cloned().collect(),
     ))
 }
 
-fn contains(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn contains(_: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::Bool(
         as_map(&args[0], "contains?")?.contains(&args[1]),
     ))
@@ -270,7 +270,7 @@ fn contains(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 
 /// `(assoc-in COLL KEYS VALUE)`: sets a value at a nested path, creating maps
 /// for `nil` and missing levels; a list level is indexed by integer.
-fn assoc_in(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn assoc_in(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let keys = seq(&args[1], "'assoc-in' keys")?;
     if keys.is_empty() {
         return Err(GrueError::type_error(
@@ -280,7 +280,7 @@ fn assoc_in(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     assoc_path(&args[0], keys, &args[2])
 }
 
-fn assoc_path(coll: &Value, path: &[Value], value: &Value) -> Result<Value> {
+pub(crate) fn assoc_path(coll: &Value, path: &[Value], value: &Value) -> Result<Value> {
     let Some((key, rest)) = path.split_first() else {
         return Ok(value.clone());
     };
@@ -320,7 +320,7 @@ fn assoc_path(coll: &Value, path: &[Value], value: &Value) -> Result<Value> {
 }
 
 /// `(range END)`, `(range START END)`, `(range START END STEP)`.
-fn range(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn range(_: &mut Interp, args: &[Value]) -> Result<Value> {
     let mut ints = Vec::with_capacity(args.len());
     for (i, a) in args.iter().enumerate() {
         match a {
@@ -356,7 +356,7 @@ fn range(_: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// `(join SEPARATOR COLL)`: the display forms of the elements, separated.
-fn join(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn join(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let names = interp.names();
     let separator = print::display(&args[0], names);
     let parts = match &args[1] {
@@ -374,7 +374,7 @@ fn join(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 
 /// `(print X ...)`: records the readable form of each value, one per line (see
 /// [`Interp::take_output`]); returns the last value, or `nil`.
-fn print_(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn print_(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     for a in args {
         let line = print::readable(a, interp.names());
         interp.push_output(line);

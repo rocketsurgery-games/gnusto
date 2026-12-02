@@ -5,6 +5,8 @@
 //! nothing); anything else is a `type-error`, so a list or function can never
 //! reach the world.
 
+use std::rc::Rc;
+
 use grue_syntax::{Expr, ExprKind, Name};
 
 use crate::env::{self, Env};
@@ -47,7 +49,7 @@ fn entity_or_nil(n: Option<Name>) -> Value {
     n.map_or(Value::Nil, Value::Entity)
 }
 
-fn player(interp: &mut Interp<'_>, _: &[Value]) -> Result<Value> {
+fn player(interp: &mut Interp, _: &[Value]) -> Result<Value> {
     interp
         .world
         .player()
@@ -55,26 +57,26 @@ fn player(interp: &mut Interp<'_>, _: &[Value]) -> Result<Value> {
         .ok_or_else(|| GrueError::unbound("The world has no player"))
 }
 
-fn loc(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn loc(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let entity = entity_arg("loc", &args[0])?;
     Ok(entity_or_nil(entity.and_then(|e| interp.world.location(e))))
 }
 
-fn is_visible(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn is_visible(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let entity = entity_arg("visible?", &args[0])?;
     Ok(Value::Bool(
         entity.is_some_and(|e| interp.world.is_visible(e)),
     ))
 }
 
-fn is_room(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn is_room(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let entity = entity_arg("room?", &args[0])?;
     Ok(Value::Bool(entity.is_some_and(|e| interp.world.is_room(e))))
 }
 
 /// `(inside? OBJ CONTAINER)`: is OBJ in CONTAINER, directly or through
 /// containers (up to ten levels, and not through a room)?
-fn inside(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn inside(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     const MAX_DEPTH: usize = 10;
     let obj = entity_arg("inside?", &args[0])?;
     let container = entity_arg("inside?", &args[1])?;
@@ -95,7 +97,7 @@ fn inside(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// `(in-room? OBJ ROOM ...)`: is OBJ's location one of the rooms?
-fn in_room(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn in_room(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let obj = entity_arg("in-room?", &args[0])?;
     let Some(location) = obj.and_then(|o| interp.world.location(o)) else {
         return Ok(Value::Bool(false));
@@ -107,7 +109,7 @@ fn in_room(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     ))
 }
 
-fn contents(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn contents(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let items = match entity_arg("contents", &args[0])? {
         Some(container) => interp
             .world
@@ -120,11 +122,11 @@ fn contents(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
     Ok(Value::list(items))
 }
 
-fn visible(interp: &mut Interp<'_>, _: &[Value]) -> Result<Value> {
+fn visible(interp: &mut Interp, _: &[Value]) -> Result<Value> {
+    let world = Rc::clone(&interp.world);
     Ok(Value::list(
-        interp
-            .world
-            .visible_objects()
+        world
+            .visible_objects(interp)?
             .into_iter()
             .map(Value::Entity)
             .collect(),
@@ -132,7 +134,7 @@ fn visible(interp: &mut Interp<'_>, _: &[Value]) -> Result<Value> {
 }
 
 /// `(exits)`: a map from direction (a string) to destination (an entity).
-fn exits(interp: &mut Interp<'_>, _: &[Value]) -> Result<Value> {
+fn exits(interp: &mut Interp, _: &[Value]) -> Result<Value> {
     Ok(Value::Map(crate::value::Map::from_pairs(
         interp
             .world
@@ -142,17 +144,18 @@ fn exits(interp: &mut Interp<'_>, _: &[Value]) -> Result<Value> {
     )))
 }
 
-fn room_description(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn room_description(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let room = match args.first() {
         Some(v) => entity_arg("room-description", v)?,
         None => None,
     };
-    Ok(Value::str(&interp.world.room_description(room)?))
+    let world = Rc::clone(&interp.world);
+    Ok(Value::str(&world.room_description(interp, room)?))
 }
 
 /// The exit of `actor`'s room in `direction`. A direction that is not a string
 /// names no exit.
-fn find_exit(interp: &Interp<'_>, op: &str, args: &[Value]) -> Result<Option<crate::state::Exit>> {
+fn find_exit(interp: &Interp, op: &str, args: &[Value]) -> Result<Option<crate::state::Exit>> {
     let actor = entity_arg(op, &args[0])?;
     Ok(match (actor, &args[1]) {
         (Some(actor), Value::Str(direction)) => interp.world.exit(actor, direction),
@@ -160,27 +163,27 @@ fn find_exit(interp: &Interp<'_>, op: &str, args: &[Value]) -> Result<Option<cra
     })
 }
 
-fn exit_exists(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn exit_exists(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::Bool(find_exit(interp, "exit?", args)?.is_some()))
 }
 
-fn exit_to(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn exit_to(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let found = find_exit(interp, "exit-to", args)?;
     Ok(entity_or_nil(found.and_then(|e| e.destination)))
 }
 
-fn exit_via(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn exit_via(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     let found = find_exit(interp, "exit-via", args)?;
     Ok(entity_or_nil(found.and_then(|e| e.via)))
 }
 
 // --- descriptions ------------------------------------------------------------
 
-fn desc(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn desc(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     describe(interp, "desc", &args[0], |w, e| w.description(e))
 }
 
-fn ldesc(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
+fn ldesc(interp: &mut Interp, args: &[Value]) -> Result<Value> {
     describe(interp, "ldesc", &args[0], |w, e| w.ldesc(e))
 }
 
@@ -191,17 +194,23 @@ fn ldesc(interp: &mut Interp<'_>, args: &[Value]) -> Result<Value> {
 /// The expression is evaluated in a fresh environment: it sees `?self`, the
 /// action bindings and the globals, not the lexical variables of the caller.
 fn describe(
-    interp: &mut Interp<'_>,
+    interp: &mut Interp,
     op: &str,
     arg: &Value,
-    get: fn(&dyn crate::WorldState, Name) -> Option<std::rc::Rc<Expr>>,
+    get: fn(&dyn crate::WorldState, Name) -> Option<Rc<Expr>>,
 ) -> Result<Value> {
     let Some(entity) = entity_arg(op, arg)? else {
         return Ok(Value::str(""));
     };
-    let Some(expr) = get(interp.world, entity) else {
+    let Some(expr) = get(&*interp.world, entity) else {
         return Ok(Value::str(""));
     };
+    eval_description(interp, entity, &expr)
+}
+
+/// Evaluates a description expression of `entity`: a string is itself, and
+/// anything else is evaluated with `?self` bound to the entity.
+pub(crate) fn eval_description(interp: &mut Interp, entity: Name, expr: &Expr) -> Result<Value> {
     if let ExprKind::Str(s) = &expr.kind {
         return Ok(Value::str(s));
     }
@@ -214,12 +223,12 @@ fn describe(
         let Some(body) = parts.get(2) else {
             return Err(GrueError::arity(format!(
                 "'fn' requires params and body, got {}",
-                grue_syntax::to_string(&expr, &interp.names)
+                grue_syntax::to_string(expr, &interp.names)
             )));
         };
         return interp.eval(body, &env);
     }
-    let value = interp.eval(&expr, &env)?;
+    let value = interp.eval(expr, &env)?;
     Ok(Value::str(&print::display(&value, &interp.names)))
 }
 
@@ -228,7 +237,7 @@ fn describe(
 /// `(prop OBJ PROP)`: a property by name. A bare symbol or keyword PROP is
 /// the name itself; any other form is evaluated and must give a keyword or a
 /// string.
-pub(crate) fn sf_prop(interp: &mut Interp<'_>, items: &[Expr], env: &Env) -> Result<Value> {
+pub(crate) fn sf_prop(interp: &mut Interp, items: &[Expr], env: &Env) -> Result<Value> {
     if items.len() != 3 {
         return Err(GrueError::arity(format!(
             "'prop' expects 2 arguments, got {}",
@@ -271,7 +280,7 @@ pub(crate) fn sf_prop(interp: &mut Interp<'_>, items: &[Expr], env: &Env) -> Res
 
 /// `(queued? EVENT)`: is the event queued? A bare symbol `name` is the event's
 /// name; any other form is evaluated to an entity.
-pub(crate) fn sf_queued(interp: &mut Interp<'_>, items: &[Expr], env: &Env) -> Result<Value> {
+pub(crate) fn sf_queued(interp: &mut Interp, items: &[Expr], env: &Env) -> Result<Value> {
     if items.len() != 2 {
         return Err(GrueError::arity(format!(
             "'queued?' expects 1 argument, got {}",

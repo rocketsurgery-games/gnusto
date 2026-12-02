@@ -2,7 +2,9 @@
 //! table's fixtures do not reach, and the places this port follows the spec
 //! where Python does not.
 
-use grue::{ErrorKind, Interp, MemoryWorld, load_sources, readable};
+use std::rc::Rc;
+
+use grue::{ErrorKind, Game, Interp, Runtime, load_sources, readable};
 
 const WORLD: &str = r#"
 (world :name "T" :player @me :start-events (tick))
@@ -25,11 +27,9 @@ const WORLD: &str = r#"
 
 fn run(src: &str) -> Result<String, ErrorKind> {
     let world = load_sources(&[("t.grue", WORLD)]).unwrap();
-    let mut names = world.names.clone();
-    let state = MemoryWorld::new(&world, &mut names);
-    let mut interp = Interp::load(&world, &state, names).map_err(|e| e.kind)?;
-    let v = interp.eval_source(src).map_err(|e| e.kind)?;
-    Ok(readable(&v, interp.names()))
+    let mut rt = Runtime::new(Rc::new(Game::new(world).unwrap())).map_err(|e| e.kind)?;
+    let v = rt.interp().eval_source(src).map_err(|e| e.kind)?;
+    Ok(readable(&v, rt.interp().names()))
 }
 
 fn ok(src: &str) -> String {

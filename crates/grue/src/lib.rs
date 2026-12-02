@@ -44,8 +44,11 @@ mod env;
 mod error;
 mod eval;
 mod forms;
+mod game;
+mod gamestate;
 mod load;
 mod print;
+mod runtime;
 mod source;
 mod state;
 mod value;
@@ -57,11 +60,15 @@ pub use effects::{
 };
 pub use env::Env;
 pub use error::{ErrorKind, GrueError, MAX_CALL_DEPTH, Result};
-pub use eval::{ACTION_BINDINGS, Interp};
+pub use eval::{ACTION_BINDINGS, Bindings, Interp};
+pub use game::{Behavior, EntityDef, EventDef, ExitDef, Game, GameError, Scope};
+pub use gamestate::{EntityState, GameState, PropertyMap, QueueEntry};
+pub use grue_syntax::{Interner, Name};
 pub use load::{LoadError, load_dir, load_sources, parse_sources};
 pub use print::{display, quote_string, readable, write_display, write_quoted, write_readable};
+pub use runtime::{Action, ActionResult, OutcomeKind, OutputLine, Runtime};
 pub use source::{Diagnostic, SourceFile, SourceMap};
-pub use state::{ENGINE_ENTITIES, EmptyWorld, MemoryWorld, WorldState};
+pub use state::{ENGINE_ENTITIES, EmptyWorld, Exit, WorldState};
 pub use value::{Builtin, BuiltinFn, Closure, Function, List, Map, Value};
 pub use world::{
     Context, DefKind, ExitTarget, GrueBehavior, GrueDefeat, GrueEvent, GrueExit, GrueFunction,

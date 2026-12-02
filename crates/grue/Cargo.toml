@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 grue-syntax = { path = "../grue-syntax" }
+imbl.workspace = true
 indexmap.workspace = true
 rustc-hash.workspace = true
 serde_json.workspace = true

@@ -143,28 +143,29 @@ impl Syms {
     }
 }
 
+/// The variables the runtime provides while an action or event runs: action
+/// bindings, entity-scope values and entity-scope functions, by exact name.
+pub type Bindings = FxHashMap<Name, Value>;
+
 /// The evaluator.
-pub struct Interp<'w> {
+pub struct Interp {
     pub(crate) names: Interner,
-    pub(crate) world: &'w dyn WorldState,
+    pub(crate) world: Rc<dyn WorldState>,
     constants: FxHashMap<Name, Value>,
     functions: FxHashMap<Name, Value>,
     natives: FxHashMap<Name, Value>,
-    bindings: FxHashMap<Name, Value>,
+    bindings: Bindings,
     depth: usize,
     syms: Syms,
     /// What `print` wrote, one entry per value, until taken.
     output: Vec<String>,
 }
 
-/// A bare evaluator's world, shared by every [`Interp::bare`].
-static EMPTY_WORLD: EmptyWorld = EmptyWorld;
-
-impl<'w> Interp<'w> {
+impl Interp {
     /// An evaluator over `world` with only the native builtins. `names` must
     /// be the interner that every [`Expr`] you will evaluate was read with,
     /// or a clone of it (see [`Interner`]).
-    pub fn new(mut names: Interner, world: &'w dyn WorldState) -> Interp<'w> {
+    pub fn new(mut names: Interner, world: Rc<dyn WorldState>) -> Interp {
         let syms = Syms::new(&mut names);
         let natives = builtins::natives(&mut names);
         Interp {
@@ -187,16 +188,12 @@ impl<'w> Interp<'w> {
     ///
     /// `names` must be a clone of `world.names`, extended by anything that
     /// built `state` from the world (see
-    /// [`MemoryWorld::new`](crate::MemoryWorld::new)).
+    /// [`Runtime::new`](crate::Runtime::new)).
     ///
     /// # Errors
     /// The error of the first constant that fails to evaluate, such as
     /// `unbound` for a forward reference.
-    pub fn load(
-        world: &GrueWorld,
-        state: &'w dyn WorldState,
-        names: Interner,
-    ) -> Result<Interp<'w>> {
+    pub fn load(world: &GrueWorld, state: Rc<dyn WorldState>, names: Interner) -> Result<Interp> {
         let mut interp = Interp::new(names, state);
         let game_defns: FxHashSet<&str> = world
             .definitions
@@ -227,9 +224,10 @@ impl<'w> Interp<'w> {
     /// An evaluator with no world: no entities, and only the built-in
     /// functions (`first`, `empty?`, ...) and natives.
     #[must_use]
-    pub fn bare() -> Interp<'static> {
+    pub fn bare() -> Interp {
         let world = crate::load_sources(&[]).expect("the built-ins load");
-        Interp::load(&world, &EMPTY_WORLD, world.names.clone()).expect("the built-ins evaluate")
+        Interp::load(&world, Rc::new(EmptyWorld), world.names.clone())
+            .expect("the built-ins evaluate")
     }
 
     fn install(&mut self, name: &str, f: &crate::world::GrueFunction) {
@@ -279,6 +277,30 @@ impl<'w> Interp<'w> {
     pub fn bind(&mut self, name: &str, value: Value) {
         let key = self.names.intern(name);
         self.bindings.insert(key, value);
+    }
+
+    /// Replaces the runtime-provided variables, returning the previous ones
+    /// (to restore when the action or event is done).
+    pub fn replace_bindings(&mut self, bindings: Bindings) -> Bindings {
+        std::mem::replace(&mut self.bindings, bindings)
+    }
+
+    /// The interner, for reading source that will be evaluated here.
+    pub fn names_mut(&mut self) -> &mut Interner {
+        &mut self.names
+    }
+
+    /// The name `text`, interned if new.
+    pub fn intern(&mut self, text: &str) -> Name {
+        self.names.intern(text)
+    }
+
+    /// The global function `name` (a game function or a built-in), if any.
+    #[must_use]
+    pub fn function(&self, name: &str) -> Option<Value> {
+        self.names
+            .get(name)
+            .and_then(|n| self.functions.get(&n).cloned())
     }
 
     /// Reads `source` and evaluates each form in order, returning the last
@@ -341,6 +363,12 @@ impl<'w> Interp<'w> {
         }
         if text.eq_ignore_ascii_case("nil") {
             return Ok(Value::Nil);
+        }
+        if let Some(v) = env::lookup(env, n).or_else(|| self.bindings.get(&n)) {
+            return Ok(v.clone());
+        }
+        if let Some(v) = self.world.global(n) {
+            return v;
         }
         self.resolve(n, env)
             .ok_or_else(|| GrueError::unbound(format!("Unbound {what}: {}", self.names.resolve(n))))
@@ -1101,7 +1129,7 @@ impl<'w> Interp<'w> {
 }
 
 /// A closure value.
-fn closure(params: Vec<Name>, body: Rc<Expr>, env: Env) -> Value {
+pub(crate) fn closure(params: Vec<Name>, body: Rc<Expr>, env: Env) -> Value {
     Value::Fn(Rc::new(Function::Closure(Closure { params, body, env })))
 }
 

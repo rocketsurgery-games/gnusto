@@ -20,7 +20,9 @@ use std::fmt::Write;
 use std::fs;
 use std::path::PathBuf;
 
-use grue::{ErrorKind, Function, Interp, MemoryWorld, Value, load_sources, quote_string};
+use std::rc::Rc;
+
+use grue::{ErrorKind, Function, Game, Interp, Runtime, Value, load_sources, quote_string};
 use grue_syntax::{Expr, ExprKind, Interner, parse_all};
 
 /// Cases the port cannot pass yet: `(id or id prefix ending in '/', reason)`.
@@ -262,11 +264,9 @@ fn run(case: &Case) -> Result<String, ErrorKind> {
                 let text = fs::read_to_string(&path).unwrap();
                 let world = load_sources(&[(&format!("{setup}.grue"), &text)])
                     .unwrap_or_else(|e| panic!("{}: fixture {setup}: {e}", case.id));
-                let mut names = world.names.clone();
-                let state = MemoryWorld::new(&world, &mut names);
-                let mut interp = Interp::load(&world, &state, names).map_err(fail)?;
-                let v = interp.eval_source(&case.src).map_err(fail)?;
-                Ok(show_value(&v, interp.names()))
+                let mut rt = Runtime::new(Rc::new(Game::new(world).unwrap())).map_err(fail)?;
+                let v = rt.interp().eval_source(&case.src).map_err(fail)?;
+                Ok(show_value(&v, rt.interp().names()))
             }
         },
     }
