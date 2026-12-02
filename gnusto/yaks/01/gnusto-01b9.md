@@ -1,7 +1,7 @@
 ---
 id: gnusto-01b9
 title: zilch (ZIL to Grue converter) in Rust
-status: hairy
+status: shaving
 type: task
 priority: 4
 created: '2026-12-02T03:20:42Z'
@@ -41,3 +41,9 @@ I'd actually like to port it. It may be quite some time before we've done all th
 picked up
 
 Decision: port zilch. Ports will carry on long after cutover, and a future zilch may reuse the Rust reader and VM. It stays in Python until this yak lands, and cutover now depends on it.
+
+#### 2026-12-02T11:18:39Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
