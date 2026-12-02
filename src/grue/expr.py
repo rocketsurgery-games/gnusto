@@ -55,7 +55,16 @@ from .sexpr import (
     parse,
     parse_param_list,
 )
-from .values import I64_MAX, I64_MIN, in_i64, is_int, type_name, values_equal
+from .values import (
+    I64_MAX,
+    I64_MIN,
+    display,
+    in_i64,
+    is_int,
+    readable,
+    type_name,
+    values_equal,
+)
 
 # Names the runtime binds implicitly while an action or event runs
 # (docs/grue-semantics.md section 2). Each reads as nil when the action did not
@@ -574,7 +583,7 @@ class EffectInterpreter:
             obj, prop, val = args[0], args[1], args[2]
             prop = self._name_of(prop)
             self.state.set_object_property(obj, prop, val)
-            self._effects_applied.append(f"set-prop {obj} {prop} = {val}")
+            self._effects_applied.append(f"set-prop {obj} {prop} = {readable(val)}")
 
         elif name == "set":
             # Two forms:
@@ -587,7 +596,7 @@ class EffectInterpreter:
             obj, prop, val = args[0], args[1], args[2]
             prop = self._name_of(prop)
             self.state.set_object_property(obj, prop, val)
-            self._effects_applied.append(f"set {obj} {prop} = {val}")
+            self._effects_applied.append(f"set {obj} {prop} = {readable(val)}")
 
         elif name == "inc":
             # (inc @obj :prop [amount]) - increment object property
@@ -602,7 +611,7 @@ class EffectInterpreter:
             self.state.set_object_property(
                 obj, prop, checked_add(current, amount, "inc")
             )
-            self._effects_applied.append(f"inc {obj} {prop} by {amount}")
+            self._effects_applied.append(f"inc {obj} {prop} by {readable(amount)}")
 
         elif name == "dec":
             # (dec @obj :prop [amount]) - decrement object property
@@ -617,7 +626,7 @@ class EffectInterpreter:
             self.state.set_object_property(
                 obj, prop, checked_sub(current, amount, "dec")
             )
-            self._effects_applied.append(f"dec {obj} {prop} by {amount}")
+            self._effects_applied.append(f"dec {obj} {prop} by {readable(amount)}")
 
         elif name == "set-in":
             # (set-in @obj '(:path :keys) value) - set nested property
@@ -628,7 +637,7 @@ class EffectInterpreter:
                 raise EvalError("'set-in' path must be a non-empty list")
             self._set_in(obj, path, value)
             path_str = ".".join(str(self._name_of(k)) for k in path)
-            self._effects_applied.append(f"set-in {obj} {path_str} = {value}")
+            self._effects_applied.append(f"set-in {obj} {path_str} = {readable(value)}")
 
         elif name == "queue":
             if len(args) < 1 or len(args) > 2:
@@ -769,14 +778,14 @@ class EffectInterpreter:
         if name in ("narrate", "emphasize", "sfx"):
             if len(args) != 1:
                 raise EvalError(f"'{name}' expects 1 argument (text), got {len(args)}")
-            self._output.append((name, None, str(args[0])))
+            self._output.append((name, None, display(args[0])))
 
         elif name == "say":
             if len(args) != 2:
                 raise EvalError(
                     f"'say' expects 2 arguments (speaker, text), got {len(args)}"
                 )
-            self._output.append(("say", str(args[0]), str(args[1])))
+            self._output.append(("say", display(args[0]), display(args[1])))
 
         # Entity + text effects.
         elif name in ("focus", "reveal"):
@@ -784,14 +793,14 @@ class EffectInterpreter:
                 raise EvalError(
                     f"'{name}' expects 2 arguments (entity, text), got {len(args)}"
                 )
-            self._output.append((name, str(args[0]), str(args[1])))
+            self._output.append((name, display(args[0]), display(args[1])))
 
         # splash: optional entity art.
         elif name == "splash":
             if len(args) == 1:
-                self._output.append(("splash", None, str(args[0])))
+                self._output.append(("splash", None, display(args[0])))
             elif len(args) == 2:
-                self._output.append(("splash", str(args[0]), str(args[1])))
+                self._output.append(("splash", display(args[0]), display(args[1])))
             else:
                 raise EvalError(
                     f"'splash' expects (text) or (entity text), got {len(args)} args"
@@ -1165,6 +1174,7 @@ class ExprEvaluator:
             "do": self._eval_do_seq,
             # String operations
             "str": self._eval_str,
+            "pr-str": self._eval_pr_str,
             "join": self._eval_join,
             # Sequence operations (Clojure stdlib)
             # NOTE: first, empty? moved to builtins.grue
@@ -1548,7 +1558,7 @@ class ExprEvaluator:
         # Otherwise, try to evaluate it as an expression with ?self bound
         new_env = Environment(bindings={"?self": entity}, parent=env)
         result = self.eval(desc, new_env)
-        return str(result) if result is not None else ""
+        return display(result)
 
     def _eval_ldesc(self, form: SList, env: Optional[Environment] = None) -> str:
         """(ldesc ENTITY)
@@ -1582,7 +1592,7 @@ class ExprEvaluator:
         # Otherwise, try to evaluate it as an expression with ?self bound
         new_env = Environment(bindings={"?self": entity}, parent=env)
         result = self.eval(ldesc, new_env)
-        return str(result) if result is not None else ""
+        return display(result)
 
     def _parse_fn(self, form: SList) -> GrueFn:
         """Parse a (fn (params) body) form into a GrueFn."""
@@ -2530,61 +2540,16 @@ class ExprEvaluator:
     # === Debug/REPL ===
 
     def _eval_print(self, form: SList, env: Optional[Environment] = None) -> Any:
-        """(print EXPR ...) - Print values to stdout.
+        """(print EXPR ...) - Print the readable form of each value to stdout.
 
-        Prints each argument on its own line with formatted output.
-        For objects, shows location, flags, and properties.
+        One value per line (spec section 4: the same printer the REPL uses).
         Returns the last value printed (or nil if none).
         """
         result: Any = None
         for item in form.items[1:]:
             result = self.eval(item, env)
-            self._print_value(result)
+            print(readable(result))
         return result
-
-    def _print_value(self, value: Any, indent: int = 0) -> None:
-        """Format and print a value."""
-        prefix = "  " * indent
-
-        if value is None:
-            print(f"{prefix}nil")
-        elif isinstance(value, bool):
-            print(f"{prefix}{str(value).lower()}")
-        elif isinstance(value, (int, float)):
-            print(f"{prefix}{value}")
-        elif isinstance(value, str):
-            # Check if it's a room or object
-            if self.state.is_room(value):
-                print(f"{prefix}@{value} (room)")
-            elif self.state.is_object(value):
-                loc = self.state.get_object_location(value)
-                print(f"{prefix}@{value}")
-                print(f"{prefix}  location: {loc or 'nil'}")
-            else:
-                # Plain string
-                print(f"{prefix}{value}")
-        elif isinstance(value, list):
-            if not value:
-                print(f"{prefix}()")
-            else:
-                print(f"{prefix}(")
-                for item in value:
-                    self._print_value(item, indent + 1)
-                print(f"{prefix})")
-        elif isinstance(value, dict):
-            if not value:
-                print(f"{prefix}{{}}")
-            else:
-                print(f"{prefix}{{")
-                for k, v in value.items():
-                    print(f"{prefix}  {k}:")
-                    self._print_value(v, indent + 2)
-                print(f"{prefix}}}")
-        elif isinstance(value, GrueFn):
-            params = " ".join(value.params)
-            print(f"{prefix}<fn ({params}) ...>")
-        else:
-            print(f"{prefix}{value}")
 
     # === Keyword as function (Clojure-style) ===
 
@@ -2786,8 +2751,18 @@ class ExprEvaluator:
             (str "hello" " " "world") => "hello world"
             (str "count: " 42) => "count: 42"
         """
-        parts = [str(self.eval(item, env)) for item in form.items[1:]]
-        return "".join(parts)
+        return "".join(display(self.eval(item, env)) for item in form.items[1:])
+
+    def _eval_pr_str(self, form: SList, env: Optional[Environment] = None) -> str:
+        """(pr-str EXPR ...) - the readable form of each argument, joined by a space.
+
+        Strings are quoted and escaped, ``nil`` is ``nil``: the form the reader
+        would read back (spec section 4).
+
+        Examples:
+            (pr-str "hi" nil :k) => "\"hi\" nil :k"
+        """
+        return " ".join(readable(self.eval(item, env)) for item in form.items[1:])
 
     def _eval_join(self, form: SList, env: Optional[Environment] = None) -> str:
         """(join SEPARATOR COLL) - join collection elements with separator.
@@ -2798,13 +2773,13 @@ class ExprEvaluator:
         """
         if len(form) != 3:
             raise EvalError(f"'join' expects 2 arguments, got {len(form) - 1}")
-        separator = str(self.eval(form.items[1], env))
+        separator = display(self.eval(form.items[1], env))
         coll = self.eval(form.items[2], env)
 
         if coll is None:
             return ""
         elif isinstance(coll, (list, tuple)):
-            return separator.join(str(item) for item in coll)
+            return separator.join(display(item) for item in coll)
         else:
             raise EvalError(f"'join' expects sequence, got {type(coll).__name__}")
 

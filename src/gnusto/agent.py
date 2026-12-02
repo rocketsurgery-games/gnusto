@@ -16,6 +16,7 @@ from grue.repl import ActionBlocked, ActionDone, ActionError, ReplEvaluator
 from grue.runtime import ActionResult, GrueRuntime
 from grue.save import list_saves, load_game, save_game
 from grue.sexpr import Keyword, SList, Symbol, parse, to_string
+from grue.values import display, readable
 
 from .commands import handle_command, render_blocks_to_text
 from .knowledge import KnowledgeGraph
@@ -1200,8 +1201,9 @@ class GameSession:
             ctx = dict(context)
             for key in TEXT_CONTEXT_KEYS:
                 value = ctx.get(key)
-                if value is not None and str(value):
-                    blocks.append(prose(str(value)))
+                text = display(value)
+                if text:
+                    blocks.append(prose(text))
         return blocks
 
     def _blocks_to_text(self, blocks: list[ContentBlock]) -> str:
@@ -1381,7 +1383,7 @@ class GameSession:
         for key, value in context or []:
             if value is None or value == "":
                 continue
-            lines.append(f"{key}: {value}")
+            lines.append(f"{key}: {readable(value)}")
         return lines
 
     def _debug_effects_lines(self, effects: Any) -> list[str]:

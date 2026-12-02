@@ -23,7 +23,7 @@ and extend it.
 (case "defn/with-args-true"                 ; unique id, "area/name"
   :src   "(defn is-takeable? (obj) (:takeable obj)) (is-takeable? @flashlight)"
   :setup mock-room                          ; fixture name, or nil (the default)
-  :tags  (:quirk :str-uses-python)          ; optional
+  :tags  (:quirk :self-evaluating-names)    ; optional
   :expect true)                             ; OR :error KIND
 ```
 
@@ -85,7 +85,6 @@ semantics-cleanup yak changes the behaviour, **flip the `:expect`/`:error`, drop
 
 | Tag | Meaning |
 |---|---|
-| `:str-uses-python` | `(str nil)` is `"None"`, `(str true)` is `"True"`, a list is `"[1, 2]"` (gnusto-5026) |
 | `:self-evaluating-names` | an unbound `@name` evaluates to itself instead of an `unknown-entity` error (gnusto-ab9e) |
 
 Some non-quirk cases pin things the port should keep and that are easy to get

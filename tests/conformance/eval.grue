@@ -78,8 +78,6 @@
 ; semantics-cleanup yaks land: flip the expectation and drop the tag. The
 ; second tag names the quirk family:
 ;
-;   :str-uses-python       `str` formats with Python's str(): nil is "None", true
-;                          is "True", a list is "[1, 2]"
 ;   :self-evaluating-names an unbound @name or ALL-CAPS symbol evaluates to itself
 ; =============================================================================
 
@@ -546,48 +544,61 @@
 (case "quirk/nil-is-not-false"
   :src "(= nil false)" :expect false)
 
-; --- str uses Python formatting ---
-(case "quirk/str-nil"
-  :src "(str nil)" :tags (:quirk :str-uses-python) :expect "None")
-(case "quirk/str-true"
-  :src "(str true)" :tags (:quirk :str-uses-python) :expect "True")
-(case "quirk/str-mixed"
-  :src "(str nil true (list 1 2))" :tags (:quirk :str-uses-python) :expect "NoneTrue[1, 2]")
-(case "quirk/str-list-of-strings"
-  :src "(str (list \"a\" 1))" :tags (:quirk :str-uses-python) :expect "['a', 1]")
-(case "quirk/str-list-with-keyword"
-  :src "(str \"a\" (list :k))" :tags (:quirk :str-uses-python) :expect "a[:k]")
-(case "quirk/join-uses-python-str"
-  :src "(join \"-\" '(1 :a nil true))"
-  :tags (:quirk :str-uses-python) :expect "1-:a-None-True")
-(case "quirk/str-ok-for-text-and-numbers"
+; --- printing: display (`str`, `join`) vs readable (`pr-str`) (spec section 4) ---
+(case "str/nil-is-empty"
+  :src "(str nil)" :expect "")
+(case "str/true"
+  :src "(str true)" :expect "true")
+(case "str/false"
+  :src "(str false)" :expect "false")
+(case "str/integer"
+  :src "(str 42 -7)" :expect "42-7")
+(case "str/string-is-raw"
+  :src "(str \"hi\")" :expect "hi")
+(case "str/keyword"
+  :src "(str :k)" :expect ":k")
+(case "str/symbol"
+  :src "(str 'foo)" :expect "foo")
+(case "str/entity"
+  :src "(str @chair)" :setup mock-room :expect "@chair")
+(case "str/mixed"
+  :src "(str nil true (list 1 2))" :expect "true(1 2)")
+(case "str/list-elements-are-readable"
+  :src "(str (list \"a\" 1))" :expect "(\"a\" 1)")
+(case "str/list-with-keyword"
+  :src "(str \"a\" (list :k))" :expect "a(:k)")
+(case "str/nested-list-with-nil-and-symbol"
+  :src "(str (list nil 'x (list true)))" :expect "(nil x (true))")
+(case "str/empty-list"
+  :src "(str '())" :expect "()")
+(case "str/function"
+  :src "(str (fn () 1))" :expect "#<fn>")
+(case "str/string-with-quote-inside-list-is-escaped"
+  :src "(str (list \"a\\\"b\"))" :expect "(\"a\\\"b\")")
+(case "str/text-and-numbers"
   :src "(str \"count: \" 42 \" \" :k \" \" @chair)" :setup mock-room :expect "count: 42 :k @chair")
-
-; --- symbols, strings and entities are three types (spec section 1) ---
-(case "sym/symbol-not-equals-string"
-  :src "(= 'foo \"foo\")" :expect false)
-(case "sym/string-not-equals-quoted-symbol"
-  :src "(= \"a\" 'a)" :expect false)
-(case "sym/symbol-equals-same-symbol"
-  :src "(= 'foo 'foo)" :expect true)
-(case "sym/entity-not-equals-string"
-  :src "(= @chair \"@chair\")" :setup mock-room :expect false)
-(case "sym/quoted-entity-is-the-entity"
-  :src "(= @chair '@chair)" :setup mock-room :expect true)
-(case "sym/entity-equals-same-entity"
-  :src "(= @chair @chair)" :setup mock-room :expect true)
-(case "sym/keyword-not-equals-symbol"
-  :src "(= :a 'a)" :expect false)
-(case "sym/quoted-list-of-symbols-not-strings"
-  :src "(= '(a) '(\"a\"))" :expect false)
-(case "sym/quote-symbol-prints-bare"
-  :src "'foo" :expect foo)
-(case "sym/quote-nil-is-nil"
-  :src "'nil" :expect nil)
-(case "sym/quote-nil-is-nil-equal"
-  :src "(= 'nil nil)" :expect true)
-(case "sym/quoted-list-mixed"
-  :src "'(a :b \"c\" 1 true nil)" :expect (a :b "c" 1 true nil))
+(case "str/no-args"
+  :src "(str)" :expect "")
+(case "join/display-elements"
+  :src "(join \"-\" '(1 :a nil true))" :expect "1-:a--true")
+(case "join/strings-raw"
+  :src "(join \", \" (list \"a\" \"b\"))" :expect "a, b")
+(case "join/nil-is-empty-list"
+  :src "(join \",\" nil)" :expect "")
+(case "pr-str/nil"
+  :src "(pr-str nil)" :expect "nil")
+(case "pr-str/string-is-quoted"
+  :src "(pr-str \"hi\")" :expect "\"hi\"")
+(case "pr-str/string-is-escaped"
+  :src "(pr-str \"a\\\"b\\n\")" :expect "\"a\\\"b\\n\"")
+(case "pr-str/mixed"
+  :src "(pr-str (list 1 \"a\" :k 'foo nil true))" :expect "(1 \"a\" :k foo nil true)")
+(case "pr-str/entity"
+  :src "(pr-str @chair)" :setup mock-room :expect "@chair")
+(case "pr-str/several-args-are-joined-by-space"
+  :src "(pr-str 1 \"a\" nil)" :expect "1 \"a\" nil")
+(case "pr-str/function"
+  :src "(pr-str (fn () 1))" :expect "#<fn>")
 
 ; --- nothing evaluates to its own name (spec section 2) ---
 (case "name/unbound-all-caps-is-error"

@@ -27,6 +27,7 @@ from .expr import (
     BehaviorSuccess, BehaviorBlocked, BehaviorRedirect, BehaviorDefault, is_truthy
 )
 from .sexpr import Entity, SExpr, Symbol, SList, Keyword, entity, to_string
+from .values import display
 
 
 # Canonical movement directions and their accepted synonyms. Exits are authored
@@ -770,7 +771,7 @@ class GrueRuntime:
             if result.context:
                 for key, value in result.context:
                     if key == "description":
-                        return str(value)
+                        return display(value)
 
         # Fall back to ldesc (may be static string or dynamic fn)
         if room.ldesc:
@@ -836,13 +837,13 @@ class GrueRuntime:
                     evaluator = ExprEvaluator(self, self._functions)
                     env = Environment(bindings={"?self": entity(entity_name)})
                     result = evaluator.eval(body, env)
-                    return str(result) if result is not None else ""
+                    return display(result)
 
         # Other expression: try to evaluate it
         evaluator = ExprEvaluator(self, self._functions)
         env = Environment(bindings={"?self": entity(entity_name)})
         result = evaluator.eval(ldesc, env)
-        return str(result) if result is not None else ""
+        return display(result)
 
     def get_object_fdesc(self, obj_name: str) -> str:
         """Get an object's description for room listings.
@@ -871,7 +872,7 @@ class GrueRuntime:
             if result.context:
                 for key, value in result.context:
                     if key == "description":
-                        return str(value)
+                        return display(value)
 
         # Fall back to ldesc (which may be dynamic)
         if obj.ldesc:

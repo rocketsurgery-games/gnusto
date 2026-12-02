@@ -1507,8 +1507,9 @@ Standard library functions for working with strings and lists:
 
 | Function | Arguments | Returns | Description |
 |----------|-----------|---------|-------------|
-| `str` | ARGS... | string | Concatenate arguments into string |
-| `join` | SEP LIST | string | Join list elements with separator |
+| `str` | ARGS... | string | Concatenate the **display** form of each argument (see below) |
+| `pr-str` | ARGS... | string | The **readable** form of each argument, joined by a space |
+| `join` | SEP LIST | string | Join the display form of list elements with a separator |
 | `list` | ARGS... | list | Construct list from arguments |
 | `range` | END or START END [STEP] | list | Generate integer sequence |
 | `nth` | LIST N | any | Get nth element (0-indexed) |
@@ -1520,6 +1521,30 @@ Standard library functions for working with strings and lists:
 | `cons` | ELEM LIST | list | Prepend element to list |
 | `concat` | LISTS... | list | Concatenate lists |
 | `get-in` | TARGET KEYS [DEFAULT] | any | Traverse nested structure via list of keys |
+
+**Printing.** There is one printer with two modes (`docs/grue-semantics.md`
+section 4). *Display* (`str`, `join`, the text of `narrate`/`say`/... and of
+`:description`/`:ldesc` functions) shows strings raw and `nil` as nothing.
+*Readable* (`pr-str`, `print`, the REPL, traces, `effects_applied`, debug and
+error messages) is the form the reader would read back: strings are quoted and
+escaped and `nil` is `nil`. A collection always prints its elements readable,
+as Clojure does.
+
+| Value | `str` (display) | `pr-str` (readable) |
+|---|---|---|
+| `nil` | `` (empty) | `nil` |
+| `true` / `42` | `true` / `42` | `true` / `42` |
+| `"hi"` | `hi` | `"hi"` |
+| `:k` / `'foo` / `@door` | `:k` / `foo` / `@door` | `:k` / `foo` / `@door` |
+| `(list 1 "a" :k)` | `(1 "a" :k)` | `(1 "a" :k)` |
+| a function | `#<fn>` | `#<fn>` |
+
+```scheme
+(str "You have " 3 " coins")   ; => "You have 3 coins"
+(str "x=" nil "!")             ; => "x=!"
+(str (list "a" nil))           ; => "(\"a\" nil)"
+(pr-str "hi" nil)              ; => "\"hi\" nil"
+```
 
 #### Higher-Order Collection Functions
 

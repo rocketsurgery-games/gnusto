@@ -142,7 +142,9 @@ There are two printed forms of a value:
 | function | `#<fn>` | `#<fn>` |
 
 Collections always print their elements in readable form, as Clojure does.
-(pending: `gnusto-5026`)
+
+`str`, `join` and the text of output effects use display; `pr-str`, `print`, the
+REPL, traces and error messages use readable.
 
 ## 5. Collections
 

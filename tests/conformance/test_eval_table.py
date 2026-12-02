@@ -45,7 +45,6 @@ ERROR_KINDS = {
 }
 TAGS = {
     ":quirk",
-    ":str-uses-python",
     ":self-evaluating-names",
 }
 OPS = {"eval", "read", "roundtrip"}

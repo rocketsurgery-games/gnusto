@@ -87,3 +87,57 @@ def values_equal(a: Any, b: Any) -> bool:
     if ta in ("entity", "string"):
         return str.__eq__(a, b)
     return a == b
+
+
+# --- Printing (docs/grue-semantics.md section 4) ------------------------------
+#
+# One printer, two modes. DISPLAY is for text the player reads (`str`, `join`,
+# output effects): strings appear raw and nil appears as nothing. READABLE is the
+# form the reader would read back (`pr-str`, the REPL, traces, error messages):
+# strings are quoted and escaped. Collections print their elements READABLE in
+# both modes, as Clojure does.
+
+
+def quote_string(s: str) -> str:
+    """A string in readable form: double quotes, escapes ``\\\\ \\" \\n \\t``."""
+    s = s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return '"' + s.replace("\t", "\\t") + '"'
+
+
+def readable(v: Any) -> str:
+    """The readable form of any value."""
+    return _print(v, display_mode=False)
+
+
+def display(v: Any) -> str:
+    """The display form of any value."""
+    return _print(v, display_mode=True)
+
+
+def _print(v: Any, display_mode: bool) -> str:
+    from .sexpr import SList, to_string
+
+    t = type_name(v)
+    if t == "nil":
+        return "" if display_mode else "nil"
+    if t == "boolean":
+        return "true" if v else "false"
+    if t == "integer":
+        return str(int(v))
+    if t == "string":
+        return str(v) if display_mode else quote_string(str(v))
+    if t == "entity":
+        return str(v)
+    if t == "keyword":
+        return f":{v.name}"
+    if t == "symbol":
+        return v.name
+    if t == "list":
+        return "(" + " ".join(readable(x) for x in v) + ")"
+    if t == "map":
+        return "{" + " ".join(f"{readable(k)} {readable(x)}" for k, x in v.items()) + "}"
+    if t == "function":
+        return "#<fn>"
+    if isinstance(v, SList):  # an unevaluated form carried as data
+        return to_string(v)
+    return str(v)
