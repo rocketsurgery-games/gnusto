@@ -1,7 +1,7 @@
 ---
 id: gnusto-f4f4
 title: 'grue crate: world, evaluator, runtime (the embeddable core)'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:29Z'
@@ -22,3 +22,9 @@ Design points (see [the research dok](/doks/topics/rust-port.md)):
 - `enum Mutation` and `enum EngineAction` as the single effect vocabulary, matched exhaustively by the runtime and by frotz
 
 Done when every `grue-test` test passes under Rust with traces identical to Python.
+
+#### 2026-12-02T05:28:37Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-4ef2 · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving

@@ -1,7 +1,7 @@
 ---
 id: gnusto-4ef2
 title: 'grue: world model and loader (forms)'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:30Z'
@@ -17,3 +17,9 @@ Port `forms.py` + `parser.py`: the top-level form registry becomes a `match`, `G
 ## Acceptance
 
 Add a `--dump-world` JSON emitter on the Python side and diff the Rust dump against it for every game.
+
+#### 2026-12-02T05:28:37Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
