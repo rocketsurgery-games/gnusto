@@ -1,7 +1,7 @@
 ---
 id: gnusto-2fe7
 title: 'One mutation path: remove inline event mutations and EffectExecutor'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:27Z'
@@ -22,3 +22,9 @@ Also fix `inc`/`dec` reading a stored `0`/`false` through Python truthiness (`ge
 *rust-port-planner*
 
 Rescoped by [gnusto-3ec3](/gnusto/yaks/3e/gnusto-3ec3.md). Do this after [gnusto-70f5](/gnusto/yaks/70/gnusto-70f5.md) (effects as constructor calls), so test `:setup`, inline test setup and the REPL feed constructor-built effect lists to the one engine. The only game code using inline mutation is `pick-direction` in `lurkinghorror/elevator.grue` (15 hits in the instrumented run): rewrite it to return effects. Then delete `EffectExecutor` and `allow_mutations`.
+
+#### 2026-12-02T09:38:06Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
