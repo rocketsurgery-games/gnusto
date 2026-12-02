@@ -1,7 +1,7 @@
 ---
 id: gnusto-4cef
 title: Cargo workspace on the rust-port branch
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:28Z'
@@ -43,3 +43,15 @@ Decision: `crates/*` member glob errors on an empty dir, so the commit carries a
 Decision: rust-toolchain.toml uses channel "stable" plus rustfmt/clippy components; workspace rust-version = 1.85 (edition 2024 minimum), machine has 1.95.
 Decision: lints = unsafe_code forbid; clippy `all` warn; pedantic subset enabled lint-by-lint (doc_markdown, manual_let_else, match_same_arms, uninlined_format_args, ...), not the whole group.
 Evidence: scripts/check (fmt, clippy -D warnings, test) passes on the stub workspace. Conformance diff not yet wired, as briefed.
+
+#### 2026-12-02T04:43:44Z
+
+*syntax-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI1bwJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T04:43:44Z
+
+*syntax-1 · kind: change · section: none*
+
+No user-facing change.
