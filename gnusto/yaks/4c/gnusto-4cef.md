@@ -34,3 +34,12 @@ Starting yak 1 as syntax-1. date -u: Wed Dec  2 04:39:13 UTC 2026
 yaks path: /Users/joel/.local/share/yaks/farms/gnusto-1c3711bf/gnusto/yaks/4c/gnusto-4cef.md
 toplevel: /Users/joel/Library/Application Support/delta/worktrees/861snvv88d6v/gnusto
 Branch rust-port (cut from main d6e32c2). Plan: Cargo.toml workspace (resolver 3, edition 2024), rust-toolchain.toml, .gitignore, scripts/check (fmt, clippy, test; conformance diff and sexpr fixtures added later), AGENTS.md "Rust port" section.
+
+#### 2026-12-02T04:43:43Z
+
+*syntax-1*
+
+Decision: `crates/*` member glob errors on an empty dir, so the commit carries a stub `grue-syntax` crate (empty lib.rs, filled in by gnusto-91f3).
+Decision: rust-toolchain.toml uses channel "stable" plus rustfmt/clippy components; workspace rust-version = 1.85 (edition 2024 minimum), machine has 1.95.
+Decision: lints = unsafe_code forbid; clippy `all` warn; pedantic subset enabled lint-by-lint (doc_markdown, manual_let_else, match_same_arms, uninlined_format_args, ...), not the whole group.
+Evidence: scripts/check (fmt, clippy -D warnings, test) passes on the stub workspace. Conformance diff not yet wired, as briefed.
