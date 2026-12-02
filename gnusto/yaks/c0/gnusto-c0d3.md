@@ -30,3 +30,9 @@ We should look for models that can realistically run on a consumer GPU with room
 - Conclusion: 4B base model needs fine-tuning OR a simpler task scope
 
 **Next:** Try 8B, then focus on input-parsing-only mode (c0d3.1).
+
+#### 2026-12-02T03:50:07Z
+
+*rust-port-planner*
+
+Port note: local models go through `lm`'s OpenAI-compatible backend (mlx_lm.server, llama.cpp, Ollama), so the evaluation work waits for the Rust agent loop [gnusto-f8c3](/gnusto/yaks/f8/gnusto-f8c3.md). The LoRA pipeline (.3) is offline Python or MLX training, separate from the runtime, but the freeze holds it until `lm` is ready ([gnusto-748d](/gnusto/yaks/74/gnusto-748d.md)). GBNF or grammar-constrained decoding (.1) becomes an `lm` backend option.
