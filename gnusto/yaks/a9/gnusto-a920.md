@@ -1,7 +1,7 @@
 ---
 id: gnusto-a920
 title: 'grue-analysis: render manifest and briefs'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:35Z'
@@ -37,3 +37,15 @@ Decision: assemble_style / assemble_brief / render_aspect take (&VisualStyle, &I
 Decision: render_reads returns an ordered de-duplicated Vec, not a set (Python's set order varies per run); lint_render returns the same LintFinding type as lint, with py_repr/py_list helpers so messages like "['a', 'b']" match Python byte for byte.
 Decision: the frotz render report is library code, not test-only: render_report(world, path, RenderOptions) -> (text, fails) and render_json(world, path) write exactly the CLI output (json.dumps indent=2 with ensure_ascii escapes), plus find_asset / orphan_assets / assets_dir / SUPPORTED_IMAGE_EXTS (the lookup frotz, filfre fill and gnusto each duplicate in Python). The later frotz CLI yak only has to print.
 Evidence: fixtures/render: 10 hand cases (every test_render.py scenario plus selector shapes, locality, event beats, unicode/escape/quote JSON, falsy/odd style hooks, orphans/missing with odd file names) each run through frotz.cli.main in 7 flag combinations with real asset dirs, + 4 game dirs x 7 runs; also style/aspect per kind (5 kinds), assembled brief+aspect per manifest entry, and resolve_asset_key for every selector (21 resolutions, incl. error kinds). 227 + 188 = 415 outputs compared, identical. Checked the test can fail: changing "Palette: " fails both. 35 unit tests ported from test_render.py (render_units.rs). scripts/check green.
+
+#### 2026-12-02T14:42:07Z
+
+*analysis-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI-2cJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T14:42:07Z
+
+*analysis-1 · kind: change · section: none*
+
+No user-facing change.
