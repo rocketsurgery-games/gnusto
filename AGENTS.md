@@ -161,7 +161,9 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   Python oracle and the games stay in step.
 - **Gate:** `scripts/check` runs `cargo fmt --check`, `cargo clippy --workspace --all-targets
   -- -D warnings` and `cargo test --workspace`. It must pass before committing. The
-  Python-vs-Rust conformance diff gets added to it later.
+  Python-vs-Rust conformance diff gets added to it later. It first runs
+  `scripts/sexpr_fixtures.py` (via `uv`), which regenerates the gitignored
+  `crates/grue-syntax/tests/fixtures/` that the `grue-syntax` round-trip test compares against.
 - **Crates** (`crates/`):
   - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
   - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)

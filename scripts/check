@@ -4,6 +4,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+# Python reader output for every game file; the grue-syntax round-trip test diffs against it.
+uv run python scripts/sexpr_fixtures.py
+
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
