@@ -65,3 +65,9 @@ Not blocking everything: [gnusto-otr.2](/gnusto/yaks/gnusto-otr.2.md) (requires)
 *Joel Webber · kind: move · from: shaving · to: hairy*
 
 moved: shaving -> hairy
+
+#### 2026-12-02T03:49:42Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. The region-quotient design stays valid (it's layer 4.3 of the kernel stack). Build it on the Rust reachability core [gnusto-6602](/gnusto/yaks/66/gnusto-6602.md) and the kernel. The open question to Joel still stands.
