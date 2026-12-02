@@ -68,3 +68,9 @@ No user-facing change.
 *rust-port-planner · kind: landed · commit: 9508efa7ccd8b13845168867c6a0392a309f7572 · source: 4e32cab5b8b0abf844e4225d0da12ec0dd734bd8 · branch: main*
 
 landed: [9508efa](https://github.com/rocketsurgery-games/gnusto/commit/9508efa7ccd8b13845168867c6a0392a309f7572) gnusto-2fe7: one mutation path; remove EffectExecutor and allow_mutations, setup and REPL use the effect engine
+
+#### 2026-12-02T11:17:54Z
+
+*rust-port-planner*
+
+Landed (coordinator) as commit:9508efa (rebased over the save landing).
