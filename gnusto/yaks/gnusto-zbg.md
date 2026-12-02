@@ -29,3 +29,9 @@ Options to consider:
 2. HOFs with mandatory effect annotations
 3. HOFs with conservative 'unknown effects' fallback
 4. Full HOF support with flow-sensitive analysis (complex)
+
+#### 2026-12-02T03:49:50Z
+
+*rust-port-planner*
+
+Port note: research and doc only. Answer it against the Rust effect analyzer [gnusto-eed5](/gnusto/yaks/ee/gnusto-eed5.md), where an exhaustive match on the Mutation enum makes 'unknown effects' a typed case rather than a silent miss. Related: the semantics audit [gnusto-3ec3](/gnusto/yaks/3e/gnusto-3ec3.md).
