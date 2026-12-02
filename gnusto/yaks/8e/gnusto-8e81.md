@@ -59,4 +59,4 @@ Decision: Clojure-like value semantics, and more broadly, take the port as the c
 - A symbol ≠ a string.
 - An unknown bare symbol is an unbound-symbol error. `@entity` literals stay self-evaluating.
 
-First step when picked up: grep the games for code that relies on the old behaviour (ALL-CAPS self-evaluation in converted ZIL especially), and fix it in the same change. The wider audit is [gnusto-5f00](gnusto-5f00).
+First step when picked up: grep the games for code that relies on the old behaviour (ALL-CAPS self-evaluation in converted ZIL especially), and fix it in the same change. The wider audit is [gnusto-3ec3](/gnusto/yaks/3e/gnusto-3ec3.md).
