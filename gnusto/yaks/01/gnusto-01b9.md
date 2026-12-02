@@ -53,3 +53,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `zilch-1` on `rust-port`, in a new `crates/zilch` crate only. Evidence: `scripts/check` green; Rust zilch output byte-identical to Python `zilch --stdout` on every ZIL source tree available (tests/zil fixtures plus any game `source/` dirs); `tests/zil` cases ported. Judge: coordinator.
+
+#### 2026-12-02T11:20:57Z
+
+*zilch-1*
+
+Start: 2026-12-02T11:20Z (date -u: Wed Dec 2 11:20:41 UTC 2026). Toplevel: /Users/joel/Library/Application Support/delta/worktrees/4tjga7cj3apb/gnusto. Branch rust-port fetched from sibling worktree mwkp8p0245db, HEAD bcd7b2a.
