@@ -36,3 +36,15 @@ Claim: worker `runtime-1` on `rust-port`, arc 190e → 6600 → ecb4. The gate: 
 *runtime-1*
 
 Start: 2026-12-02T13:09:08Z; toplevel: /Users/joel/Library/Application Support/delta/worktrees/89qbd6tjsbz2/gnusto; branch rust-port @ 49284fa (fetched from sibling worktree q73zmx8qy6r6).
+
+#### 2026-12-02T17:02:14Z
+
+*runtime-1*
+
+Plan and Decisions (before coding).
+Decision: new crate `crates/grue-test` (lib `grue_test` + bin `grue-test`), as AGENTS.md's crate list already says. Not in `grue`: it depends on clap and sha2, which the embeddable language crate should not. `grue` already exports what it needs (`Runtime`, `dump_state`, `canonical_json`, `encode_value` live in `grue` because the save cross-check shares them).
+Decision: the runner is a line-by-line port of dsl.py: same form dispatch, the same quirks that reach a trace (e.g. `not-queued?` does not strip the `@`, so `(not-queued? @x)` is vacuously true; `death?`/`victory?` with no such context key is `None != false`, a failure; `context?`/`prop?` compare with Python's loose `==`: an entity equals the string of its name, `0 == false`, `nil` in `prop?` is the string "nil"). Test-file `defn`s are replayed into each fresh runtime's interpreter (Python shares one function dict across tests).
+Decision: world cache: Python reloads the world per test file; Rust loads each world directory once per run and gives each test a fresh `Runtime` over the shared `Game`.
+Decision: directory discovery is sorted (Python's glob order is the filesystem's) and skips `target/`, `.git/`, `.venv/`, `node_modules/`; trace output is per file so order never shows in `diff -r`.
+Decision: failure message text for malformed tests is kept where it is a plain string, but Python reprs of odd forms are not reproduced; every one of the 720 real tests passes, so failure lists are empty in the traces.
+Gate: `scripts/trace_conformance.sh` (Python `uv run grue-test games/ --trace A` vs Rust `grue-test games/ --trace B`, `diff -r A B`), wired into `scripts/check` after `cargo test`.
