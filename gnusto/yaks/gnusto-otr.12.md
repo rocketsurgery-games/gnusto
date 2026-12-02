@@ -34,3 +34,9 @@ BOUNDS: the rigorous DESIGN-TOOL answers the user wants (dependency chart) live 
 *Joel Webber*
 
 STRATEGIC CONTEXT (cross-ref [gnusto-266.5](/gnusto/yaks/gnusto-266.5.md)). The forward tools tangled on this cluster (otr.12 reach, otr.4 deadends, otr.7 solutions, otr.9 statediff, otr.10 whatif) currently depend on otr.14 + otr.15, which are defects of the OLD explorer.py. The kernel restart (266.5) is a ground-up replacement intended to SUPERSEDE explorer.py + deferred/ (hard cutover at parity, per the design doc). Mapping: otr.15 (snapshot vs replay) is already solved by kernel.step; otr.14 (sound ref selection / region quotient) continues as kernel layers 4.1 ([gnusto-5c82](/gnusto/yaks/5c/gnusto-5c82.md)) + 4.3. RECOMMENDATION for whoever picks these up: do NOT invest in the old explorer -- once the kernel stack + layers reach parity, re-root these forward tools on kernel + differential harness and re-point their deps off otr.14/otr.15. Not restructuring deps now; recording so the plan is legible.
+
+#### 2026-12-02T03:49:28Z
+
+*rust-port-planner*
+
+Slaughtered: diagnosis of the old explorer, which is retired, not ported. Defect A was fixed by otr.13. Defect B lives on as the region-quotient design on [gnusto-otr.14](/gnusto/yaks/gnusto-otr.14.md). Defect C is moot ([gnusto-otr.15](/gnusto/yaks/gnusto-otr.15.md)). Sound `reach`/`analyze` are rebuilt on the Rust kernel in [gnusto-320f](/gnusto/yaks/32/gnusto-320f.md).
