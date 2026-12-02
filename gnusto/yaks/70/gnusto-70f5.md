@@ -71,3 +71,9 @@ Milestone 2: runtime (effects.py, errors.py, EffectInterpreter on typed values),
 *effects-1*
 
 Milestone 3: pytest 1180 passed/6 skipped, grue-test 720, frotz lint clean (lh, zork1, testgame). frotz backward/effects walk calls (queue/quote branches removed, set-prop gone); lint + render read the new spellings. Trace diff vs baseline: outcomes/output/state digests identical on all 6587 steps; diffs only in effects_applied wording (set-prop->set; elevator direction set now an effect), context/reason (blocked :reason death dropped; hacker success message), one redirect form text. Remaining: conformance cases, docs/skills/AGENTS, eval.grue quasi cases check, REPL, final greps.
+
+#### 2026-12-02T09:29:49Z
+
+*effects-1*
+
+Milestone 4: conformance table +effects/ cases (487 conformance pass), bad-effect error kind added to table driver. Test DSL/REPL/:setup untouched (EffectExecutor, gnusto-2fe7). Now docs/skills/AGENTS.
