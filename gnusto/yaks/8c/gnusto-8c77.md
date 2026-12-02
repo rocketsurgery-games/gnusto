@@ -44,3 +44,9 @@ an overlay for detail).
 #### 2026-06-21T00:12:00Z
 
 UI FOLLOW-UP NEEDED (from Epic B). The auto-map's data/graph is the backbone for Epic B's summonable MAP PAGE + floating locator ([gnusto-4ac5.2](/gnusto/yaks/4a/gnusto-4ac5.2.md)), which is DEFERRED until this lands. When building/landing auto-map, leave a note in the PR that it needs a panel-stream UI: restyle the explored map as a drawn/inked MAP PAGE (not a node graph) summoned on demand, plus an optional minimal floating "you are here" locator. The comic-idiom map UI is tracked under [gnusto-4ac5.2](/gnusto/yaks/4a/gnusto-4ac5.2.md); this yak owns the underlying graph/layout.
+
+#### 2026-12-02T03:50:00Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. The backend half is built in Rust after the web server port [gnusto-54d5](/gnusto/yaks/54/gnusto-54d5.md); the Svelte half is unchanged.
