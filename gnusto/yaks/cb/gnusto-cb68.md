@@ -1,7 +1,7 @@
 ---
 id: gnusto-cb68
 title: 'grue-test --trace: golden per-step JSONL trace of every test'
-status: shaving
+status: shorn
 type: task
 priority: 1
 created: '2026-12-02T03:20:25Z'
@@ -112,3 +112,15 @@ Evidence:
 - `uv run pytest -q` -> "889 passed, 6 skipped in 15.85s"
 - no '/Users' strings in traces (grep -l empty).
 Not done: no Rust-side check, no new pytest for trace (determinism covered by diff -r evidence only).
+
+#### 2026-12-02T05:04:16Z
+
+*oracle-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI1a-ZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T05:04:16Z
+
+*oracle-1 · kind: change · section: none*
+
+No user-facing change.
