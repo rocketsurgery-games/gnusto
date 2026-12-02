@@ -10,7 +10,7 @@ depends_on:
 - gnusto-91f3
 tags:
 - rust
-needs: human
+needs: agent
 ---
 
 Port `src/zil/*` and `src/grue/converter.py` (independent of the evaluator); `tests/zil` (86) and `test_grue_converter.py` become golden pairs. Whether to port it at all is an open question (see its ask).
@@ -28,3 +28,9 @@ Should zilch be ported at all? It's an authoring tool used once per game convers
 - C. Delete it at cutover.
 
 Lean: **C**, unless you still run it on new games. If you do, B.
+
+#### 2026-12-02T03:31:25Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+I'd actually like to port it. It may be quite some time before we've done all the ports we want to. And a future version might want to rely on Rust constructs from the VM or parser.
