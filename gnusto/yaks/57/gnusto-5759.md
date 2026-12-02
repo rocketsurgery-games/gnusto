@@ -1,7 +1,7 @@
 ---
 id: gnusto-5759
 title: 'grue-analysis: mapgraph'
-status: shaving
+status: shorn
 type: task
 priority: 3
 created: '2026-12-02T03:20:35Z'
@@ -35,3 +35,15 @@ Decision: API is build_map -> MapReport {room_count, exit_count, blocked_count, 
 Decision: Python's ex.blocked-is-None check is dropped: ExitTarget is To|Blocked, so a to-less exit always has a message (the loader guarantees it).
 Decision: "dark" is :lit exactly false, as Python's `is False`; :lit 0 / nil is not dark (pinned by a fixture case).
 Evidence: fixtures/map: 6 hand cases (test_map.py's CLEAN/DANGLING/nil-location plus unnamed world, dark rooms, odd directions, multi-source frontier, via/visible sort order, empty world) and 4 game dirs, each run through frotz.cli.main as plain, --rooms, --dot, --strict, --strict-refs: 30 + 20 = 50 outputs (stdout and exit status), all identical in Rust. test_map.py's 6 unit tests ported plus a strict-gate test. scripts/check green.
+
+#### 2026-12-02T14:20:24Z
+
+*analysis-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI-2cJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T14:20:24Z
+
+*analysis-1 · kind: change · section: none*
+
+No user-facing change.
