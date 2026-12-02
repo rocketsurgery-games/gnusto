@@ -84,3 +84,13 @@ Claim: worker `values-1` (Delta subthread) takes the values arc on `main` in ord
 *values-1*
 
 Start: Wed Dec  2 06:14:38 UTC 2026 · toplevel /Users/joel/Library/Application Support/delta/worktrees/xs9wtjyt6qaj/gnusto · worker values-1 on main @ 585a54a
+
+#### 2026-12-02T06:14:41Z
+
+*values-1*
+
+Decision: entity = `grue.values.Entity`, a `str` subclass (`__slots__=()`), created wherever an `@name` is read (reader literal, `expect_symbol` in forms.py, quote_to_data, save loader). Rejected a standalone frozen class: every name-keyed table (world dicts, GameState, saves, frotz domains, JSON) uses plain names and would need wrapping at ~190 sites; with a str subclass they keep working and Python `==` stays name equality internally. The *language* `=` is `values_equal` (type-strict), so `(= @door "@door")` is false.
+Decision: quoted symbols become `sexpr.Symbol` (already an AST type, equal only to Symbols). `'@x` and `@x` are Entities; `'nil` is nil.
+Decision: `?` is part of the name. params/let/for/match bindings keyed by exact spelling; `GrueFn.params`/`GrueBehavior.params`/`param_types` keep the `?`. Action bindings (?self ?actor ?with ?on ?in ?to ?topic ?direction ?value) read nil when unset; any other unbound name is `unbound`.
+Decision: typed behavior params are coerced at the action boundary (`GrueRuntime.do`): `:symbol` -> Symbol, `:string` -> str (so `(do @pc :login xyzzy)` still works), `@names` -> Entity. One place where the text/LLM interface (strings) meets the typed language.
+Decision: type errors / overflow are small EvalError subclasses (GrueTypeError, GrueOverflowError); the table driver maps by class. gnusto-ab9e generalizes error kinds.
