@@ -7,10 +7,9 @@ implement exactly this, and neither VM's host-language behaviour is part of the
 language. The conformance suite (`tests/conformance/`, `docs/conformance.md`)
 is the executable form of this document.
 
-Status: **target**. The Python runtime is being brought into line by the
-port-prep yaks; each rule below names the yak that lands it while it is still
-pending. When a rule lands, drop its `(pending: ...)` marker. Only the saves
-rule (section 9) is still pending.
+Status: **implemented**. The Python runtime follows every rule here; the Rust
+port implements the same. A future change to the language changes this
+document first, in the same commit as the runtime and the games.
 
 The guiding rule: Grue is a small, pure, Clojure-flavoured Lisp. When this
 document is silent, do what Clojure does, unless Clojure relies on syntax or
