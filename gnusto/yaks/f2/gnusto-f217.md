@@ -48,3 +48,18 @@ Claim: worker `core-1` on `rust-port`, arc f217 → e662 → 0183, one commit ea
 *core-1*
 
 Start 2026-12-02T11:20:47Z; toplevel /Users/joel/Library/Application Support/delta/worktrees/mwkp8p0245db/gnusto; branch rust-port @ bcd7b2a (fetched from sibling worktree q73zmx8qy6r6/gnusto)
+
+#### 2026-12-02T12:26:55Z
+
+*core-1*
+
+Plan and Decisions (f217, written before coding; see the final summary note for the outcome).
+
+Decision: map = `indexmap::IndexMap<Value, Value, FxBuildHasher>` wrapped in `GrueMap`. `Value` implements `Eq`+`Hash` with exactly Grue `=` (type-strict, structural, map hash is order-independent, function by pointer), so key lookup is Grue equality and `assoc` on an existing key keeps its position (IndexMap::insert), as the spec requires. No hand-rolled map.
+Decision: call depth = counter in `call_closure` (cap 1000, `recursion-limit`), and `stacker::maybe_grow` at every `eval` (and in the recursive printer/equality/hash) so the native stack can never be the thing that stops a program. No dedicated big-stack thread: embedders (the REPL, tests, the TUI) keep running on whatever thread they have.
+Decision: entities, keywords and symbols are `grue_syntax::Name`s from the world's interner (entity names include the `@`). `Interner` gains `#[derive(Clone)]` so the evaluator can own a copy of the world's interner; the `Name`s stay valid.
+Decision: the evaluator is `Interp<W: WorldState>`; `WorldState` is READ-ONLY queries (what `ExprEvaluator` calls on `runtime.py`: has_entity, player, location, property/has_property, is_visible, is_room, contents, visible_objects, exits, exit, is_queued, description/ldesc, room_description). Mutation belongs to the effect-application yak. `MemoryWorld` is the in-memory impl built from a `GrueWorld` (no darkness/`:describe` behaviors in `visible_objects`/`room_description`: those need the runtime's `lit?`).
+Decision: `GrueWorld.definitions: Vec<(DefKind, String)>` added to the loader (Python's `world.definitions`), so constants are evaluated once at load, in order, each seeing only the earlier defs.
+Decision: threading forms, `condp` and `cond->` do not build quoted forms like Python; they bind the value(s) to hidden variables (names containing a space, so no source text can spell them) and evaluate a synthesized call form. Same semantics, no `quote` wrapping of symbols/nil.
+Decision: closure bodies are `Rc<Expr>` (cloned out of the tree when `fn` is evaluated); the AST stays owned and un-Rc'd.
+Spec-vs-Python gaps I resolve toward the spec (to be raised with `yaks ask`): (1) `nil` is the empty sequence for map/filter/remove/keep/reduce/some/every?/for/doseq/rest/nth/list-set (Python raises type-error); (2) bare names of builtins and global functions are values (`(reduce + 0 xs)`, `(map first xs)`; Python: unbound); a lexical variable bound to a function shadows a builtin or global of the same name in head position (Python: the global wins); (3) a `nil` pattern in `match` matches nil (Python: never matched); (4) `(fn (x) a b)` wraps several body forms in `do` (Python silently drops all but the first); (5) bare `score`/`moves` do not read player properties (not in the spec). Strings: kept as Python/the table have them for `count`/`nth`/`rest` (the table pins `(nth "ab" 2)` as `index`).
