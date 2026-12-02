@@ -1,7 +1,7 @@
 ---
 id: gnusto-ab9e
 title: Stable error kinds and an explicit recursion limit
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:27Z'
@@ -18,3 +18,9 @@ Engine errors are a mix of `EvalError`, `ValueError` and arbitrary Python except
 *rust-port-planner*
 
 Also owns evaluate-once constants (spec §2): top-level `def` evaluated once at load, in order, instead of on every read (80 reads in the test run). Error kinds are listed in spec §8.
+
+#### 2026-12-02T09:38:06Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
