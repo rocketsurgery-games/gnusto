@@ -1,7 +1,7 @@
 ---
 id: gnusto-otr.12
 title: frotz reach returns NO after exploring only ~16 states (winnability oracle
-status: hairy
+status: dead
 type: task
 priority: 2
 created: '2026-07-13T20:58:12Z'
@@ -40,3 +40,9 @@ STRATEGIC CONTEXT (cross-ref [gnusto-266.5](/gnusto/yaks/gnusto-266.5.md)). The 
 *rust-port-planner*
 
 Slaughtered: diagnosis of the old explorer, which is retired, not ported. Defect A was fixed by otr.13. Defect B lives on as the region-quotient design on [gnusto-otr.14](/gnusto/yaks/gnusto-otr.14.md). Defect C is moot ([gnusto-otr.15](/gnusto/yaks/gnusto-otr.15.md)). Sound `reach`/`analyze` are rebuilt on the Rust kernel in [gnusto-320f](/gnusto/yaks/32/gnusto-320f.md).
+
+#### 2026-12-02T03:50:10Z
+
+*rust-port-planner · kind: move · from: hairy · to: dead · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> dead
