@@ -41,3 +41,10 @@ Claim: worker `golden-1` (Delta subthread), coordinated by `rust-port-planner`.
 Started. date -u: Wed Dec  2 04:36:12 UTC 2026
 yaks path: /Users/joel/.local/share/yaks/farms/gnusto-1c3711bf/gnusto/yaks/77/gnusto-7718.md
 git toplevel: /Users/joel/Library/Application Support/delta/worktrees/81779mqm4e1s/gnusto (branch main)
+
+#### 2026-12-02T04:50:05Z
+
+*golden-1*
+
+Baseline before any change: `uv run pytest -q` -> 889 passed, 6 skipped; `uv run grue-test . -q` -> All 693 tests passed.
+Plan: table = tests/conformance/eval.grue (Grue s-exprs, one (case ...) per case), fixtures under tests/conformance/fixtures/*.grue (real Grue worlds, so Rust can load them), driver test_eval_table.py with its own printer + class->kind map. Tests that use EffectExecutor/EffectInterpreter/GrueFn shapes/Tokenizer/parse_param_list/world.functions stay in pytest.
