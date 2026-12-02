@@ -5,6 +5,8 @@ status: hairy
 type: feature
 priority: 3
 created: '2026-03-01T18:00:59Z'
+depends_on:
+- gnusto-375f
 commit: 1ae7fff
 ---
 
