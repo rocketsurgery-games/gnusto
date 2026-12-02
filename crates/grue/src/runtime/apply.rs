@@ -82,6 +82,22 @@ impl Runtime {
         self.interp.names().resolve(name).to_owned()
     }
 
+    /// The declared properties of `entity` as Python prints the sorted list:
+    /// `['description', 'location', ...]`.
+    fn declared_list(&self, entity: Name) -> String {
+        let Some(i) = self.game.index.get(&entity) else {
+            return "[]".to_owned();
+        };
+        let mut declared: Vec<&str> = self.game.entities[*i]
+            .declared
+            .iter()
+            .map(|p| self.interp.names().resolve(*p))
+            .collect();
+        declared.sort_unstable();
+        let quoted: Vec<String> = declared.iter().map(|d| format!("'{d}'")).collect();
+        format!("[{}]", quoted.join(", "))
+    }
+
     /// Reads a property with the declared-property check. An entity the
     /// world holds no state for reads `nil`.
     pub(crate) fn read_property(&self, entity: Name, prop: Name) -> Result<Value> {
@@ -90,9 +106,10 @@ impl Runtime {
             GrueError::new(
                 ErrorKind::UndeclaredProperty,
                 format!(
-                    "Undeclared property read: (:{} {})",
+                    "Undeclared property read: (:{} {}). Declared properties: {}",
                     self.text(prop),
-                    self.text(entity)
+                    self.text(entity),
+                    self.declared_list(entity)
                 ),
             )
         })
@@ -108,9 +125,10 @@ impl Runtime {
             return Err(GrueError::new(
                 ErrorKind::UndeclaredProperty,
                 format!(
-                    "Undeclared property write: (:{} {})",
+                    "Undeclared property write: (:{} {}). Declared properties: {}",
                     self.text(prop),
-                    self.text(entity)
+                    self.text(entity),
+                    self.declared_list(entity)
                 ),
             ));
         }
@@ -399,8 +417,8 @@ impl Runtime {
             let Effect::Mutation(m) = effect else {
                 let name = effect.name();
                 return Err(GrueError::bad_effect(format!(
-                    "'{name}' is not a mutation; setup only applies move, take, set, set-in, \
-                     inc, dec, queue, dequeue, expose"
+                    "'{name}' is not a mutation; setup only applies dec, dequeue, expose, inc, \
+                     move, queue, set, set-in, take"
                 )));
             };
             applied.push(self.apply_mutation(m)?);

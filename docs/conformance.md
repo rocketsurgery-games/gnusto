@@ -15,6 +15,7 @@ The Rust runner must emit **exactly this format**. This document is the spec;
 grue-test games/ --trace out/                    # one .jsonl per test file
 grue-test games/ --trace out/ --trace-full-state # also inline the state dump
 diff -r out-python/ out-rust/                     # the conformance check
+scripts/trace_conformance.sh                      # both runs and the diff (part of scripts/check)
 ```
 
 Tracing only observes. It does not change what runs or how a test is judged

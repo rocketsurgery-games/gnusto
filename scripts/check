@@ -1,9 +1,10 @@
 #!/bin/sh
 # The gate for the Rust port: formatting, lints, tests.
-# (The Python-vs-Rust conformance diff gets added here later.)
 set -eu
 cd "$(dirname "$0")/.."
 
+# Last step: the Python-vs-Rust trace diff (scripts/trace_conformance.sh).
+#
 # Python reader output for every game file; the grue-syntax round-trip test diffs against it.
 uv run python scripts/sexpr_fixtures.py
 
@@ -24,3 +25,7 @@ cargo test --workspace
 # Save cross-check, Rust -> Python: the `grue` save test wrote a Rust save of every
 # Python-played state; Python must load each to the same state and re-save the same bytes.
 uv run python scripts/save_fixtures.py --verify-rust
+
+# Conformance: Python `grue-test` and Rust `grue-test` must write byte-identical golden traces
+# (docs/conformance.md) for every game's tests and for the edge-case world.
+scripts/trace_conformance.sh

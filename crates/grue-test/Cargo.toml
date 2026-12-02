@@ -1,0 +1,19 @@
+[package]
+name = "grue-test"
+description = "The Grue test runner: the .test.grue DSL, the golden --trace, the grue-test binary"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+grue = { path = "../grue" }
+grue-syntax = { path = "../grue-syntax" }
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

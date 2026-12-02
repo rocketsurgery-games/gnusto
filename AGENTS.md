@@ -163,8 +163,8 @@ until cutover; the Rust crates are built one at a time and diffed against Python
 - **Branch:** work on `rust-port`, never `main`. The branch merges `main` regularly so the
   Python oracle and the games stay in step.
 - **Gate:** `scripts/check` runs `cargo fmt --check`, `cargo clippy --workspace --all-targets
-  -- -D warnings` and `cargo test --workspace`. It must pass before committing. The
-  Python-vs-Rust conformance diff gets added to it later. It first runs
+  -- -D warnings` and `cargo test --workspace`. It must pass before committing. Its
+  last step is the Python-vs-Rust conformance diff, `scripts/trace_conformance.sh` (below). It first runs
   `scripts/sexpr_fixtures.py` (via `uv`), which regenerates the gitignored
   `crates/grue-syntax/tests/fixtures/` that the `grue-syntax` round-trip test compares against. It then runs `scripts/dump_world.py`, which writes the gitignored
   `crates/grue/tests/fixtures/<game>.json` (Python's loaded world) that the `grue` `world_dump` test
@@ -176,12 +176,19 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
   - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)
   - `grue-analysis`: partial evaluator, lint, mapgraph, render manifest
-  - `grue-test`: test DSL runner, trace writer, `grue-test` bin
+  - `grue-test`: test DSL runner, trace writer, `grue-test` bin (the `grue-test` CLI is the same as
+    Python's; `crates/grue-test/tests/fixtures/` holds an edge-case world that the conformance
+    gate runs too, and that `grue-test` discovery skips)
   - `grue-repl`: the REPL
   - `frotz`: kernel, differential, effects, backward reachability, CLI
   - `gnusto`: agent loop, state, blocks, knowledge, TUI, web
   - `filfre`: brief/fill/generate over `grue-analysis`
   - `zilch`: ZIL reader and converter
+- **Conformance gate:** `scripts/trace_conformance.sh` runs Python `uv run grue-test games/ --trace A`
+  and Rust `grue-test games/ --trace B` from the repo root and `diff -r A B` (see
+  `docs/conformance.md`); a difference is a bug in one implementation, never filtered in the script.
+  It also runs the edge-case world (most of its tests fail on purpose; the two must agree on every
+  printed line, the exit status and every trace byte).
 - **Effects:** the effect vocabulary (`EffectInterpreter.MUTATIONS`) becomes one Rust enum in
   `grue`, matched without a `_` arm by both the runtime and `frotz`'s effect analysis, so a
   new effect head is a compile error in the analyzer.

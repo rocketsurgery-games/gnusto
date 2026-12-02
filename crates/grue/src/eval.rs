@@ -1110,9 +1110,9 @@ impl Interp {
                     Err(GrueError::new(
                         ErrorKind::UndeclaredProperty,
                         format!(
-                            "Undeclared property read: (:{} {}); declare it on the entity or give a default",
-                            self.names.resolve(key),
-                            self.names.resolve(*entity)
+                            "Undeclared property read: (:{k} {e}); declare it on the entity or give a default (:{k} {e} default)",
+                            k = self.names.resolve(key),
+                            e = self.names.resolve(*entity)
                         ),
                     ))
                 }
