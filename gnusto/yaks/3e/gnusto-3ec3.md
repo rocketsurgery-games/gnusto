@@ -1,7 +1,7 @@
 ---
 id: gnusto-3ec3
 title: 'Grue semantics audit: write the language spec both VMs implement'
-status: shaving
+status: shorn
 type: task
 priority: 1
 created: '2026-12-02T03:47:27Z'
@@ -121,3 +121,15 @@ Yaks after this audit:
 - new: [gnusto-024c](/gnusto/yaks/02/gnusto-024c.md) (map literal) and [gnusto-3e7e](/gnusto/yaks/3e/gnusto-3e7e.md) (undeclared reads)
 
 Evidence: the probe and the instrumented-run findings are in the [draft](gnusto-3ec3/semantics-draft.md).
+
+#### 2026-12-02T04:55:10Z
+
+*rust-port-planner · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T04:55:10Z
+
+*rust-port-planner · kind: change · section: added*
+
+Grue now has a normative semantics spec (docs/grue-semantics.md) that both the Python and Rust runtimes implement.
