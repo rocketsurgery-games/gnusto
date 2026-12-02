@@ -96,11 +96,11 @@
   :description "wooden railing"
   :properties (:nodesc true)
   :behaviors (
-    :examine (fn () '((focus @railing "It's a sturdy wooden railing circling the dome.") (success)))
+    :examine (fn () (effects (focus @railing "It's a sturdy wooden railing circling the dome.") (success)))
     :through (fn ()
       (cond
         ((:tied @rope) (success))
-        (true (blocked :message "You cannot go down without fracturing many bones."))))))
+        (true (blocked "You cannot go down without fracturing many bones."))))))
 
 (object @pedestal
   :location @torch-room
@@ -116,7 +116,7 @@
   :description "torch"
   :properties (:takeable true :treasure true :lightable true :lit true :flame true :value 14 :tvalue 6)
   :behaviors (
-    :examine (fn () '((focus @torch "It's a flaming torch, made of ivory. It burns with a clear, steady light.") (success)))))
+    :examine (fn () (effects (focus @torch "It's a flaming torch, made of ivory. It burns with a clear, steady light.") (success)))))
 
 (object @coffin
   :location @egypt-room
@@ -124,35 +124,34 @@
   :ldesc "The solid-gold coffin used for the burial of Ramses II is here."
   :properties (:takeable true :treasure true :container true :searchable true :open true :value 10 :tvalue 15)
   :behaviors (
-    :examine (fn () '((focus @coffin "It's the solid-gold coffin used for the burial of Ramses II. It is extremely heavy.") (success)))))
+    :examine (fn () (effects (focus @coffin "It's the solid-gold coffin used for the burial of Ramses II. It is extremely heavy.") (success)))))
 
 (object @sceptre
   :location @coffin
   :description "sceptre"
   :properties (:takeable true :treasure true :value 4 :tvalue 6)
   :behaviors (
-    :examine (fn () '((focus @sceptre "It's an ornamented sceptre, tapering to a sharp point.") (success)))
-    :wave (fn () (redirect :action (do @sceptre :raise)))
+    :examine (fn () (effects (focus @sceptre "It's an ornamented sceptre, tapering to a sharp point.") (success)))
+    :wave (fn () (redirect @sceptre :raise))
     ; Waving the sceptre at the falls solidifies the rainbow (ZIL
     ; SCEPTRE-FUNCTION). On the rainbow itself it's fatal; elsewhere, mere sparkle.
     :raise (fn ()
       (cond
         ((= (loc @player) @on-rainbow)
-          (blocked :reason death
-                   :context {:death true :description "The structural integrity of the rainbow is severely compromised, leaving you hanging in midair, supported only by water vapor. Bye."}))
+          (blocked :context {:death true :description "The structural integrity of the rainbow is severely compromised, leaving you hanging in midair, supported only by water vapor. Bye."}))
         ((or (= (loc @player) @aragain-falls) (= (loc @player) @end-of-rainbow))
           (cond
             ((not (:solid @rainbow))
-              '((set @rainbow :solid true)
-                (set @pot-of-gold :invisible false)
-                (narrate "Suddenly, the rainbow appears to become solid and, I venture, walkable (I think the giveaway was the stairs and bannister). Off in the distance, a pot of gold appears at the end of the rainbow.")
-                (success)))
+              (effects (set @rainbow :solid true)
+                       (set @pot-of-gold :invisible false)
+                       (narrate "Suddenly, the rainbow appears to become solid and, I venture, walkable (I think the giveaway was the stairs and bannister). Off in the distance, a pot of gold appears at the end of the rainbow.")
+                       (success)))
             (true
-              '((set @rainbow :solid false)
-                (narrate "The rainbow seems to have become somewhat run-of-the-mill.")
-                (success)))))
+              (effects (set @rainbow :solid false)
+                       (narrate "The rainbow seems to have become somewhat run-of-the-mill.")
+                       (success)))))
         (true
-          '((narrate "A dazzling display of color briefly emanates from the sceptre.") (success)))))))
+          (effects (narrate "A dazzling display of color briefly emanates from the sceptre.") (success)))))))
 
 ; === Scenery ===
 
@@ -161,22 +160,22 @@
   :description "prayer"
   :properties (:nodesc true :readable true)
   :behaviors (
-    :examine (fn () (redirect :action (do @prayer :read)))
+    :examine (fn () (redirect @prayer :read))
     :read (fn ()
-      '((narrate "The prayer is inscribed in an ancient script, barely legible. It seems to be an exhortation to \"pray\" in this temple.")
-        (success)))))
+      (effects (narrate "The prayer is inscribed in an ancient script, barely legible. It seems to be an exhortation to \"pray\" in this temple.")
+               (success)))))
 
 (object @altar
   :location @south-temple
   :description "altar"
   :properties (:nodesc true)
   :behaviors (
-    :examine (fn () '((focus @altar "It's a large stone altar, worn smooth by ages of use.") (success)))
+    :examine (fn () (effects (focus @altar "It's a large stone altar, worn smooth by ages of use.") (success)))
     ; Praying at the altar whisks you (and all you carry, incl. the coffin) up
     ; to the forest — the intended coffin-extraction route (ZIL V-PRAY at
     ; SOUTH-TEMPLE -> GOTO FOREST-1). Held items ride along (their location is
     ; the player, not the room), so the coffin comes with you.
     :pray (fn ()
-      '((move @player @forest-1)
-        (narrate "From the distance the sound of a lone trumpet is heard. The room becomes very bright and you feel disembodied. In a moment, the brightness fades and you find yourself rising as if from a long sleep, deep in the woods. In the distance you can faintly hear a songbird and the sounds of the forest.")
-        (success)))))
+      (effects (move @player @forest-1)
+               (narrate "From the distance the sound of a lone trumpet is heard. The room becomes very bright and you feel disembodied. In a moment, the brightness fades and you find yourself rising as if from a long sleep, deep in the woods. In the distance you can faintly hear a songbird and the sounds of the forest.")
+               (success)))))

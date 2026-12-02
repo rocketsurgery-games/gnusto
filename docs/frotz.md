@@ -28,7 +28,7 @@ frotz reach --to "(= (:location @player) @lair)" games/lurkinghorror --dot reach
 
 Grue's design directly enables static analysis:
 
-- **Pure effects model**: Behaviors return quoted effect lists, not imperative mutations
+- **Pure effects model**: Behaviors return `(effects ...)` values built by constructor calls (`move`, `set`, `queue`, ...), not imperative mutations
 - **Explicit state**: All state lives in object properties and event queues
 - **Deterministic transitions**: Same action in same state = same result
 - **Finite action space**: Visible objects × defined verbs × valid arguments
@@ -81,10 +81,12 @@ This is standard def-use analysis adapted for Grue's effect system.
 
 **Completeness contract (single source of truth).** For this analysis to be
 sound, it must model *every* state mutation the runtime can apply. The runtime's
-authoritative vocabulary is the closed set `EffectInterpreter.MUTATIONS`
-(`src/grue/expr.py`): `move, set, set-prop, set-in, inc, dec, queue, dequeue,
-take, expose`. In addition, the engine applies four *default actions* that mutate
-location without an effect-list head — `take`, `drop`, `put`, `go` — modeled in
+authoritative vocabulary is the closed enum `MutationKind` (`src/grue/effects.py`,
+also `EffectInterpreter.MUTATIONS`): `move, set, set-in, inc, dec, queue,
+dequeue, take, expose`. Each is an ordinary constructor call in game code, so
+the analyzer walks *calls* (`(set @obj :p v)`, `(queue @event 1)`), never quoted
+lists. In addition, the engine applies four *default actions* that mutate
+location without an effect constructor — `take`, `drop`, `put`, `go` — modeled in
 `_collect_takeable_effects` / navigation-ref collection. A mutation the runtime
 can apply but the analyzer doesn't see is **hidden state** that silently
 corrupts every tool downstream (reach, requires, depgraph, deadends). Two
@@ -96,7 +98,7 @@ marked it *constant* and produced an empty dependency tree).
 The analyzer's handled vocabulary is pinned in the constant
 `HANDLED_EFFECT_MUTATIONS`, and `tests/frotz/test_effects_completeness.py`
 asserts it equals `EffectInterpreter.MUTATIONS` **exactly**. So whenever you add
-or change an effect head (or a default action), update `frotz.effects` in the
+or change an effect constructor (or a default action), update `frotz.effects` in the
 same change — add a `_walk_expr` handler and update the constant — or the drift
 guard fails CI. (Mirrors the `EffectInterpreter.MUTATIONS` note in `AGENTS.md`.)
 
@@ -224,7 +226,7 @@ Current checks:
    nightmare sequence. Fix by re-queuing in the advancing branches
    (`(queue X 1)`) or queuing indefinitely (`(queue X)`).
 
-2. **Undeclared property write** (error) — flags a `set`/`set-prop`/`inc`/`dec`
+2. **Undeclared property write** (error) — flags a `set`/`inc`/`dec`
    that writes a property the target entity never declares in its
    `:properties`/`:flags` (nor gains via an implied flag like `:openable →
    :open`). Grue is strict, so such a write raises `Undeclared property write`

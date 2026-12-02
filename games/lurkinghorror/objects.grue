@@ -32,16 +32,15 @@
     :examine (fn ()
       (cond
         ((and (in? @chinese-food @carton) (> (prop @chinese-food heat) 8))
-         '((focus @carton "It's a Chinese food carton with a symbol on the front. The carton feels warm.") (success)))
+         (effects (focus @carton "It's a Chinese food carton with a symbol on the front. The carton feels warm.") (success)))
         (true
-         '((focus @carton "It's a Chinese food carton with a symbol on the front.") (success)))))
+         (effects (focus @carton "It's a Chinese food carton with a symbol on the front.") (success)))))
 
     :read (fn ()
-      '((narrate "The symbol doesn't look like Chinese, English, or any other language you know. It looks more like an occult symbol.") (success)))
+      (effects (narrate "The symbol doesn't look like Chinese, English, or any other language you know. It looks more like an occult symbol.") (success)))
 
     :eat (fn ()
-      (blocked :reason inedible
-        :message "You might find the contents more agreeable than the carton itself."))))
+      (blocked "You might find the contents more agreeable than the carton itself."))))
 
 ; Helper: temperature description for heated food/drink
 (defn heat-desc (?obj)
@@ -61,27 +60,26 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @chinese-food ,(str "This is a carton of " (heat-desc ?self)
-        " Szechuan shrimp. Lovely red peppers poke out of the sauce.")) (success)))
+      (effects (focus @chinese-food (str "This is a carton of " (heat-desc ?self)
+               " Szechuan shrimp. Lovely red peppers poke out of the sauce.")) (success)))
 
     :take (fn ()
       (cond
         ((in? ?self @carton)
-         (blocked :reason spill
-           :message "If you take it out, it will spill all over you. Why not take the carton instead?"))
+         (blocked "If you take it out, it will spill all over you. Why not take the carton instead?"))
         (true
-         '((take ?self)
-           (narrate "Taken.")
-           (success)))))
+         (effects (take ?self)
+                  (narrate "Taken.")
+                  (success)))))
 
     :eat (fn ()
-      `((move ?self nil)
-        (narrate ,(str "It's very (chemically) hot, spicy, and " (heat-desc ?self)
-                       ". You immediately want to drink something to wash it down."))
-        (success)))
+      (effects (move ?self nil)
+               (narrate (str "It's very (chemically) hot, spicy, and " (heat-desc ?self)
+                              ". You immediately want to drink something to wash it down."))
+               (success)))
 
     :taste (fn ()
-      `((narrate ,(str "It's very (chemically) hot, spicy, and " (heat-desc ?self) ".")) (success)))))
+      (effects (narrate (str "It's very (chemically) hot, spicy, and " (heat-desc ?self) ".")) (success)))))
 
 (object @snack
   :description "package of Funny Bones"
@@ -97,35 +95,35 @@
                            (str "an open, " (heat-desc ?self))
                            "an open"))
                       (true "a"))))
-        `((focus @snack ,(str "This is " ?state " package of Funny Bones, a snack food made with peanut butter and chocolate cake.")) (success))))
+        (effects (focus @snack (str "This is " ?state " package of Funny Bones, a snack food made with peanut butter and chocolate cake.")) (success))))
 
     :read (fn ()
-      '((narrate "The wrapper says \"Funny Bones\" in colorful letters.") (success)))
+      (effects (narrate "The wrapper says \"Funny Bones\" in colorful letters.") (success)))
 
     :open (fn ()
       (cond
         ((:open ?self)
-         (blocked :reason already-open :message "It's already open."))
+         (blocked "It's already open."))
         (true
-         '((set ?self :open true)
-           (narrate "You open the package, revealing yummy junk food inside.")
-           (success)))))
+         (effects (set ?self :open true)
+                  (narrate "You open the package, revealing yummy junk food inside.")
+                  (success)))))
 
     :eat (fn ()
       (cond
         ((:rmung ?self)
-         (blocked :reason empty :message "You already did. There's nothing left but the wrapper."))
+         (blocked "You already did. There's nothing left but the wrapper."))
         ((> (prop ?self heat) 12)
-         (blocked :reason too-hot :message "You discover that they are too hot to eat."))
+         (blocked "You discover that they are too hot to eat."))
         ((:open ?self)
-         '((set ?self :rmung true)
-           (narrate "You devour the delicious food-like substance.")
-           (success)))
+         (effects (set ?self :rmung true)
+                  (narrate "You devour the delicious food-like substance.")
+                  (success)))
         (true
-         '((set ?self :open true)
-           (set ?self :rmung true)
-           (narrate "You tear open the package and devour the delicious food-like substance.")
-           (success)))))))
+         (effects (set ?self :open true)
+                  (set ?self :rmung true)
+                  (narrate "You tear open the package and devour the delicious food-like substance.")
+                  (success)))))))
 
 (object @coke
   :description "two liter bottle of Classic Coke"
@@ -141,27 +139,27 @@
                          ((= ?siz 3) " partly full")
                          ((= ?siz 4) " partly empty")
                          (true " full"))))
-        `((focus @coke ,(str "This is a" ?fullness " two-liter bottle of "
-                             (if (> ?siz 1) (str (heat-desc ?self) " ") "")
-                             "Classic Coke.")) (success))))
+        (effects (focus @coke (str "This is a" ?fullness " two-liter bottle of "
+                                    (if (> ?siz 1) (str (heat-desc ?self) " ") "")
+                                    "Classic Coke.")) (success))))
 
     :taste (fn ()
-      '((narrate "Tastes like the real thing.") (success)))
+      (effects (narrate "Tastes like the real thing.") (success)))
 
     :drink (fn ()
       (cond
         ((> (prop ?self size) 1)
-         '((dec ?self :size)
-           (narrate "Delicious! Contains caffeine, one of the four basic food groups. Too bad they make it with fructose these days, instead of sucrose. You feel much more alert and awake now.")
-           (success)))
+         (effects (dec ?self :size)
+                  (narrate "Delicious! Contains caffeine, one of the four basic food groups. Too bad they make it with fructose these days, instead of sucrose. You feel much more alert and awake now.")
+                  (success)))
         (true
-         (blocked :reason empty :message "The bottle is empty."))))
+         (blocked "The bottle is empty."))))
 
     :open (fn ()
-      '((narrate "You fiddle with the cap for a while. What fun! Much better than working on your paper.") (success)))
+      (effects (narrate "You fiddle with the cap for a while. What fun! Much better than working on your paper.") (success)))
 
     :close (fn ()
-      '((narrate "You fiddle with the cap for a while. What fun! Much better than working on your paper.") (success)))))
+      (effects (narrate "You fiddle with the cap for a while. What fun! Much better than working on your paper.") (success)))))
 
 ; === Conversation Topics (abstract nouns for ASK/TELL ABOUT) ===
 ; NOTE: @students is defined in alchemy.grue, @urchins in urchins.grue,

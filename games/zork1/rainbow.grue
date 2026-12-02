@@ -92,12 +92,12 @@
   :behaviors (
     :examine (fn ()
       (cond
-        ((:solid @rainbow) '((focus @rainbow "The rainbow has become solid, with stairs and a bannister \u2014 quite walkable.") (success)))
-        (true '((focus @rainbow "It's a shimmering rainbow arcing over the falls. It hardly looks solid enough to walk on.") (success)))))
+        ((:solid @rainbow) (effects (focus @rainbow "The rainbow has become solid, with stairs and a bannister \u2014 quite walkable.") (success)))
+        (true (effects (focus @rainbow "It's a shimmering rainbow arcing over the falls. It hardly looks solid enough to walk on.") (success)))))
     :through (fn ()
       (cond
         ((:solid @rainbow) (success))
-        (true (blocked :message "You cannot walk on a rainbow that isn't solid."))))))
+        (true (blocked "You cannot walk on a rainbow that isn't solid."))))))
 
 (object @pot-of-gold
   :location @end-of-rainbow
@@ -105,4 +105,4 @@
   ; Appears only once the rainbow is made solid.
   :properties (:takeable true :treasure true :invisible true :value 10 :tvalue 10)
   :behaviors (
-    :examine (fn () '((focus @pot-of-gold "It's a shimmering pot of gold, right where the legends said it would be.") (success)))))
+    :examine (fn () (effects (focus @pot-of-gold "It's a shimmering pot of gold, right where the legends said it would be.") (success)))))

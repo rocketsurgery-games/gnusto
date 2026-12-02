@@ -21,7 +21,7 @@ _ATOMIC_SRC = """
 (object @p :location @r)
 (object @x :location @r :properties (:count 0))
 (event boom :location @r
-  :on-turn '((set @x :count 5) (set @x :nope 9) (success)))
+  :on-turn (effects (set @x :count 5) (set @x :nope 9) (success)))
 """
 
 
@@ -40,7 +40,7 @@ def test_action_error_is_atomic():
     (room @r :description "R")
     (object @p :location @r)
     (object @lever :location @r :properties (:pulled false)
-      :behaviors (:pull (fn () '((set ?self :pulled true) (set ?self :sparks 1) (success)))))
+      :behaviors (:pull (fn () (effects (set ?self :pulled true) (set ?self :sparks 1) (success)))))
     """
     rt = _runtime(src)
     result = rt.do("@lever", "pull")

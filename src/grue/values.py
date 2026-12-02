@@ -13,6 +13,9 @@ Every Grue value has exactly one type. The Python representation is:
     list      list
     map       gmap.GrueMap   (immutable, insertion-ordered)
     function  expr.GrueFn
+    effect    effects.Effect subclasses (mutations and output)
+    outcome   effects.Outcome subclasses
+    effect-list  effects.EffectList
 
 ``Entity`` (defined in ``sexpr`` next to the other value classes) is a ``str`` subclass so that every name-keyed table in the Python
 implementation (world definitions, game state, saves, frotz domains, JSON)
@@ -45,6 +48,7 @@ def in_i64(n: int) -> bool:
 def type_name(v: Any) -> str:
     """The Grue type of a value, for error messages and equality."""
     # Local import: expr imports this module.
+    from .effects import Effect, EffectList, Outcome
     from .expr import GrueFn
     from .gmap import GrueMap
 
@@ -68,6 +72,12 @@ def type_name(v: Any) -> str:
         return "map"
     if isinstance(v, GrueFn):
         return "function"
+    if isinstance(v, Outcome):
+        return "outcome"
+    if isinstance(v, EffectList):
+        return "effect-list"
+    if isinstance(v, Effect):
+        return "effect"
     return type(v).__name__
 
 
@@ -90,6 +100,8 @@ def values_equal(a: Any, b: Any) -> bool:
         return True
     if ta == "function":
         return a is b
+    if ta in ("effect", "outcome", "effect-list"):
+        return type(a) is type(b) and values_equal(a.args(), b.args())
     if ta in ("entity", "string"):
         return str.__eq__(a, b)
     return a == b
@@ -144,6 +156,9 @@ def _print(v: Any, display_mode: bool) -> str:
         return "{" + " ".join(f"{readable(k)} {readable(x)}" for k, x in v.items()) + "}"
     if t == "function":
         return "#<fn>"
+    if t in ("effect", "outcome", "effect-list"):
+        # Printed as the constructor call that builds it, readable inside.
+        return "(" + " ".join([v.name] + [readable(x) for x in v.args()]) + ")"
     if isinstance(v, SList):  # an unevaluated form carried as data
         return to_string(v)
     return str(v)

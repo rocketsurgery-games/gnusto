@@ -70,7 +70,7 @@
     :through (fn ()
       (cond
         ((:gates-open @dam) (success))
-        (true (blocked :message "You would drown."))))))
+        (true (blocked "You would drown."))))))
 
 ; === Flood Control Dam #3 ===
 
@@ -122,34 +122,34 @@
   :properties (:nodesc true :gates-open false :bolt-enabled false)
   :behaviors (
     :examine (fn ()
-      '((focus @dam "Flood Control Dam #3 holds back a vast reservoir. A control panel with a bolt and a green bubble governs the sluice gates.") (success)))
-    :open (fn () (blocked :message "Sounds reasonable, but this isn't how."))
-    :close (fn () (blocked :message "Sounds reasonable, but this isn't how."))))
+      (effects (focus @dam "Flood Control Dam #3 holds back a vast reservoir. A control panel with a bolt and a green bubble governs the sluice gates.") (success)))
+    :open (fn () (blocked "Sounds reasonable, but this isn't how."))
+    :close (fn () (blocked "Sounds reasonable, but this isn't how."))))
 
 (object @bolt
   :location @dam-room
   :description "bolt"
   :properties (:nodesc true)
   :behaviors (
-    :examine (fn () '((focus @bolt "It's a large metal bolt set in the control panel.") (success)))
-    :take (fn () (blocked :message "It is an integral part of the control panel."))
+    :examine (fn () (effects (focus @bolt "It's a large metal bolt set in the control panel.") (success)))
+    :take (fn () (blocked "It is an integral part of the control panel."))
     ; Turn with the wrench, once the yellow button has energized the panel.
     :turn (fn (?with)
       (cond
         ((not (= ?with @wrench))
-          (blocked :message "The bolt won't turn using that."))
+          (blocked "The bolt won't turn using that."))
         ((not (:bolt-enabled @dam))
-          (blocked :message "The bolt won't turn with your best effort."))
+          (blocked "The bolt won't turn with your best effort."))
         ((:gates-open @dam)
-          '((set @dam :gates-open false)
-            (set @trunk :invisible true)
-            (narrate "The sluice gates close and water starts to collect behind the dam.")
-            (success)))
+          (effects (set @dam :gates-open false)
+                   (set @trunk :invisible true)
+                   (narrate "The sluice gates close and water starts to collect behind the dam.")
+                   (success)))
         (true
-          '((set @dam :gates-open true)
-            (set @trunk :invisible false)
-            (narrate "The sluice gates open and water pours through the dam. The great reservoir behind it drains away.")
-            (success)))))))
+          (effects (set @dam :gates-open true)
+                   (set @trunk :invisible false)
+                   (narrate "The sluice gates open and water pours through the dam. The great reservoir behind it drains away.")
+                   (success)))))))
 
 (object @bubble
   :location @dam-room
@@ -158,9 +158,9 @@
   :behaviors (
     :examine (fn ()
       (cond
-        ((:bolt-enabled @dam) '((focus @bubble "The green bubble is glowing.") (success)))
-        (true '((focus @bubble "The small green plastic bubble is dark.") (success)))))
-    :take (fn () (blocked :message "It is an integral part of the control panel."))))
+        ((:bolt-enabled @dam) (effects (focus @bubble "The green bubble is glowing.") (success)))
+        (true (effects (focus @bubble "The small green plastic bubble is dark.") (success)))))
+    :take (fn () (blocked "It is an integral part of the control panel."))))
 
 ; === The buttons (BUTTON-F) ===
 
@@ -169,47 +169,47 @@
   :description "yellow button"
   :properties (:nodesc true)
   :behaviors (
-    :read (fn () '((narrate "They're greek to you.") (success)))
+    :read (fn () (effects (narrate "They're greek to you.") (success)))
     :push (fn ()
-      '((set @dam :bolt-enabled true) (narrate "Click. The green bubble on the dam begins to glow.") (success)))))
+      (effects (set @dam :bolt-enabled true) (narrate "Click. The green bubble on the dam begins to glow.") (success)))))
 
 (object @brown-button
   :location @maintenance-room
   :description "brown button"
   :properties (:nodesc true)
   :behaviors (
-    :read (fn () '((narrate "They're greek to you.") (success)))
+    :read (fn () (effects (narrate "They're greek to you.") (success)))
     :push (fn ()
-      '((set @dam :bolt-enabled false) (narrate "Click.") (success)))))
+      (effects (set @dam :bolt-enabled false) (narrate "Click.") (success)))))
 
 (object @red-button
   :location @maintenance-room
   :description "red button"
   :properties (:nodesc true)
   :behaviors (
-    :read (fn () '((narrate "They're greek to you.") (success)))
+    :read (fn () (effects (narrate "They're greek to you.") (success)))
     :push (fn ()
       (cond
         ((:lit @maintenance-room)
-          '((set @maintenance-room :lit false) (narrate "The lights within the room shut off.") (success)))
+          (effects (set @maintenance-room :lit false) (narrate "The lights within the room shut off.") (success)))
         (true
-          '((set @maintenance-room :lit true) (narrate "The lights within the room come on.") (success)))))))
+          (effects (set @maintenance-room :lit true) (narrate "The lights within the room come on.") (success)))))))
 
 (object @blue-button
   :location @maintenance-room
   :description "blue button"
   :properties (:nodesc true)
   :behaviors (
-    :read (fn () '((narrate "They're greek to you.") (success)))
+    :read (fn () (effects (narrate "They're greek to you.") (success)))
     ; The flood trap: a leak bursts and the room begins to fill (I-MAINT-ROOM).
     :push (fn ()
       (cond
         ((> (:flood-level @player) 0)
-          (blocked :message "The blue button appears to be jammed."))
+          (blocked "The blue button appears to be jammed."))
         (true
-          '((queue dam-flood)
-            (narrate "There is a rumbling sound and a stream of water bursts from the east wall of the room: a leak has sprung in a pipe.")
-            (success)))))))
+          (effects (queue @dam-flood)
+                   (narrate "There is a rumbling sound and a stream of water bursts from the east wall of the room: a leak has sprung in a pipe.")
+                   (success)))))))
 
 ; Deterministic flood hazard (ZIL I-MAINT-ROOM). Rises each turn you remain in
 ; the flooding room; leaving is safe. Drown once it goes over your head.
@@ -217,15 +217,14 @@
   :on-turn
     (cond
       ((not (= (loc @player) @maintenance-room))
-        '((dequeue dam-flood) (set @player :flood-level 0) (success)))
+        (effects (dequeue @dam-flood) (set @player :flood-level 0) (success)))
       ((>= (:flood-level @player) 4)
-        (blocked :reason death
-                 :context {:death true :description "The water has risen over your head. I'm afraid you have drowned yourself."}))
+        (blocked :context {:death true :description "The water has risen over your head. I'm afraid you have drowned yourself."}))
       (true
         (let ((?n (+ (:flood-level @player) 1)))
-          `((set @player :flood-level ,?n)
-            (narrate "The water is rising alarmingly.")
-            (success))))))
+          (effects (set @player :flood-level ?n)
+                   (narrate "The water is rising alarmingly.")
+                   (success))))))
 
 ; === Loot & scenery ===
 
@@ -235,14 +234,14 @@
   ; Submerged (invisible) until the reservoir is drained.
   :properties (:takeable true :treasure true :invisible true :value 15 :tvalue 5)
   :behaviors (
-    :examine (fn () '((focus @trunk "It's an old trunk, bulging with assorted jewels.") (success)))))
+    :examine (fn () (effects (focus @trunk "It's an old trunk, bulging with assorted jewels.") (success)))))
 
 (object @wrench
   :location @maintenance-room
   :description "wrench"
   :properties (:takeable true :tool true)
   :behaviors (
-    :examine (fn () '((focus @wrench "It's a heavy iron wrench.") (success)))))
+    :examine (fn () (effects (focus @wrench "It's a heavy iron wrench.") (success)))))
 
 (object @screwdriver
   :location @maintenance-room
@@ -254,8 +253,8 @@
   :description "group of tool chests"
   :properties (:nodesc true)
   :behaviors (
-    :examine (fn () '((focus @tool-chest "The chests are all empty.") (success)))
-    :take (fn () (blocked :message "The chests are so rusty and corroded that they crumble when you touch them."))))
+    :examine (fn () (effects (focus @tool-chest "The chests are all empty.") (success)))
+    :take (fn () (blocked "The chests are so rusty and corroded that they crumble when you touch them."))))
 
 (object @guide
   :location @dam-lobby
@@ -263,9 +262,9 @@
   :properties (:takeable true :readable true)
   :behaviors (
     :read (fn ()
-      '((narrate "\"Flood Control Dam #3 was constructed in 783 GUE with a grant of 37 million zorkmids. Take one of our free brochures. To open the gates, press the yellow button, then turn the bolt with a wrench.\"")
-        (success)))
-    :examine (fn () (redirect :action (do @guide :read)))))
+      (effects (narrate "\"Flood Control Dam #3 was constructed in 783 GUE with a grant of 37 million zorkmids. Take one of our free brochures. To open the gates, press the yellow button, then turn the bolt with a wrench.\"")
+               (success)))
+    :examine (fn () (redirect @guide :read))))
 
 ; === Deep Canyon + Loud Room ===
 
@@ -299,10 +298,10 @@
   :description "platinum bar"
   :properties (:takeable true :treasure true :value 10 :tvalue 5)
   :behaviors (
-    :examine (fn () '((focus @bar "It's a large bar of platinum.") (success)))
+    :examine (fn () (effects (focus @bar "It's a large bar of platinum.") (success)))
     :take (fn ()
       (cond
         ((:gates-open @dam)
-          '((move @bar @player) (narrate "Taken.") (success)))
+          (effects (move @bar @player) (narrate "Taken.") (success)))
         (true
-          (blocked :message "The acoustics of the room are so loud that you can't concentrate well enough to take anything."))))))
+          (blocked "The acoustics of the room are so loud that you can't concentrate well enough to take anything."))))))

@@ -54,9 +54,9 @@
     :on-enter (fn (?from)
       (cond
         ((not (:outside ?from false))
-          '((queue freezing)
-            (narrate "As you leave, the door closes and locks behind you.")
-            (success)))
+          (effects (queue @freezing)
+                   (narrate "As you leave, the door closes and locks behind you.")
+                   (success)))
         (true (success))))))
 
 (room @great-court
@@ -70,9 +70,9 @@
     :on-enter (fn (?from)
       (cond
         ((not (:outside ?from false))
-          '((queue freezing)
-            (narrate "As you leave, the door closes and locks behind you.")
-            (success)))
+          (effects (queue @freezing)
+                   (narrate "As you leave, the door closes and locks behind you.")
+                   (success)))
         (true (success))))))
 
 (room @brown-basement
@@ -105,12 +105,12 @@
 
   :behaviors (
     :on-enter (fn (?from)
-      '((queue freezing)
-        (success)))
+      (effects (queue @freezing)
+               (success)))
 
     :on-exit (fn (?to)
-      '((dequeue freezing)
-        (success)))))
+      (effects (dequeue @freezing)
+               (success)))))
 
 (room @inside-dome
   :description "Inside Dome"
@@ -126,17 +126,17 @@
     :on-enter (fn (?from)
       (cond
         ((and (= (:count @flier) 0) (held? @smooth-stone))
-          '((queue flier-approach)
-            (narrate "As you enter the dome, you feel a chill that has nothing to do with the temperature.")
-            (success)))
+          (effects (queue @flier-approach)
+                   (narrate "As you enter the dome, you feel a chill that has nothing to do with the temperature.")
+                   (success)))
         (true (success))))
 
     ; Also trigger when entering with the hand
     :on-exit (fn (?to)
       (cond
         ((and (= (:count @flier) 0) (held? @mummified-hand))
-          '((queue flier-approach)
-            (success)))
+          (effects (queue @flier-approach)
+                   (success)))
         (true (success))))))
 
 ; === Door Objects ===
@@ -147,14 +147,14 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @brown-elevator "The elevator appears to be out of order.")
-        (success)))
+      (effects (focus @brown-elevator "The elevator appears to be out of order.")
+               (success)))
 
     :open (fn ()
-      (blocked :reason broken :message "It's broken."))
+      (blocked "It's broken."))
 
     :enter (fn ()
-      (blocked :reason broken :message "It's broken."))))
+      (blocked "It's broken."))))
 
 (object @roof-door
   :location @brown-top-floor
@@ -162,49 +162,49 @@
   :properties (:nodesc true :door true :openable true :locked true)
   :behaviors (
     :examine (fn ()
-      `((focus @roof-door
-          ,(str "It's a heavy door leading to the roof. It is currently "
-                (if (:open ?self) "open" "closed and locked")
-                "."))
-        (success)))
+      (effects (focus @roof-door
+                 (str "It's a heavy door leading to the roof. It is currently "
+                       (if (:open ?self) "open" "closed and locked")
+                       "."))
+               (success)))
 
     :open (fn ()
       (cond
         ((:open ?self)
-          (blocked :reason already-open :message "It's already open."))
+          (blocked "It's already open."))
         ((:locked ?self)
-          (blocked :reason locked :message "The door is securely locked."))
+          (blocked "The door is securely locked."))
         (true
-          '((set ?self :open true)
-            (narrate "You push the door open, revealing a windswept, snow-covered roof. Frigid wind whips snow into your face.")
-            (success)))))
+          (effects (set ?self :open true)
+                   (narrate "You push the door open, revealing a windswept, snow-covered roof. Frigid wind whips snow into your face.")
+                   (success)))))
 
     :close (fn ()
       (cond
         ((not (:open ?self))
-          (blocked :reason already-closed :message "It's already closed."))
+          (blocked "It's already closed."))
         (true
-          '((set ?self :open false)
-            (narrate "You close the door, muffling the howling wind.")
-            (success)))))
+          (effects (set ?self :open false)
+                   (narrate "You close the door, muffling the howling wind.")
+                   (success)))))
 
     :unlock (fn (?key)
       (cond
         ((not (= ?key @master-key))
-          (blocked :reason wrong-key :message "That key doesn't fit."))
+          (blocked "That key doesn't fit."))
         ((not (:locked ?self))
-          (blocked :reason already-unlocked :message "It's already unlocked."))
+          (blocked "It's already unlocked."))
         (true
-          '((set ?self :locked false)
-            (narrate "The door is now unlocked.")
-            (success)))))
+          (effects (set ?self :locked false)
+                   (narrate "The door is now unlocked.")
+                   (success)))))
 
     :through (fn ()
       (cond
         ((:locked ?self)
-          (blocked :reason locked :message "The door is locked."))
+          (blocked "The door is locked."))
         ((not (:open ?self))
-          (blocked :reason closed :message "The door is closed."))
+          (blocked "The door is closed."))
         (true (success))))))
 
 (object @roof-door-exit
@@ -215,12 +215,11 @@
     :through (fn ()
       (cond
         ((in? @flier @brown-roof)
-          (blocked :reason flier-blocks
-                   :message "The dark shape, its foul stench overpowering the wind, blocks your escape."))
+          (blocked "The dark shape, its foul stench overpowering the wind, blocks your escape."))
         ((:open @roof-door)
           (success))
         (true
-          (blocked :reason closed :message "The door leading inside is closed."))))))
+          (blocked "The door leading inside is closed."))))))
 
 (object @dome-exit
   :location @inside-dome
@@ -230,7 +229,7 @@
     :through (fn ()
       (cond
         ((in? @flier @inside-dome)
-          (blocked :reason flier-blocks :message "The creature is blocking your exit."))
+          (blocked "The creature is blocking your exit."))
         (true (success))))))
 
 (object @roof-door-sign
@@ -239,11 +238,11 @@
   :properties (:nodesc true :readable true)
   :behaviors (
     :examine (fn ()
-      (redirect :action (do ?self :read)))
+      (redirect ?self :read))
 
     :read (fn ()
-      '((narrate "It says \"NO ADMITTANCE!\" In smaller, hand-written letters below, it says \"This means you!\" and below that in different handwriting, it says \"Who, me?\"")
-        (success)))))
+      (effects (narrate "It says \"NO ADMITTANCE!\" In smaller, hand-written letters below, it says \"This means you!\" and below that in different handwriting, it says \"Who, me?\"")
+               (success)))))
 
 ; === Weather Dome (scenery) ===
 
@@ -253,14 +252,14 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @weather-dome "The dome is large and semitransparent. It's made of some sort of milky-colored plastic. It dominates the roof. You can climb up to the entrance via a short ladder.")
-        (success)))
+      (effects (focus @weather-dome "The dome is large and semitransparent. It's made of some sort of milky-colored plastic. It dominates the roof. You can climb up to the entrance via a short ladder.")
+               (success)))
 
     :enter (fn ()
-      (redirect :action (do (loc @player) :go up)))
+      (redirect (loc @player) :go "up"))
 
     :climb (fn ()
-      (redirect :action (do (loc @player) :go up)))))
+      (redirect (loc @player) :go "up"))))
 
 (object @dome-ladder
   :location nil  ; Global, appears via room :visible
@@ -268,11 +267,11 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @dome-ladder "It's a short metal ladder leading up to the dome entrance.")
-        (success)))
+      (effects (focus @dome-ladder "It's a short metal ladder leading up to the dome entrance.")
+               (success)))
 
     :climb (fn ()
-      (redirect :action (do (loc @player) :go up)))))
+      (redirect (loc @player) :go "up"))))
 
 ; === Peach Tree & Tub (Hand Puzzle) ===
 
@@ -282,24 +281,22 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @peach-tree "It's a small peach tree planted in a very large tub of earth. It appears healthy, although as it is wintertime, the tree has no leaves.")
-        (success)))
+      (effects (focus @peach-tree "It's a small peach tree planted in a very large tub of earth. It appears healthy, although as it is wintertime, the tree has no leaves.")
+               (success)))
 
     :shake (fn ()
-      '((narrate "You shake it, but nothing drops. Its branches are bare.")
-        (success)))
+      (effects (narrate "You shake it, but nothing drops. Its branches are bare.")
+               (success)))
 
     :climb (fn ()
-      (blocked :reason slippery
-               :message "You start to climb the tree, but as you get partway up, your hands encounter a slippery substance which covers the limbs at this height. Not only is it extremely unpleasant to touch, it makes the tree too slippery to climb any further."))
+      (blocked "You start to climb the tree, but as you get partway up, your hands encounter a slippery substance which covers the limbs at this height. Not only is it extremely unpleasant to touch, it makes the tree too slippery to climb any further."))
 
     :rub (fn ()
-      '((narrate "It feels like wood, but there is something slippery on it higher up.")
-        (success)))
+      (effects (narrate "It feels like wood, but there is something slippery on it higher up.")
+               (success)))
 
     :attack (fn (?weapon)
-      (blocked :reason vandalism
-               :message "At the last second, you realize it would be an unspeakable act of vandalism."))))
+      (blocked "At the last second, you realize it would be an unspeakable act of vandalism."))))
 
 (object @tub
   :location @inside-dome
@@ -308,21 +305,21 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @tub "The tub is full of dirt and \"condo chips\" (those pine bark chips that are spread around condos and shopping centers by the ton). The dirt has been disturbed recently.")
-        (success)))
+      (effects (focus @tub "The tub is full of dirt and \"condo chips\" (those pine bark chips that are spread around condos and shopping centers by the ton). The dirt has been disturbed recently.")
+               (success)))
 
     :search (fn ()
       (cond
         ((not (:touched @mummified-hand))
-          '((set @mummified-hand :touched true)
-            (move @mummified-hand ?self)
-            (narrate "You root around in the dirt for a while, when you encounter something hard. Further exploration reveals it to be a dried, chewed looking human hand.")
-            (success)))
+          (effects (set @mummified-hand :touched true)
+                   (move @mummified-hand ?self)
+                   (narrate "You root around in the dirt for a while, when you encounter something hard. Further exploration reveals it to be a dried, chewed looking human hand.")
+                   (success)))
         (true
-          '((narrate "You find nothing further, which is something of a relief.") (success)))))
+          (effects (narrate "You find nothing further, which is something of a relief.") (success)))))
 
     :dig (fn ()
-      (redirect :action (do ?self :search)))))
+      (redirect ?self :search))))
 
 (object @mummified-hand
   :location nil  ; Hidden until found by searching tub
@@ -347,22 +344,22 @@
       (cond
         ((:person ?self)
           ; Animated hand - show stains, scars, ring if present, tattoo
-          `((focus @mummified-hand
-              ,(str "There are stains, scars, "
-                    (if (in? @ring ?self) "a brass hyrax, " "")
-                    "and a tattoo on the hand."))
-            (success)))
+          (effects (focus @mummified-hand
+                     (str "There are stains, scars, "
+                           (if (in? @ring ?self) "a brass hyrax, " "")
+                           "and a tattoo on the hand."))
+                   (success)))
         (true
           ; Mummified - detailed description
-          '((focus @mummified-hand "The hand is very old. It's dry and very light, mummified in fact. There are stains, scars, and dried blood on it. There is a tattoo on the back of it. The hand appears to have been severed by the application of very sharp teeth, perhaps an animal's.")
-            (success)))))
+          (effects (focus @mummified-hand "The hand is very old. It's dry and very light, mummified in fact. There are stains, scars, and dried blood on it. There is a tattoo on the back of it. The hand appears to have been severed by the application of very sharp teeth, perhaps an animal's.")
+                   (success)))))
 
     :rub (fn ()
       (cond
         ((:person ?self)
-          '((narrate "It's warm and dry.") (success)))
+          (effects (narrate "It's warm and dry.") (success)))
         (true
-          '((narrate "It's dry and cold. In fact, it's mummified.") (success)))))
+          (effects (narrate "It's dry and cold. In fact, it's mummified.") (success)))))
 
     ; Animated hand wiggles away from hostile actions
     :take (fn ()
@@ -370,9 +367,9 @@
         ((:person ?self)
           (cond
             ((= (loc @player) @inner-lair)
-              '((narrate "The human hand, muddy and wet, wiggles out of your grasp.") (success)))
+              (effects (narrate "The human hand, muddy and wet, wiggles out of your grasp.") (success)))
             ((held? ?self)
-              '((narrate "The human hand scuttles away to your other shoulder.") (success)))
+              (effects (narrate "The human hand scuttles away to your other shoulder.") (success)))
             (true (default))))
         (true (default))))
 
@@ -381,9 +378,9 @@
         ((:person ?self)
           (cond
             ((= (loc @player) @inner-lair)
-              '((narrate "The human hand, muddy and wet, wiggles out of your grasp.") (success)))
+              (effects (narrate "The human hand, muddy and wet, wiggles out of your grasp.") (success)))
             ((held? ?self)
-              '((narrate "The human hand scuttles away to your other shoulder.") (success)))
+              (effects (narrate "The human hand scuttles away to your other shoulder.") (success)))
             (true (default))))
         (true (default))))
 
@@ -392,9 +389,9 @@
         ((:person ?self)
           (cond
             ((= (loc @player) @inner-lair)
-              '((narrate "The human hand, muddy and wet, wiggles out of your grasp.") (success)))
+              (effects (narrate "The human hand, muddy and wet, wiggles out of your grasp.") (success)))
             ((held? ?self)
-              '((narrate "The human hand scuttles away to your other shoulder.") (success)))
+              (effects (narrate "The human hand scuttles away to your other shoulder.") (success)))
             (true (default))))
         (true (default))))
 
@@ -404,16 +401,16 @@
         ((:person ?self)
           (cond
             ((in? ?self @vat)
-              '((narrate "The hand is preoccupied.") (success)))
+              (effects (narrate "The hand is preoccupied.") (success)))
             ((:person ?item false)
-              '((narrate "The hand doesn't react.") (success)))
+              (effects (narrate "The hand doesn't react.") (success)))
             (true
-              `((narrate
-                  ,(str "The hand scurries to the " (desc ?item)
-                        " and touches it all over, much as a blind person would examine something."))
-                (success)))))
+              (effects (narrate
+                         (str "The hand scurries to the " (desc ?item)
+                               " and touches it all over, much as a blind person would examine something."))
+                       (success)))))
         (true
-          (blocked :reason inanimate :message "The hand doesn't react."))))))
+          (blocked "The hand doesn't react."))))))
 
 (object @tattoo
   :location @mummified-hand
@@ -421,11 +418,11 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @tattoo "The tattoo is old and faded. It was done in red ink and is very artistically drawn. It depicts a strange symbol.")
-        (success)))
+      (effects (focus @tattoo "The tattoo is old and faded. It was done in red ink and is very artistically drawn. It depicts a strange symbol.")
+               (success)))
 
     :read (fn ()
-      (redirect :action (do ?self :examine)))))
+      (redirect ?self :examine))))
 
 ; === Flier Creature ===
 ; A dark flying horror that's attracted to the smooth-stone and the hand.
@@ -437,8 +434,8 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @flier-shape "You can't tell much from here. It's large and dark, but the dome obscures all detail.")
-        (success)))))
+      (effects (focus @flier-shape "You can't tell much from here. It's large and dark, but the dome obscures all detail.")
+               (success)))))
 
 (object @flier
   :location nil  ; Appears during flier encounter
@@ -451,52 +448,51 @@
         {:description "A dark shape watches balefully from nearby."}))
 
     :examine (fn ()
-      '((focus @flier "Like a black sheet flapping in the wind, the dark flier is hard to see. Red eyes glow like coals on its scaly, bullet-shaped head. Human-like hands clench and unclench. Sharp needles of teeth project wickedly from its twisted jaw.")
-        (success)))
+      (effects (focus @flier "Like a black sheet flapping in the wind, the dark flier is hard to see. Red eyes glow like coals on its scaly, bullet-shaped head. Human-like hands clench and unclench. Sharp needles of teeth project wickedly from its twisted jaw.")
+               (success)))
 
     :smell (fn ()
-      '((narrate "Its stench is that of a foul eater of carrion, overlaid with another smell you can't place, but which is even less appetizing.")
-        (success)))
+      (effects (narrate "Its stench is that of a foul eater of carrion, overlaid with another smell you can't place, but which is even less appetizing.")
+               (success)))
 
     :attack (fn (?weapon)
       (cond
         ((= ?weapon @smooth-stone)
           ; Smooth stone can drive it away
-          '((move @flier nil)
-            (set @flier :count 0)
-            (dequeue flier-approach)
-            (narrate "You hurl the stone at the creature. It strikes true! The flier shrieks in pain and fury, then flees into the storm, disappearing from view.")
-            (success)))
+          (effects (move @flier nil)
+                   (set @flier :count 0)
+                   (dequeue @flier-approach)
+                   (narrate "You hurl the stone at the creature. It strikes true! The flier shrieks in pain and fury, then flees into the storm, disappearing from view.")
+                   (success)))
         (true
-          (blocked :reason ineffective
-                   :message "Hissing and screeching, the creature fends off your attack. Its head jerks from side to side, watching you."))))
+          (blocked "Hissing and screeching, the creature fends off your attack. Its head jerks from side to side, watching you."))))
 
     :give (fn (?item)
       (cond
         ((= ?item @mummified-hand)
           ; Feeding the hand to the flier is the solution
-          '((move @mummified-hand nil)
-            (move @flier nil)
-            (set @flier :count 0)
-            (dequeue flier-approach)
-            (narrate "In a snake-like strike, the creature snaps at the mummified hand! With a disgusting gobbling noise, the flier swallows the hand, and then, its wings beating feebly against the wind, it sails away into the gale.")
-            (success)))
+          (effects (move @mummified-hand nil)
+                   (move @flier nil)
+                   (set @flier :count 0)
+                   (dequeue @flier-approach)
+                   (narrate "In a snake-like strike, the creature snaps at the mummified hand! With a disgusting gobbling noise, the flier swallows the hand, and then, its wings beating feebly against the wind, it sails away into the gale.")
+                   (success)))
         ((= ?item @smooth-stone)
           ; Smooth stone scares it but doesn't drive it away
-          '((narrate "The creature edges away from the stone.") (success)))
+          (effects (narrate "The creature edges away from the stone.") (success)))
         (true
-          (blocked :reason not-interested :message "The creature shows no interest in that."))))
+          (blocked "The creature shows no interest in that."))))
 
     :throw (fn (?item)
       (cond
         ((= ?item @smooth-stone)
           ; Throwing smooth-stone drives it away (same as attack with stone)
-          (redirect :action (do ?self :attack @smooth-stone)))
+          (redirect ?self :attack @smooth-stone))
         (true
           ; Flier dodges other thrown items
-          `((move ?item (loc @player))
-            (narrate ,(str "The creature darts to the side, dodging the " (desc ?item) "."))
-            (success)))))))
+          (effects (move ?item (loc @player))
+                   (narrate (str "The creature darts to the side, dodging the " (desc ?item) "."))
+                   (success)))))))
 
 ; === Flier Approach Event ===
 ; Multi-stage creature approach. Each turn advances the counter.
@@ -529,44 +525,44 @@
             (cond
               ; Stage 1: Shape appears
               ((= ?stage 1)
-                `((set @flier :count ,?stage)
-                  (move @flier-shape @inside-dome)
-                  (move @flier @brown-roof)
-                  (queue flier-approach)
-                  (narrate ,?msg)
-                  (success)))
+                (effects (set @flier :count ?stage)
+                         (move @flier-shape @inside-dome)
+                         (move @flier @brown-roof)
+                         (queue @flier-approach)
+                         (narrate ?msg)
+                         (success)))
               ; Stage 3: Shape drops, flier visible
               ((= ?stage 3)
-                `((set @flier :count ,?stage)
-                  (move @flier-shape nil)
-                  (queue flier-approach)
-                  (narrate ,?msg)
-                  (success)))
+                (effects (set @flier :count ?stage)
+                         (move @flier-shape nil)
+                         (queue @flier-approach)
+                         (narrate ?msg)
+                         (success)))
               ; Stage 5: Flier enters if in dome
               ((= ?stage 5)
-                `((set @flier :count ,?stage)
-                  ,@(if ?in-dome '((move @flier @inside-dome)) '())
-                  (queue flier-approach)
-                  (narrate ,?msg)
-                  (success)))
+                (effects (set @flier :count ?stage)
+                         (when ?in-dome (move @flier @inside-dome))
+                         (queue @flier-approach)
+                         (narrate ?msg)
+                         (success)))
               ; Other stages (2, 4)
               (true
-                `((set @flier :count ,?stage)
-                  (queue flier-approach)
-                  (narrate ,?msg)
-                  (success))))))
+                (effects (set @flier :count ?stage)
+                         (queue @flier-approach)
+                         (narrate ?msg)
+                         (success))))))
 
         ; Stage 6+: Flier attacks, may eat hand
         ((held? @mummified-hand)
           ; Hand is consumed, flier leaves
-          '((move @mummified-hand nil)
-            (move @flier nil)
-            (dequeue flier-approach)
-            (set @flier :count 0)
-            (narrate "In a snake-like strike, the creature attacks! Its toothy jaws close on your hand! Not your hand, but the mummified hand you dug out of the tub! With a disgusting gobbling noise, the flier swallows the hand, and then sails away into the gale.")
-            (success)))
+          (effects (move @mummified-hand nil)
+                   (move @flier nil)
+                   (dequeue @flier-approach)
+                   (set @flier :count 0)
+                   (narrate "In a snake-like strike, the creature attacks! Its toothy jaws close on your hand! Not your hand, but the mummified hand you dug out of the tub! With a disgusting gobbling noise, the flier swallows the hand, and then sails away into the gale.")
+                   (success)))
 
         ; No hand - player is in danger
         (true
-          '((narrate "The creature lunges at you with terrifying speed. Its claws tear into you, and the last thing you see is its blood-red mouth descending...")
-            (blocked :reason death :context {:death true}))))))
+          (effects (narrate "The creature lunges at you with terrifying speed. Its claws tear into you, and the last thing you see is its blood-red mouth descending...")
+                   (blocked :context {:death true}))))))

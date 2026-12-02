@@ -213,11 +213,11 @@ class TestDomainAnalyzer:
             :properties (:lit false :lightable true)
             :behaviors (
                 :light (fn ()
-                    '((set @lamp :lit true)
-                      (success :message "Lit")))
+                    (effects (set @lamp :lit true)
+                             (success "Lit")))
                 :douse (fn ()
-                    '((set @lamp :lit false)
-                      (success :message "Doused")))))
+                    (effects (set @lamp :lit false)
+                             (success "Doused")))))
         (room LOBBY :description "lobby")
         """)
 
@@ -411,9 +411,9 @@ class TestInferAbstraction:
             :behaviors (
                 :unlock (fn ()
                     (if (held? @key)
-                        '((set @door :locked false)
-                          (success :message "Unlocked"))
-                        '((blocked :reason no-key))))))
+                        (effects (set @door :locked false)
+                                 (success "Unlocked"))
+                        (blocked)))))
 
         (room ROOM1 :description "room")
         """)
@@ -542,8 +542,8 @@ class TestEdgeCases:
             :behaviors (
                 :wander (fn ()
                     (cond
-                        ((= (loc ?self) START) '((move @wanderer END) (success)))
-                        (true '((move @wanderer START) (success)))))))
+                        ((= (loc ?self) START) (effects (move @wanderer END) (success)))
+                        (true (effects (move @wanderer START) (success)))))))
         (room START :description "start")
         (room END :description "end")
         """)
@@ -590,9 +590,9 @@ class TestExplorerIntegration:
             :behaviors (
                 :unlock (fn ()
                     (if (and (held? @key) (:locked ?self))
-                        '((set ?self :locked false)
-                          (success :message "Unlocked"))
-                        '((blocked :reason no-key))))))
+                        (effects (set ?self :locked false)
+                                 (success "Unlocked"))
+                        (blocked)))))
 
         (room ROOM1 :description "room 1")
         (room ROOM2 :description "room 2")
@@ -693,9 +693,9 @@ class TestExplorerIntegration:
         (event waxer-moves
             :on-turn
             (cond
-                ((= (loc @floor-waxer) INF1) '((move @floor-waxer INF2)))
-                ((= (loc @floor-waxer) INF2) '((move @floor-waxer INF3)))
-                ((= (loc @floor-waxer) INF3) '((move @floor-waxer INF1)))))
+                ((= (loc @floor-waxer) INF1) (move @floor-waxer INF2))
+                ((= (loc @floor-waxer) INF2) (move @floor-waxer INF3))
+                ((= (loc @floor-waxer) INF3) (move @floor-waxer INF1))))
         """)
 
         # Explore with only the waxer location tracked

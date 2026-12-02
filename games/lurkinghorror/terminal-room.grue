@@ -22,10 +22,10 @@
       (cond
         ; Waking from nightmare - player fell asleep on platform, wakes at terminal
         ((= ?from-room @platform-room)
-          '((queue hacker-helps)
-            (set @hacker :help-stage 0)
-            (narrate "You are awakened by the thump of your head hitting the keyboard.")
-            (success)))
+          (effects (queue @hacker-helps)
+                   (set @hacker :help-stage 0)
+                   (narrate "You are awakened by the thump of your head hitting the keyboard.")
+                   (success)))
         (true (success))))
 
     ; Room-level action interception
@@ -33,26 +33,22 @@
       (cond
         ; === HACKER HELPING ===
         ; When hacker is helping with PC, block certain actions on screen objects
-        ((and (queued? hacker-helps)
+        ((and (queued? @hacker-helps)
               (or (= ?verb "click") (= ?verb "rub") (= ?verb "point") (= ?verb "help"))
               (or (= ?target @menu-box) (= ?target @more-box)))
-          (blocked :reason hacker-interference
-                   :context {:blocker @hacker}
-                   :message "\"Who's the hacker here?\" he snarls."))
+          (blocked "\"Who's the hacker here?\" he snarls."
+                   :context {:blocker @hacker}))
 
         ; When possessed, override most player actions
         ; Allow: click/rub/point/push/attack on @more-box, read @odd-paper
         ; Everything else gets redirected to touching the MORE box
-        ((and (queued? compulsion)
+        ((and (queued? @compulsion)
               ; These are allowed to proceed
               (not (and (or (= ?verb "click") (= ?verb "rub") (= ?verb "point") (= ?verb "push") (= ?verb "attack"))
                         (= ?target @more-box)))
               (not (and (= ?verb "read") (= ?target @odd-paper))))
-          (blocked :reason possessed
-                   :compelled true
-                   :forced-target @more-box
-                   :message "Instead, you find your finger moving towards the MORE box, and you touch it. The screen
-                            feels oddly cold."))
+          (blocked "Instead, you find your finger moving towards the MORE box, and you touch it. The screen
+                            feels oddly cold." :context {:compelled true :forced-target @more-box}))
 
         ; Default - allow action to proceed
         (true (default))))))
@@ -65,9 +61,8 @@
     :through (fn ()
       (cond
         ((or (held? @pc) (held? @chair))
-          (blocked :reason tech-property
-                   :context {:blocker @hacker}
-                   :message "You can't walk off with that! It's Tech property!"))
+          (blocked "You can't walk off with that! It's Tech property!"
+                   :context {:blocker @hacker}))
         (true
           (success))))))
 
@@ -89,10 +84,10 @@
 
   :location @terminal-room
   :on-turn (condp = (:help-stage @hacker)
-    0 `((set @hacker :help-stage 1) (narrate ,stage1-desc) (success))
-    1 `((set @hacker :help-stage 2) (narrate ,stage2-desc) (success))
-    2 `((set @hacker :help-stage 3) (narrate ,stage3-desc) (success))
-    `((dequeue hacker-helps) (move @hacker @terminal-room) (narrate ,stage4-desc) (success))))
+    0 (effects (set @hacker :help-stage 1) (narrate stage1-desc) (success))
+    1 (effects (set @hacker :help-stage 2) (narrate stage2-desc) (success))
+    2 (effects (set @hacker :help-stage 3) (narrate stage3-desc) (success))
+    (effects (dequeue @hacker-helps) (move @hacker @terminal-room) (narrate stage4-desc) (success))))
 
 ; food-hint: Hints about feeding the hacker (re-queues itself)
 ; Queued when player asks for something and hasn't fed hacker yet
@@ -104,11 +99,11 @@
 
   :location @terminal-room
   :on-turn (condp = (:food-hint @hacker)
-    1 `((set @hacker :food-hint 2) (queue food-hint 2) (say @hacker ,hint1) (success))
-    2 `((set @hacker :food-hint 3) (queue food-hint 2) (say @hacker ,hint2) (success))
-    3 `((set @hacker :food-hint 4) (queue food-hint 2) (say @hacker ,hint3) (success))
-    4 `((set @hacker :food-hint 0) (dequeue food-hint) (say @hacker ,hint4) (success))
-    '((dequeue food-hint) (success))))
+    1 (effects (set @hacker :food-hint 2) (queue @food-hint 2) (say @hacker hint1) (success))
+    2 (effects (set @hacker :food-hint 3) (queue @food-hint 2) (say @hacker hint2) (success))
+    3 (effects (set @hacker :food-hint 4) (queue @food-hint 2) (say @hacker hint3) (success))
+    4 (effects (set @hacker :food-hint 0) (dequeue @food-hint) (say @hacker hint4) (success))
+    (effects (dequeue @food-hint) (success))))
 
 ; compulsion: Possession event - player is compelled to read the odd paper
 ; Triggered by reading @odd-paper. Advances through 4 pages of disturbing content,
@@ -137,13 +132,13 @@
   ; pages remain, then dequeues on the final page. Each non-terminal turn must
   ; (queue compulsion 1) to advance to the next page (chain idiom).
   :on-turn (condp = (:comp-cnt @hacker)
-    0 `((set @hacker :comp-cnt 1) (set-prop @odd-paper read-page true) (queue compulsion 1) (narrate ,page1-desc) (success))
-    1 `((set @hacker :comp-cnt 2) (set-prop @odd-paper read-page true) (queue compulsion 1) (narrate ,page2-desc) (success))
-    2 `((set @hacker :comp-cnt 3) (set-prop @odd-paper read-page true) (queue compulsion 1) (narrate ,page3-desc) (success))
-    3 `((set @hacker :comp-cnt 4) (dequeue compulsion)
-        (move @more-box nil) (move @menu-box @pc)
-        (move @player @yuggoth)
-        (emphasize ,page4-desc)
-        (splash "You faint, and when you awaken...")
-        (success))
-    '((dequeue compulsion) (success))))
+    0 (effects (set @hacker :comp-cnt 1) (set @odd-paper :read-page true) (queue @compulsion 1) (narrate page1-desc) (success))
+    1 (effects (set @hacker :comp-cnt 2) (set @odd-paper :read-page true) (queue @compulsion 1) (narrate page2-desc) (success))
+    2 (effects (set @hacker :comp-cnt 3) (set @odd-paper :read-page true) (queue @compulsion 1) (narrate page3-desc) (success))
+    3 (effects (set @hacker :comp-cnt 4) (dequeue @compulsion)
+               (move @more-box nil) (move @menu-box @pc)
+               (move @player @yuggoth)
+               (emphasize page4-desc)
+               (splash "You faint, and when you awaken...")
+               (success))
+    (effects (dequeue @compulsion) (success))))

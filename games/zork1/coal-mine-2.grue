@@ -63,7 +63,7 @@
     :through (fn ()
       (cond
         ((empty? (inventory)) (success))
-        (true (blocked :message "You cannot fit through this passage with that load."))))))
+        (true (blocked "You cannot fit through this passage with that load."))))))
 
 ; === The dumbwaiter basket ===
 
@@ -74,20 +74,20 @@
   ; which end of the shaft it sits at.
   :properties (:nodesc true :container true :open true :lowered false)
   :behaviors (
-    :examine (fn () '((focus @basket "It's a large basket, attached to the iron chain, used to raise and lower things in the shaft.") (success)))
-    :take (fn () (blocked :message "The basket is securely fastened to the iron chain."))
+    :examine (fn () (effects (focus @basket "It's a large basket, attached to the iron chain, used to raise and lower things in the shaft.") (success)))
+    :take (fn () (blocked "The basket is securely fastened to the iron chain."))
     :lower (fn ()
       (cond
-        ((:lowered @basket) (blocked :message "The basket is already at the bottom of the shaft."))
+        ((:lowered @basket) (blocked "The basket is already at the bottom of the shaft."))
         (true
-          '((move @basket @lower-shaft) (set @basket :lowered true)
-            (narrate "The basket is lowered to the bottom of the shaft.") (success)))))
+          (effects (move @basket @lower-shaft) (set @basket :lowered true)
+                   (narrate "The basket is lowered to the bottom of the shaft.") (success)))))
     :raise (fn ()
       (cond
-        ((not (:lowered @basket)) (blocked :message "The basket is already at the top of the shaft."))
+        ((not (:lowered @basket)) (blocked "The basket is already at the top of the shaft."))
         (true
-          '((move @basket @shaft-room) (set @basket :lowered false)
-            (narrate "The basket is raised to the top of the shaft.") (success)))))))
+          (effects (move @basket @shaft-room) (set @basket :lowered false)
+                   (narrate "The basket is raised to the top of the shaft.") (success)))))))
 
 ; === The machine ===
 
@@ -99,31 +99,31 @@
   :behaviors (
     :examine (fn ()
       (cond
-        ((:open @machine) '((focus @machine "The machine is like a clothes dryer; its lid is open.") (success)))
-        (true '((focus @machine "The machine is like a clothes dryer; its lid is closed.") (success)))))
-    :take (fn () (blocked :message "It is far too large to carry."))))
+        ((:open @machine) (effects (focus @machine "The machine is like a clothes dryer; its lid is open.") (success)))
+        (true (effects (focus @machine "The machine is like a clothes dryer; its lid is closed.") (success)))))
+    :take (fn () (blocked "It is far too large to carry."))))
 
 (object @machine-switch
   :location @machine-room
   :description "switch"
   :properties (:nodesc true)
   :behaviors (
-    :examine (fn () '((focus @machine-switch "It's a switch labelled \"START\", too fine to work by hand.") (success)))
+    :examine (fn () (effects (focus @machine-switch "It's a switch labelled \"START\", too fine to work by hand.") (success)))
     ; Turn with the screwdriver, lid closed: coal -> diamond (else worthless slag).
     :turn (fn (?with)
       (cond
         ((not (= ?with @screwdriver))
-          (blocked :message "The switch is too small and delicate to turn with that."))
+          (blocked "The switch is too small and delicate to turn with that."))
         ((:open @machine)
-          (blocked :message "The machine doesn't seem to want to do anything."))
+          (blocked "The machine doesn't seem to want to do anything."))
         ((in? @coal @machine)
-          '((move @coal nil)
-            (move @diamond @machine)
-            (narrate "The machine comes to life (figuratively) with a dazzling display of colored lights and bizarre noises. After a few moments, the excitement abates. Inside the machine, where the coal had been, is a huge diamond!")
-            (success)))
+          (effects (move @coal nil)
+                   (move @diamond @machine)
+                   (narrate "The machine comes to life (figuratively) with a dazzling display of colored lights and bizarre noises. After a few moments, the excitement abates. Inside the machine, where the coal had been, is a huge diamond!")
+                   (success)))
         (true
-          '((narrate "The machine comes to life with a dazzling display of colored lights and bizarre noises, but when it stops, it has produced only a small pile of worthless slag.")
-            (success)))))))
+          (effects (narrate "The machine comes to life with a dazzling display of colored lights and bizarre noises, but when it stops, it has produced only a small pile of worthless slag.")
+                   (success)))))))
 
 ; === The diamond (treasure — starts in limbo, produced by the machine) ===
 
@@ -132,4 +132,4 @@
   :description "huge diamond"
   :properties (:takeable true :treasure true :value 10 :tvalue 10)
   :behaviors (
-    :examine (fn () '((focus @diamond "It's an enormous diamond, perfectly cut.") (success)))))
+    :examine (fn () (effects (focus @diamond "It's an enormous diamond, perfectly cut.") (success)))))

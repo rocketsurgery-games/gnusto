@@ -32,7 +32,7 @@ that the agent interprets on behalf of the player.
 
 Is implemented in a Lisp-family language called Grue, that we designed for the express purpose of porting old Infocom Z-Machine games written in ZIL. It uses largely the same set of built-in concepts as ZIL did -- rooms, objects, actors, behaviors, events, etc. But with a modern reformulation that removes a lot of the 1970s-era language design & optimizations, as well as anything related to text parsing and generation.
 
-Grue exists to provide a precise, statically-analyzable backbone for the game's moving parts, possible states, and the framework of the story. But unlike old-school interactive fiction, the program isn't responsible for parsing user input or producing text. Instead, it accepts structured Grue actions as inputs -- e.g., `(do @hacker :give @pc)` -- that specify the exact action the player wishes to take. The game's world model then validates these actions, applies them to the world state, and returns objects detailing relevant updates to the world state -- e.g., `(blocked :reason not-interested)`.
+Grue exists to provide a precise, statically-analyzable backbone for the game's moving parts, possible states, and the framework of the story. But unlike old-school interactive fiction, the program isn't responsible for parsing user input or producing text. Instead, it accepts structured Grue actions as inputs -- e.g., `(do @hacker :give @pc)` -- that specify the exact action the player wishes to take. The game's world model then validates these actions, applies them to the world state, and returns objects detailing relevant updates to the world state -- e.g., `(blocked "He isn't interested.")`.
 
 The world model also provides structured information about the world to the agent. E.g., a room might be described as follows:
 ```grue
@@ -258,10 +258,11 @@ Here's an example conversation implementation from the Lurking Horror game:
 
   :location @terminal-room
   :on-turn (condp = (:help-stage @hacker)
-    0 `((set @hacker :help-stage 1) (success :stage 1 :description ,stage1-desc))
-    1 `((set @hacker :help-stage 2) (success :stage 2 :description ,stage2-desc))
-    2 `((set @hacker :help-stage 3) (success :stage 3 :description ,stage3-desc))
-    `((dequeue hacker-helps) (move @hacker @terminal-room) (success :stage 4 :description ,stage4-desc))))
+    0 (effects (set @hacker :help-stage 1) (success :context {:stage 1 :description stage1-desc}))
+    1 (effects (set @hacker :help-stage 2) (success :context {:stage 2 :description stage2-desc}))
+    2 (effects (set @hacker :help-stage 3) (success :context {:stage 3 :description stage3-desc}))
+    (effects (dequeue @hacker-helps) (move @hacker @terminal-room)
+             (success :context {:stage 4 :description stage4-desc}))))
 ```
 
 In this format, there's no way to reliably distinguish arbitrarily quoted text from spoken words,

@@ -40,8 +40,8 @@
     :on-enter (fn (?from)
       (cond
         ((:open @iron-plate)
-          '((queue panel-noises -1)
-            (success)))
+          (effects (queue @panel-noises -1)
+                   (success)))
         (true (success))))))
 
 ; === Altar Objects ===
@@ -53,30 +53,28 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @slab ,(str "The slab is roughly circular, made of indifferently dressed New England granite, and about three feet high."
-             (if (here? @cave-altar)
-               " It is carved all over with odd glyphs, symbols, and strange animal (or part-animal?) figures. The top is covered with a brown stain shading to red at the edges."
-               "")))
-        (success)))
+      (effects (focus @slab (str "The slab is roughly circular, made of indifferently dressed New England granite, and about three feet high."
+                    (if (here? @cave-altar)
+                      " It is carved all over with odd glyphs, symbols, and strange animal (or part-animal?) figures. The top is covered with a brown stain shading to red at the edges."
+                      "")))
+               (success)))
 
     :touch (fn ()
-      (blocked :reason revulsion
-               :message "An inexplicable revulsion prevents you from touching it."))
+      (blocked "An inexplicable revulsion prevents you from touching it."))
 
     :rub (fn ()
-      (blocked :reason revulsion
-               :message "An inexplicable revulsion prevents you from touching it."))
+      (blocked "An inexplicable revulsion prevents you from touching it."))
 
     :read (fn ()
-      (redirect :action (do @carvings :read)))
+      (redirect @carvings :read))
 
     :walk-to (fn ()
       (cond
         ((here? @cave-room)
-          (redirect :action (go down)))
+          (redirect @movement :go "down"))
         (true
-          '((narrate "You approach the slab warily. It is disquieting to look at.")
-            (success)))))))
+          (effects (narrate "You approach the slab warily. It is disquieting to look at.")
+                   (success)))))))
 
 (object @carving-symbol
   :location @slab
@@ -84,11 +82,11 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @carving-symbol "The symbol appears to be the oldest thing carved on the altar. It is beautifully incised in the rocks. Its age is apparent from its wear and the overlay of newer carvings and scratchings over it. It depicts a strange, tentacled creature with a single great eye.")
-        (success)))
+      (effects (focus @carving-symbol "The symbol appears to be the oldest thing carved on the altar. It is beautifully incised in the rocks. Its age is apparent from its wear and the overlay of newer carvings and scratchings over it. It depicts a strange, tentacled creature with a single great eye.")
+               (success)))
 
     :read (fn ()
-      (redirect :action (do ?self :examine)))))
+      (redirect ?self :examine))))
 
 (object @carvings
   :location nil  ; Global object
@@ -98,16 +96,16 @@
     :examine (fn ()
       (cond
         ((= (loc @player) @cave-altar)
-          '((focus @carvings "The carvings are in a variety of styles. Some are almost like graffiti, and have carved dates as early as 1655 and as recent as last year. Some are creatures, or people, or combinations of the two. Some are obscene, or revolting, or just indescribable. One is a strange incised symbol. Most are at least partly spotted with brown stains.")
-            (success)))
+          (effects (focus @carvings "The carvings are in a variety of styles. Some are almost like graffiti, and have carved dates as early as 1655 and as recent as last year. Some are creatures, or people, or combinations of the two. Some are obscene, or revolting, or just indescribable. One is a strange incised symbol. Most are at least partly spotted with brown stains.")
+                   (success)))
         (true
-          (blocked :reason too-far :message "You aren't close enough."))))
+          (blocked "You aren't close enough."))))
 
     :read (fn ()
-      (redirect :action (do ?self :examine)))
+      (redirect ?self :examine))
 
     :rub (fn ()
-      (redirect :action (do @slab :rub)))))
+      (redirect @slab :rub))))
 
 (object @knife
   :location @cave-altar
@@ -117,12 +115,12 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @knife "This small knife is clean, sharp, and has a long, thin blade and a wooden handle. Only the tip of the blade appears at all dull or used.")
-        (success)))
+      (effects (focus @knife "This small knife is clean, sharp, and has a long, thin blade and a wooden handle. Only the tip of the blade appears at all dull or used.")
+               (success)))
 
     :sharpen (fn ()
-      '((narrate "The blade doesn't look any different after this operation.")
-        (success)))))
+      (effects (narrate "The blade doesn't look any different after this operation.")
+               (success)))))
 
 (object @iron-plate
   :location @cave-altar
@@ -131,75 +129,74 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @iron-plate ,(str "The plate is iron, about two feet square, and "
-             (if (not (:open ?self)) "looks like it could be slid " "")
-             "open. A curious feature of the plate is that it has upward projecting dents in it which appear to have been punched from below."))
-        (success)))
+      (effects (focus @iron-plate (str "The plate is iron, about two feet square, and "
+                    (if (not (:open ?self)) "looks like it could be slid " "")
+                    "open. A curious feature of the plate is that it has upward projecting dents in it which appear to have been punched from below."))
+               (success)))
 
     :open (fn ()
       (cond
         ((:pit-seen @iron-plate)
-          (blocked :reason traumatized
-                   :message "You would sooner die than open that panel again."))
+          (blocked "You would sooner die than open that panel again."))
         ((:open ?self)
-          (blocked :reason already-open :message "It's already open."))
+          (blocked "It's already open."))
         (true
-          '((set ?self :open true)
-            (queue panel-noises -1)
-            (narrate "You slide open the panel, revealing a dark pit below. Immediately, there is a response from below.")
-            (success)))))
+          (effects (set ?self :open true)
+                   (queue @panel-noises -1)
+                   (narrate "You slide open the panel, revealing a dark pit below. Immediately, there is a response from below.")
+                   (success)))))
 
     :close (fn ()
       (cond
         ((not (:open ?self))
-          (blocked :reason already-closed :message "It's already closed."))
+          (blocked "It's already closed."))
         (true
-          '((set ?self :open false)
-            (dequeue panel-noises)
-            (narrate "You close the panel. You no longer hear the noises, much to your relief.")
-            (success)))))
+          (effects (set ?self :open false)
+                   (dequeue @panel-noises)
+                   (narrate "You close the panel. You no longer hear the noises, much to your relief.")
+                   (success)))))
 
     :move (fn ()
-      (redirect :action (do ?self :open)))
+      (redirect ?self :open))
 
     :raise (fn ()
-      (blocked :reason slides :message "It doesn't lift, it slides."))
+      (blocked "It doesn't lift, it slides."))
 
     :listen (fn ()
       (cond
         ((:pit-seen @iron-plate)
-          (blocked :reason traumatized :message "You find yourself unable to do that again."))
+          (blocked "You find yourself unable to do that again."))
         ((:open ?self)
-          '((narrate "Disturbing noises issue from the open panel.")
-            (success)))
+          (effects (narrate "Disturbing noises issue from the open panel.")
+                   (success)))
         (true
-          '((narrate "You hear very faint noises through the closed panel.")
-            (success)))))
+          (effects (narrate "You hear very faint noises through the closed panel.")
+                   (success)))))
 
     :look-inside (fn ()
       (cond
         ((:pit-seen @iron-plate)
-          (blocked :reason traumatized :message "You would sooner die than open that panel again."))
+          (blocked "You would sooner die than open that panel again."))
         ((:open ?self)
-          '((set ?self :open false)
-            (dequeue panel-noises)
-            (set @iron-plate :pit-seen true)
-            (narrate "You peer through the hole, shining your light into the stygian darkness below. The commotion below is growing louder, and suddenly you catch a glimpse of things moving in the pit. Without consciously realizing you have done it, you slam the panel shut, reeling away from the source of such images. Now you know what has been done with the missing students.")
-            (success)))
+          (effects (set ?self :open false)
+                   (dequeue @panel-noises)
+                   (set @iron-plate :pit-seen true)
+                   (narrate "You peer through the hole, shining your light into the stygian darkness below. The commotion below is growing louder, and suddenly you catch a glimpse of things moving in the pit. Without consciously realizing you have done it, you slam the panel shut, reeling away from the source of such images. Now you know what has been done with the missing students.")
+                   (success)))
         (true
-          (blocked :reason closed :message "The panel isn't open."))))))
+          (blocked "The panel isn't open."))))))
 
 ; Panel noises event - plays while iron-plate is open
 (event panel-noises
   :location @cave-altar
   :on-turn (cond
     ((not (or (here? @cave-altar) (here? @cave-room)))
-      '((dequeue panel-noises)
-        (success)))
+      (effects (dequeue @panel-noises)
+               (success)))
     ((here? @cave-altar)
-      '((narrate "A low, guttural, groaning and snarling issues from the opening.") (success)))
+      (effects (narrate "A low, guttural, groaning and snarling issues from the opening.") (success)))
     (true
-      '((narrate "You can still hear faint groans and snarls from the larger cave.") (success)))))
+      (effects (narrate "You can still hear faint groans and snarls from the larger cave.") (success)))))
 
 ; === Steam Tunnel Network ===
 
@@ -220,18 +217,18 @@
     :on-enter (fn (?from)
       (cond
         ((= ?from @storage-room)
-          '((narrate "You push your way through cobwebs, damp fungus, and other obstructions.")
-            (success)))
+          (effects (narrate "You push your way through cobwebs, damp fungus, and other obstructions.")
+                   (success)))
         ((or (= ?from @under-alchemy-lab) (= ?from @cave-room))
-          '((narrate "You make your way along the long tunnel.")
-            (success)))
+          (effects (narrate "You make your way along the long tunnel.")
+                   (success)))
         (true (success))))
 
     :on-leave (fn (?to)
       (cond
         ((or (= ?to @under-alchemy-lab) (= ?to @cave-room))
-          '((narrate "You make your way along the long tunnel.")
-            (success)))
+          (effects (narrate "You make your way along the long tunnel.")
+                   (success)))
         (true (success))))))
 
 ; === Main Steam Tunnels ===
@@ -255,9 +252,9 @@
     :on-enter (fn (?from)
       (cond
         ((> (:turns @pressure-valve) 0)
-          '((dequeue rats-go-away)
-            (queue rats-event -1)
-            (success)))
+          (effects (dequeue @rats-go-away)
+                   (queue @rats-event -1)
+                   (success)))
         (true (success))))))
 
 (room @tunnel-west
@@ -325,8 +322,7 @@
     :before-action (fn (?verb ?target)
       (cond
         ((and (= ?verb "go") (= ?target "east"))
-          (blocked :reason dead-end
-                   :message "The tunnel ends here, in a dank, dripping brick wall."))
+          (blocked "The tunnel ends here, in a dank, dripping brick wall."))
         (true (default))))))
 
 ; @tomb is now defined in aero-building.grue
@@ -346,27 +342,27 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @cable "A thick bundle of coaxial cables runs along the ceiling. It looks sturdy enough to support your weight.")
-        (success)))
+      (effects (focus @cable "A thick bundle of coaxial cables runs along the ceiling. It looks sturdy enough to support your weight.")
+               (success)))
 
     :climb (fn ()
       (cond
         ((:mounted @cable)
-          '((set @cable :mounted false)
-            (narrate "You drop from the cable to the floor.")
-            (success)))
+          (effects (set @cable :mounted false)
+                   (narrate "You drop from the cable to the floor.")
+                   (success)))
         (true
-          '((set @cable :mounted true)
-            (narrate "You grab the cable bundle and pull yourself up, dangling above the floor.")
-            (success)))))
+          (effects (set @cable :mounted true)
+                   (narrate "You grab the cable bundle and pull yourself up, dangling above the floor.")
+                   (success)))))
 
     :swing (fn ()
       (cond
         ((not (:mounted @cable))
-          (blocked :reason not-on :message "You're not on the cable."))
+          (blocked "You're not on the cable."))
         (true
-          '((narrate "You swing along the cable. Not particularly useful at the moment.")
-            (success)))))))
+          (effects (narrate "You swing along the cable. Not particularly useful at the moment.")
+                   (success)))))))
 
 (object @steam-pipes
   :location nil  ; Global object
@@ -374,11 +370,11 @@
   :properties (:nodesc true :hot false)
   :behaviors (
     :examine (fn ()
-      `((focus @steam-pipes ,(str "Thick, insulated steam pipes run through the tunnel. "
-             (if (:hot ?self)
-               "They're hissing and radiating intense heat."
-               "They're warm to the touch.")))
-        (success)))))
+      (effects (focus @steam-pipes (str "Thick, insulated steam pipes run through the tunnel. "
+                    (if (:hot ?self)
+                      "They're hissing and radiating intense heat."
+                      "They're warm to the touch.")))
+               (success)))))
 
 (object @tunnel-ladder
   :location @tunnel
@@ -386,11 +382,11 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @tunnel-ladder "A rusty metal ladder is bolted to the wall, leading up to an access hatch.")
-        (success)))
+      (effects (focus @tunnel-ladder "A rusty metal ladder is bolted to the wall, leading up to an access hatch.")
+               (success)))
 
     :climb (fn ()
-      (redirect :action (go up)))))
+      (redirect @movement :go "up"))))
 
 (object @access-hatch-barrier
   :location @tunnel
@@ -400,7 +396,7 @@
     :through (fn ()
       (cond
         ((not (:open @access-hatch))
-          (blocked :reason closed :message "The access hatch is closed."))
+          (blocked "The access hatch is closed."))
         (true (success))))))
 
 (object @access-hatch
@@ -409,29 +405,29 @@
   :properties (:nodesc true :openable true)
   :behaviors (
     :examine (fn ()
-      `((focus @access-hatch ,(str "A rusty metal hatch "
-             (if (= (loc @player) @tomb) "in the floor" "in the ceiling")
-             ". It is "
-             (if (:open ?self) "open" "closed") "."))
-        (success)))
+      (effects (focus @access-hatch (str "A rusty metal hatch "
+                    (if (= (loc @player) @tomb) "in the floor" "in the ceiling")
+                    ". It is "
+                    (if (:open ?self) "open" "closed") "."))
+               (success)))
 
     :open (fn ()
       (cond
         ((:open ?self)
-          (blocked :reason already-open :message "It's already open."))
+          (blocked "It's already open."))
         (true
-          '((set ?self :open true)
-            (narrate "With some effort, you push open the heavy hatch.")
-            (success)))))
+          (effects (set ?self :open true)
+                   (narrate "With some effort, you push open the heavy hatch.")
+                   (success)))))
 
     :close (fn ()
       (cond
         ((not (:open ?self))
-          (blocked :reason already-closed :message "It's already closed."))
+          (blocked "It's already closed."))
         (true
-          '((set ?self :open false)
-            (narrate "You pull the hatch closed.")
-            (success)))))))
+          (effects (set ?self :open false)
+                   (narrate "You pull the hatch closed.")
+                   (success)))))))
 
 ; === Pressure Valve ===
 
@@ -442,43 +438,43 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @pressure-valve ,(str "A large pressure release valve on the steam pipe. It has a wheel handle. "
-             (if (:open ?self)
-               "The valve is wide open, releasing clouds of scalding steam."
-               "The valve is closed.")))
-        (success)))
+      (effects (focus @pressure-valve (str "A large pressure release valve on the steam pipe. It has a wheel handle. "
+                    (if (:open ?self)
+                      "The valve is wide open, releasing clouds of scalding steam."
+                      "The valve is closed.")))
+               (success)))
 
     :turn (fn ()
       (cond
         ((:open ?self)
           ; Closing the valve
-          '((set ?self :open false)
-            (set @steam-pipes :hot false)
-            (set @pressure-valve :turns 0)
-            (narrate "You turn the valve closed. The steam dissipates, and the passage east clears.")
-            (success)))
+          (effects (set ?self :open false)
+                   (set @steam-pipes :hot false)
+                   (set @pressure-valve :turns 0)
+                   (narrate "You turn the valve closed. The steam dissipates, and the passage east clears.")
+                   (success)))
         (true
           ; Opening the valve
-          '((set ?self :open true)
-            (set @steam-pipes :hot true)
-            (set @pressure-valve :turns (+ (:turns @pressure-valve) 1))
-            (queue rats-go-away 3)
-            (narrate "You turn the valve. Scalding steam hisses from the pipe, filling the passage to the east.")
-            (success)))))
+          (effects (set ?self :open true)
+                   (set @steam-pipes :hot true)
+                   (set @pressure-valve :turns (+ (:turns @pressure-valve) 1))
+                   (queue @rats-go-away 3)
+                   (narrate "You turn the valve. Scalding steam hisses from the pipe, filling the passage to the east.")
+                   (success)))))
 
     :open (fn ()
       (cond
         ((:open ?self)
-          (blocked :reason already-open :message "It's already open."))
+          (blocked "It's already open."))
         (true
-          (redirect :action (do ?self :turn)))))
+          (redirect ?self :turn))))
 
     :close (fn ()
       (cond
         ((not (:open ?self))
-          (blocked :reason already-closed :message "It's already closed."))
+          (blocked "It's already closed."))
         (true
-          (redirect :action (do ?self :turn)))))))
+          (redirect ?self :turn))))))
 
 ; Steam barrier - blocks east passage when valve is open
 (object @steam-barrier
@@ -489,8 +485,7 @@
     :through (fn ()
       (cond
         ((:open @pressure-valve)
-          (blocked :reason scalding
-                   :message "You would be plunging into scalding steam. Not such a smart idea, if you ask me."))
+          (blocked "You would be plunging into scalding steam. Not such a smart idea, if you ask me."))
         (true (success))))))
 
 ; === Rats ===
@@ -508,21 +503,20 @@
         (true (success))))
 
     :examine (fn ()
-      '((focus @rats "Hundreds of large, dark rats mill about, their eyes glittering in the light. They look hungry and aggressive.")
-        (success)))
+      (effects (focus @rats "Hundreds of large, dark rats mill about, their eyes glittering in the light. They look hungry and aggressive.")
+               (success)))
 
     :attack (fn ()
-      (blocked :reason too-many
-               :message "There are too many of them. You'd be overwhelmed."))
+      (blocked "There are too many of them. You'd be overwhelmed."))
 
     :give (fn (?item)
       (cond
         ((:food ?item false)
-          `((move ?item nil)
-            (narrate ,(str "A small contingent of rats falls greedily upon the " (desc ?item) ", biting and scratching, fighting desperately for it. The rest of the rats are not distracted, however."))
-            (success)))
+          (effects (move ?item nil)
+                   (narrate (str "A small contingent of rats falls greedily upon the " (desc ?item) ", biting and scratching, fighting desperately for it. The rest of the rats are not distracted, however."))
+                   (success)))
         (true
-          (blocked :reason not-interested :message "The rats aren't interested in that."))))))
+          (blocked "The rats aren't interested in that."))))))
 
 ; Rats barrier - blocks passage when rats are present
 (object @rats-barrier
@@ -535,9 +529,8 @@
       (cond
         ; Block if rats are at destination OR current location (unless on cable)
         ((and (or (in? @rats ?dest) (in? @rats ?from)) (not (:mounted @cable)))
-          '((inc @rats :anger)
-            (blocked :reason rats-blocking
-                     :message "You plunge into the mass of rats, but there are too many of them, and you can't force your way past.")))
+          (effects (inc @rats :anger)
+                   (blocked "You plunge into the mass of rats, but there are too many of them, and you can't force your way past.")))
         (true (success))))))
 
 ; === Dead Rat ===
@@ -554,34 +547,34 @@
         {:description "A dead rat lies here."}))
 
     :examine (fn ()
-      '((focus @dead-rat "This rat appears to have been stepped on. A small trickle of blood has clotted around its mouth. Branded into its neck is a strange symbol.")
-        (success)))
+      (effects (focus @dead-rat "This rat appears to have been stepped on. A small trickle of blood has clotted around its mouth. Branded into its neck is a strange symbol.")
+               (success)))
 
     :take (fn ()
       (cond
         ((not (:touched ?self))
           ; First time taking - lice and fleas
-          '((set ?self :touched true)
-            (take ?self)
-            (narrate "As you take the dead rat, it moves, but then you realize that it's only lice and fleas bailing out.")
-            (success)))
+          (effects (set ?self :touched true)
+                   (take ?self)
+                   (narrate "As you take the dead rat, it moves, but then you realize that it's only lice and fleas bailing out.")
+                   (success)))
         (true (default))))
 
     :step-on (fn ()
-      '((narrate "You crush the rat. You hear its bones snap. What a sadist!")
-        (success)))
+      (effects (narrate "You crush the rat. You hear its bones snap. What a sadist!")
+               (success)))
 
     :board (fn ()
-      (redirect :action (do ?self :step-on)))
+      (redirect ?self :step-on))
 
     :eat (fn ()
-      '((narrate "You dangle the rat over your mouth by its tail. You think about it. You lower the rat towards your face. You think some more. Fortunately for your health, you change your mind.")
-        (success)))
+      (effects (narrate "You dangle the rat over your mouth by its tail. You think about it. You lower the rat towards your face. You think some more. Fortunately for your health, you change your mind.")
+               (success)))
 
     ; PUT something ON dead rat squishes it
     :put-on (fn (?item)
-      `((narrate ,(str "The " (desc ?item) " hits the rat with a satisfying squish."))
-        (success)))))
+      (effects (narrate (str "The " (desc ?item) " hits the rat with a satisfying squish."))
+               (success)))))
 
 (object @rat-symbol
   :location @dead-rat
@@ -590,11 +583,11 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @rat-symbol "The symbol appears scarred into the hide of the rat. There is no hair growing on it, and although it looks like scar tissue, the color is wrong -- a sort of purplish green. The symbol reminds you of something, but you can't quite place it.")
-        (success)))
+      (effects (focus @rat-symbol "The symbol appears scarred into the hide of the rat. There is no hair growing on it, and although it looks like scar tissue, the color is wrong -- a sort of purplish green. The symbol reminds you of something, but you can't quite place it.")
+               (success)))
 
     :read (fn ()
-      (redirect :action (do ?self :examine)))))
+      (redirect ?self :examine))))
 
 ; Event: rats disperse after steam valve opened for a while
 ; When rats are present and killed by steam, spawns @dead-rat
@@ -602,20 +595,20 @@
   :on-turn
     (cond
       ((not (:open @pressure-valve))
-        '((dequeue rats-go-away)
-          (success)))
+        (effects (dequeue @rats-go-away)
+                 (success)))
       ((in? @rats (loc @player))
         ; Rats killed by steam in player's location - spawn dead rat
-        '((move @rats nil)
-          (move @dead-rat (loc @player))
-          (dequeue rats-go-away)
-          (narrate "The rats are caught in the full force of the steam blast. Horrible squeals can be heard from the midst of the steam cloud, and scalded rats charge past you, all interest in anything but flight forgotten. One of their number remains, dead.")
-          (success)))
+        (effects (move @rats nil)
+                 (move @dead-rat (loc @player))
+                 (dequeue @rats-go-away)
+                 (narrate "The rats are caught in the full force of the steam blast. Horrible squeals can be heard from the midst of the steam cloud, and scalded rats charge past you, all interest in anything but flight forgotten. One of their number remains, dead.")
+                 (success)))
       (true
-        '((move @rats nil)
-          (dequeue rats-go-away)
-          (narrate "You hear squealing in the distance. The rats seem to have fled.")
-          (success)))))
+        (effects (move @rats nil)
+                 (dequeue @rats-go-away)
+                 (narrate "You hear squealing in the distance. The rats seem to have fled.")
+                 (success)))))
 
 ; Recurring rats event
 (event rats-event
@@ -624,7 +617,7 @@
       ((not (in? @rats (loc @player)))
         (success))
       (true
-        '((narrate "The rats mill about, squeaking and fighting among themselves.") (success)))))
+        (effects (narrate "The rats mill about, squeaking and fighting among themselves.") (success)))))
 
 ; === Brick Wall ===
 
@@ -637,35 +630,35 @@
     :examine (fn ()
       (cond
         ((:broken @brick-wall)
-          '((focus @brick-wall "The south wall has been broken through, revealing a passage beyond.")
-            (success)))
+          (effects (focus @brick-wall "The south wall has been broken through, revealing a passage beyond.")
+                   (success)))
         (true
-          '((set ?self :touched true)
-            (focus @brick-wall "The south wall is made of crumbling old bricks. Some look loose.")
-            (success)))))
+          (effects (set ?self :touched true)
+                   (focus @brick-wall "The south wall is made of crumbling old bricks. Some look loose.")
+                   (success)))))
 
     :attack (fn ()
       (cond
         ((:broken @brick-wall)
-          (blocked :reason already-broken :message "There's already a hole in the wall."))
+          (blocked "There's already a hole in the wall."))
         (true
-          '((set @brick-wall :broken true)
-            (move @broken-brick ?self)
-            (narrate "You smash through the decrepit brickwork, revealing a dark opening beyond.")
-            (success)))))
+          (effects (set @brick-wall :broken true)
+                   (move @broken-brick ?self)
+                   (narrate "You smash through the decrepit brickwork, revealing a dark opening beyond.")
+                   (success)))))
 
     :push (fn ()
       (cond
         ((:broken @brick-wall)
-          (blocked :reason already-broken :message "There's already a hole in the wall."))
+          (blocked "There's already a hole in the wall."))
         (true
-          '((set @brick-wall :broken true)
-            (move @broken-brick ?self)
-            (narrate "The wall crumbles easily under your push, revealing a dark passage beyond.")
-            (success)))))
+          (effects (set @brick-wall :broken true)
+                   (move @broken-brick ?self)
+                   (narrate "The wall crumbles easily under your push, revealing a dark passage beyond.")
+                   (success)))))
 
     :kick (fn ()
-      (redirect :action (do ?self :attack)))))
+      (redirect ?self :attack))))
 
 (object @brick-wall-barrier
   :location @steam-tunnel-east
@@ -675,7 +668,7 @@
     :through (fn ()
       (cond
         ((not (:broken @brick-wall))
-          (blocked :reason solid :message "You are trying to walk through a brick wall."))
+          (blocked "You are trying to walk through a brick wall."))
         (true (success))))))
 
 (object @broken-brick
@@ -684,8 +677,8 @@
   :properties (:nodesc true :takeable true :weapon true)
   :behaviors (
     :examine (fn ()
-      '((focus @broken-brick "A chunk of broken brick from the wall.")
-        (success)))))
+      (effects (focus @broken-brick "A chunk of broken brick from the wall.")
+               (success)))))
 
 (object @new-brick
   :location nil  ; May appear in different contexts
@@ -693,5 +686,5 @@
   :properties (:nodesc true :takeable true :weapon true)
   :behaviors (
     :examine (fn ()
-      '((focus @new-brick "This brick looks newer and more recent than the others. It must have been used to patch the wall.")
-        (success)))))
+      (effects (focus @new-brick "This brick looks newer and more recent than the others. It must have been used to patch the wall.")
+               (success)))))

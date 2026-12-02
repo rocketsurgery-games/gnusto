@@ -42,10 +42,10 @@
       (cond
         ; Coming from outside - stop freezing
         ((:outside ?from false)
-          '((dequeue freezing)
-            (set freeze-count 0)
-            (narrate "You push your way into the comparative warmth of a laboratory.")
-            (success)))
+          (effects (dequeue @freezing)
+                   (set freeze-count 0)
+                   (narrate "You push your way into the comparative warmth of a laboratory.")
+                   (success)))
         (true (success))))))
 
 ; @brick-tunnel is now defined in steam-tunnels.grue
@@ -97,8 +97,8 @@
   :behaviors (
     :on-enter (fn (?from)
       ; Reveal the manhole when entering
-      '((set @manhole :invisible false)
-        (success)))))
+      (effects (set @manhole :invisible false)
+               (success)))))
 
 ; === Junk Barrier (blocks east exit until cleared) ===
 
@@ -112,11 +112,9 @@
         ((> (:moved @junk) junk-moves-needed)
           (success))
         ((> (:moved @junk) 0)
-          (blocked :reason junk-blocking
-                   :message "There is still no path all the way through the junk, but you can now tell for sure that there's a room to the east."))
+          (blocked "There is still no path all the way through the junk, but you can now tell for sure that there's a room to the east."))
         (true
-          (blocked :reason junk-blocking
-                   :message "You climb around on the junk for a while, and you get the impression that there is an opening 'way on the east wall, but there is so much stuff in the way that you can't get to it."))))))
+          (blocked "You climb around on the junk for a while, and you get the impression that there is an opening 'way on the east wall, but there is so much stuff in the way that you can't get to it."))))))
 
 ; === Junk (global object in storage areas) ===
 
@@ -127,18 +125,16 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @junk "Looking more closely only emphasizes how completely entropy has taken over this room.") (success)))
+      (effects (focus @junk "Looking more closely only emphasizes how completely entropy has taken over this room.") (success)))
 
     :search (fn ()
-      '((narrate "You find many worthless items of hardware, old discarded memos and papers, but nothing of any use or value.") (success)))
+      (effects (narrate "You find many worthless items of hardware, old discarded memos and papers, but nothing of any use or value.") (success)))
 
     :move (fn ()
-      (blocked :reason too-heavy
-               :message "You have obviously underestimated the amount of junk in here. It's not only voluminous, it's heavy."))
+      (blocked "You have obviously underestimated the amount of junk in here. It's not only voluminous, it's heavy."))
 
     :take (fn ()
-      (blocked :reason too-much
-               :message "There's far too much of it to take."))))
+      (blocked "There's far too much of it to take."))))
 
 ; === Forklift (vehicle for moving junk) ===
 ; Located in AERO-BASEMENT, used to clear path through DEAD-STORAGE.
@@ -150,68 +146,68 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @forklift ,(str "This is a rusty "
-             (if (:powered ?self) "and wheezing " "")
-             "old forklift. It looks like you could control it fairly easily, though."))
-        (success)))
+      (effects (focus @forklift (str "This is a rusty "
+                    (if (:powered ?self) "and wheezing " "")
+                    "old forklift. It looks like you could control it fairly easily, though."))
+               (success)))
 
     :enter (fn ()
-      '((move @player ?self)
-        (narrate "You climb onto the forklift.")
-        (success)))
+      (effects (move @player ?self)
+               (narrate "You climb onto the forklift.")
+               (success)))
 
     :exit (fn ()
-      '((move @player (loc ?self))
-        (narrate "You climb off the forklift.")
-        (success)))
+      (effects (move @player (loc ?self))
+               (narrate "You climb off the forklift.")
+               (success)))
 
     :turn-on (fn ()
       (cond
         ((not (in? @player ?self))
-          (blocked :reason not-aboard :message "You have to get in it first."))
+          (blocked "You have to get in it first."))
         ((:powered ?self)
-          (blocked :reason already-on :message "It's wheezing away already."))
+          (blocked "It's wheezing away already."))
         (true
-          '((set ?self :powered true)
-            (narrate "The forklift sputters to life.")
-            (success)))))
+          (effects (set ?self :powered true)
+                   (narrate "The forklift sputters to life.")
+                   (success)))))
 
     :turn-off (fn ()
       (cond
         ((not (in? @player ?self))
-          (blocked :reason not-aboard :message "You have to get in it first."))
+          (blocked "You have to get in it first."))
         ((not (:powered ?self))
-          (blocked :reason already-off :message "It's already off."))
+          (blocked "It's already off."))
         (true
-          '((set ?self :powered false)
-            (narrate "The forklift coughs once, and dies.")
-            (success)))))
+          (effects (set ?self :powered false)
+                   (narrate "The forklift coughs once, and dies.")
+                   (success)))))
 
     ; Move junk with the forklift
     :use (fn (?target)
       (cond
         ((not (in? @player ?self))
-          (blocked :reason not-aboard :message "You're trying to operate the forklift by telepathy?"))
+          (blocked "You're trying to operate the forklift by telepathy?"))
         ((not (:powered ?self))
-          (blocked :reason not-running :message "You can't move anything with a forklift that isn't running."))
+          (blocked "You can't move anything with a forklift that isn't running."))
         ((not (= ?target @junk))
-          (blocked :reason wrong-target :message (str "The forklift is ineffective in manipulating " ?target ".")))
+          (blocked (str "The forklift is ineffective in manipulating " ?target ".")))
         ((not (= (loc ?self) @dead-storage))
-          (blocked :reason wrong-place :message "There's nothing on pallets here, hence the forklift is useless."))
+          (blocked "There's nothing on pallets here, hence the forklift is useless."))
         ((= (:moved @junk) 0)
-          '((set @junk :moved 1)
-            (narrate "You have a little trouble using the forklift, but it's not really all that hard. You start clearing junk, moving it around and trying to create a passage.")
-            (success)))
+          (effects (set @junk :moved 1)
+                   (narrate "You have a little trouble using the forklift, but it's not really all that hard. You start clearing junk, moving it around and trying to create a passage.")
+                   (success)))
         ((> (:moved @junk) junk-moves-needed)
-          '((narrate "I suppose you're planning to clear the entire room? You've made a nice path to the next room already.") (success)))
+          (effects (narrate "I suppose you're planning to clear the entire room? You've made a nice path to the next room already.") (success)))
         ((= (+ (:moved @junk) 1) (+ junk-moves-needed 1))
-          '((inc @junk :moved)
-            (narrate "You've built a fairly narrow (about one forklift wide) path through the junk. You can see an opening into a further storage room beyond this one.")
-            (success)))
+          (effects (inc @junk :moved)
+                   (narrate "You've built a fairly narrow (about one forklift wide) path through the junk. You can see an opening into a further storage room beyond this one.")
+                   (success)))
         (true
-          '((inc @junk :moved)
-            (narrate "You continue moving junk, becoming more proficient with the forklift.")
-            (success)))))))
+          (effects (inc @junk :moved)
+                   (narrate "You continue moving junk, becoming more proficient with the forklift.")
+                   (success)))))))
 
 ; === Manhole System ===
 ; The manhole in storage-room leads down to brick-tunnel.
@@ -226,7 +222,7 @@
     :through (fn ()
       (cond
         ((in? @manhole-cover @manhole)
-          (blocked :reason covered :message "There is a steel cover on the manhole."))
+          (blocked "There is a steel cover on the manhole."))
         (true
           (success))))))
 
@@ -245,35 +241,35 @@
     :examine (fn ()
       (cond
         ((not (in? @manhole-cover ?self))
-          '((focus @manhole "It's a manhole. It's very dark inside, but you can see that crude brick handholds provide a slippery path down. Cool air rises out of the hole.") (success)))
+          (effects (focus @manhole "It's a manhole. It's very dark inside, but you can see that crude brick handholds provide a slippery path down. Cool air rises out of the hole.") (success)))
         (true
-          '((focus @manhole "It's a steel ring set in the floor. It's probably a manhole.") (success)))))
+          (effects (focus @manhole "It's a steel ring set in the floor. It's probably a manhole.") (success)))))
 
     :look-inside (fn ()
       (cond
         ((in? @manhole-cover ?self)
-          '((narrate "You see only the cover.") (success)))
+          (effects (narrate "You see only the cover.") (success)))
         (true
-          '((narrate "You can see a dark, grimy tunnel below.") (success)))))
+          (effects (narrate "You can see a dark, grimy tunnel below.") (success)))))
 
     :enter (fn ()
-      (redirect :action (do (loc @player) :go down)))
+      (redirect (loc @player) :go "down"))
 
     :open (fn ()
       (cond
         ((not (in? @manhole-cover ?self))
-          (blocked :reason already-open :message "It's already open."))
+          (blocked "It's already open."))
         (true
-          (blocked :reason need-tool :message "The only way would seem to be to remove the manhole cover."))))
+          (blocked "The only way would seem to be to remove the manhole cover."))))
 
     :close (fn ()
       (cond
         ((in? @manhole-cover ?self)
-          (blocked :reason already-closed :message "It's already closed."))
+          (blocked "It's already closed."))
         (true
-          '((move @manhole-cover ?self)
-            (narrate "You manage to shove the manhole cover back over the hole.")
-            (success)))))))
+          (effects (move @manhole-cover ?self)
+                   (narrate "You manage to shove the manhole cover back over the hole.")
+                   (success)))))))
 
 (object @manhole-cover
   :location @manhole
@@ -283,33 +279,31 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @manhole-cover ,(str "It's an old, rusty, steel manhole cover"
-             (if (in? ?self @manhole)
-               " set in a steel ring embedded in the floor"
-               "")
-             "."))
-        (success)))
+      (effects (focus @manhole-cover (str "It's an old, rusty, steel manhole cover"
+                    (if (in? ?self @manhole)
+                      " set in a steel ring embedded in the floor"
+                      "")
+                    "."))
+               (success)))
 
     :take (fn ()
       (cond
         ((in? ?self @manhole)
-          (blocked :reason too-heavy
-                   :message "You can't get a good grip on it; it's heavy and in a steel ring; impossible to just drag it away."))
+          (blocked "You can't get a good grip on it; it's heavy and in a steel ring; impossible to just drag it away."))
         (true
-          (blocked :reason too-heavy
-                   :message "It's very heavy. You can move it a little way, but that's about it."))))
+          (blocked "It's very heavy. You can move it a little way, but that's about it."))))
 
     :move (fn ()
       (cond
         ((not (in? ?self @manhole))
-          '((narrate "You move it a little way, but it's very heavy.") (success)))
+          (effects (narrate "You move it a little way, but it's very heavy.") (success)))
         (true
-          (blocked :reason stuck :message "It doesn't budge."))))
+          (blocked "It doesn't budge."))))
 
     :push (fn ()
       (cond
         ((in? ?self @manhole)
-          (blocked :reason in-ring :message "It's sitting inside a steel ring, so pushing it does nothing."))
+          (blocked "It's sitting inside a steel ring, so pushing it does nothing."))
         (true
           (default))))
 
@@ -317,20 +311,20 @@
     :pry (fn (?tool)
       (cond
         ((not (in? ?self @manhole))
-          (blocked :reason not-in-place :message "It's not in the manhole right now."))
+          (blocked "It's not in the manhole right now."))
         ((not (= ?tool @crowbar))
-          (blocked :reason wrong-tool :message "You'll need something to pry it with."))
+          (blocked "You'll need something to pry it with."))
         (true
-          '((move ?self @storage-room)
-            (narrate "You lever the manhole cover aside, and crusted dirt falls into a dark hole below.")
-            (success)))))
+          (effects (move ?self @storage-room)
+                   (narrate "You lever the manhole cover aside, and crusted dirt falls into a dark hole below.")
+                   (success)))))
 
     :open (fn ()
       (cond
         ((not (in? ?self @manhole))
-          (blocked :reason not-in-place :message "It's not covering anything right now."))
+          (blocked "It's not covering anything right now."))
         (true
-          (blocked :reason need-tool :message "An interesting idea, but how?"))))))
+          (blocked "An interesting idea, but how?"))))))
 
 ; === Crowbar (tool for prying) ===
 
@@ -342,7 +336,7 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @crowbar "It's a rusty, somewhat battered crowbar.") (success)))))
+      (effects (focus @crowbar "It's a rusty, somewhat battered crowbar.") (success)))))
 
 ; === Gloves (protection for tentacle climbing) ===
 ; Needed to climb the tentacle in the Great Dome without getting burned.
@@ -354,22 +348,22 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @gloves "This is a pair of electrician's rubber gloves. They look well used but serviceable.") (success)))
+      (effects (focus @gloves "This is a pair of electrician's rubber gloves. They look well used but serviceable.") (success)))
 
     :look-inside (fn ()
-      '((narrate "They're kind of dirty inside, but there's nothing nasty hidden there.") (success)))
+      (effects (narrate "They're kind of dirty inside, but there's nothing nasty hidden there.") (success)))
 
     :wear (fn ()
       (cond
         ((:wearable ?self)
           ; Already wearing check would be handled by runtime
-          '((set ?self :wearable true)
-            (narrate "You put on the gloves. They're a little big, but not really such a bad fit.")
-            (success)))
+          (effects (set ?self :wearable true)
+                   (narrate "You put on the gloves. They're a little big, but not really such a bad fit.")
+                   (success)))
         (true
-          '((set ?self :wearable true)
-            (narrate "You put on the gloves. They're a little big, but not really such a bad fit.")
-            (success)))))))
+          (effects (set ?self :wearable true)
+                   (narrate "You put on the gloves. They're a little big, but not really such a bad fit.")
+                   (success)))))))
 
 ; === Pool (global object for puddles/water) ===
 
@@ -379,13 +373,13 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @basement-pool "Stagnant, slime-encrusted puddles cover parts of the floor.") (success)))
+      (effects (focus @basement-pool "Stagnant, slime-encrusted puddles cover parts of the floor.") (success)))
 
     :enter (fn ()
-      (blocked :reason shallow :message "You're already in it. It covers most of the floor!"))
+      (blocked "You're already in it. It covers most of the floor!"))
 
     :swim (fn ()
-      (blocked :reason shallow :message "You're already in it. It covers most of the floor!"))))
+      (blocked "You're already in it. It covers most of the floor!"))))
 
 ; === Flask and Liquid Nitrogen ===
 ; The flask is a dewar containing liquid nitrogen, used to freeze the curtain
@@ -398,54 +392,54 @@
 
   :behaviors (
     :examine (fn ()
-      `((focus @flask ,(str "This is a large metal flask, about the size of a water cooler bottle. "
-             (if (:open ?self)
-               (str "The flask is open"
-                    (if (in? @nitrogen ?self) ", and a thin, cold mist flows out of it" "")
-                    ".")
-               "The flask is closed.")))
-        (success)))
+      (effects (focus @flask (str "This is a large metal flask, about the size of a water cooler bottle. "
+                    (if (:open ?self)
+                      (str "The flask is open"
+                           (if (in? @nitrogen ?self) ", and a thin, cold mist flows out of it" "")
+                           ".")
+                      "The flask is closed.")))
+               (success)))
 
     :rub (fn ()
-      `((narrate ,(str "The metal of the flask is "
-             (if (in? @nitrogen ?self) "very " "")
-             "cold."))
-        (success)))
+      (effects (narrate (str "The metal of the flask is "
+                    (if (in? @nitrogen ?self) "very " "")
+                    "cold."))
+               (success)))
 
     :open (fn ()
       (cond
         ((:open ?self)
-          (blocked :reason already-open :message "It's already open."))
+          (blocked "It's already open."))
         ((in? @nitrogen ?self)
           ; Has nitrogen - release mist when opened
-          '((set ?self :open true)
-            (move @mist (loc @player))
-            (queue nitrogen-evaporates 3)
-            (narrate "You open the flask, and a cold, white mist boils out.")
-            (success)))
+          (effects (set ?self :open true)
+                   (move @mist (loc @player))
+                   (queue @nitrogen-evaporates 3)
+                   (narrate "You open the flask, and a cold, white mist boils out.")
+                   (success)))
         (true
           ; Empty flask
-          '((set ?self :open true)
-            (narrate "You open the flask.")
-            (success)))))
+          (effects (set ?self :open true)
+                   (narrate "You open the flask.")
+                   (success)))))
 
     :close (fn ()
       (cond
         ((not (:open ?self))
-          (blocked :reason already-closed :message "It's already closed."))
+          (blocked "It's already closed."))
         (true
-          '((set ?self :open false)
-            (dequeue nitrogen-evaporates)
-            (queue mist-dissipates 2)
-            (narrate "You screw the flask closed.")
-            (success)))))
+          (effects (set ?self :open false)
+                   (dequeue @nitrogen-evaporates)
+                   (queue @mist-dissipates 2)
+                   (narrate "You screw the flask closed.")
+                   (success)))))
 
     :pour (fn ()
       (cond
         ((in? @nitrogen ?self)
-          (redirect :action (do @nitrogen :pour)))
+          (redirect @nitrogen :pour))
         (true
-          (blocked :reason empty :message "There's nothing in it to pour."))))))
+          (blocked "There's nothing in it to pour."))))))
 
 (object @nitrogen
   :location @flask
@@ -454,25 +448,25 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @nitrogen "The flask contains a clear, cold liquid with a thin white mist boiling off of it.") (success)))
+      (effects (focus @nitrogen "The flask contains a clear, cold liquid with a thin white mist boiling off of it.") (success)))
 
     :take (fn ()
-      (blocked :reason dangerous :message "The liquid is extremely cold. In fact, you burn your finger on it."))
+      (blocked "The liquid is extremely cold. In fact, you burn your finger on it."))
 
     :rub (fn ()
-      (blocked :reason dangerous :message "The liquid is extremely cold. In fact, you burn your finger on it."))
+      (blocked "The liquid is extremely cold. In fact, you burn your finger on it."))
 
     :smell (fn ()
-      '((narrate "The liquid has no smell.") (success)))
+      (effects (narrate "The liquid has no smell.") (success)))
 
     :pour (fn (?target)
-      `((move @nitrogen nil)
-        (dequeue nitrogen-evaporates)
-        (queue mist-dissipates 2)
-        (narrate ,(str "The freezing liquid pours out"
-                (if ?target (str " onto the " (desc ?target)) "")
-                ", boiling into cold mist almost immediately."))
-        (success)))))
+      (effects (move @nitrogen nil)
+               (dequeue @nitrogen-evaporates)
+               (queue @mist-dissipates 2)
+               (narrate (str "The freezing liquid pours out"
+                       (if ?target (str " onto the " (desc ?target)) "")
+                       ", boiling into cold mist almost immediately."))
+               (success)))))
 
 (object @mist
   :location nil  ; Created when flask is opened
@@ -480,60 +474,60 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      `((focus @mist ,(str "The mist is boiling up "
-             (if (in? @nitrogen @flask)
-               "out of the flask"
-               "off of the ground")
-             ". It is thin, white, and cold."))
-        (success)))
+      (effects (focus @mist (str "The mist is boiling up "
+                    (if (in? @nitrogen @flask)
+                      "out of the flask"
+                      "off of the ground")
+                    ". It is thin, white, and cold."))
+               (success)))
 
     :rub (fn ()
-      '((narrate "The mist is very cold.") (success)))
+      (effects (narrate "The mist is very cold.") (success)))
 
     :smell (fn ()
-      '((narrate "The mist is odorless.") (success)))))
+      (effects (narrate "The mist is odorless.") (success)))))
 
 ; Nitrogen evaporates over time when flask is open
 (event nitrogen-evaporates
   :on-turn
     (cond
       ((not (in? @nitrogen @flask))
-        '((dequeue nitrogen-evaporates)
-          (success)))
+        (effects (dequeue @nitrogen-evaporates)
+                 (success)))
       ((<= (:countdown @nitrogen) 1)
         ; Last charge - nitrogen exhausted
-        '((set @nitrogen :countdown 0)
-          (move @nitrogen nil)
-          (dequeue nitrogen-evaporates)
-          (queue mist-dissipates 2)
-          (success)))
+        (effects (set @nitrogen :countdown 0)
+                 (move @nitrogen nil)
+                 (dequeue @nitrogen-evaporates)
+                 (queue @mist-dissipates 2)
+                 (success)))
       ((= (loc @flask) (loc @player))
         ; Still has nitrogen and player can see
-        '((dec @nitrogen :countdown)
-          (queue nitrogen-evaporates 3)
-          (narrate "Cold white mist continues to boil out of the flask.")
-          (success)))
+        (effects (dec @nitrogen :countdown)
+                 (queue @nitrogen-evaporates 3)
+                 (narrate "Cold white mist continues to boil out of the flask.")
+                 (success)))
       (true
         ; Still has nitrogen but player can't see
-        '((dec @nitrogen :countdown)
-          (queue nitrogen-evaporates 3)
-          (success)))))
+        (effects (dec @nitrogen :countdown)
+                 (queue @nitrogen-evaporates 3)
+                 (success)))))
 
 ; Mist dissipates after source is removed
 (event mist-dissipates
   :on-turn
     (cond
-      ((queued? nitrogen-evaporates)
-        '((dequeue mist-dissipates)
-          (success)))  ; Still has source
+      ((queued? @nitrogen-evaporates)
+        (effects (dequeue @mist-dissipates)
+                 (success)))  ; Still has source
       ((= (loc @mist) (loc @player))
         ; Player can see the mist dissipate
-        '((move @mist nil)
-          (dequeue mist-dissipates)
-          (narrate "The mist dissipates.")
-          (success)))
+        (effects (move @mist nil)
+                 (dequeue @mist-dissipates)
+                 (narrate "The mist dissipates.")
+                 (success)))
       (true
         ; Player can't see
-        '((move @mist nil)
-          (dequeue mist-dissipates)
-          (success)))))
+        (effects (move @mist nil)
+                 (dequeue @mist-dissipates)
+                 (success)))))

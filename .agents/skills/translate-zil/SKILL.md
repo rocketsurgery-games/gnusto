@@ -53,15 +53,17 @@ other value — including `0`, empty strings, and objects — is TRUE.**
 ```grue
 :behaviors (
   :verb (cond
-    (CONDITION (blocked :reason REASON-SYMBOL :message "why it failed"))
-    (CONDITION '((effect1) (effect2) (success)))
-    (CONDITION (redirect :action (do @other :verb)))
+    (CONDITION (blocked "why it failed"))
+    (CONDITION (effects (effect1) (effect2) (success)))
+    (CONDITION (redirect @other :verb))
     (true (default))))          ; fall back to engine default handling
 ```
 
-- `(blocked :reason SYM :message "...")` — the action is refused. Map each
-  refusing `<TELL>` here. Keep `(blocked ...)` handlers verbatim from ZIL intent.
-- `(redirect :action (do @x :v))` / `(redirect :to @room)` — dispatch elsewhere
+- `(blocked "...")` — the action is refused; the message is the player-facing
+  text (there are no reason codes). Map each refusing `<TELL>` here. Keep
+  `(blocked ...)` handlers verbatim from ZIL intent. `(success "msg")` and
+  `(victory "msg")` take the same `[message] [:context {...}]` arguments.
+- `(redirect @x :v)` / `(redirect :to @room)` — dispatch elsewhere
   (e.g. ZIL `THROUGH` on a door → redirect to movement).
 - `(default)` — let the engine's stdlib handler run.
 - `?self` is the entity; action args are bound like `?with` / arguments passed
@@ -88,8 +90,10 @@ Structural descriptions stay structural: room `:describe` and object
 `:describe` return `(success :context {:description "..."})`; object
 `:examine` uses `(focus ...)`.
 
-When the text is built from bindings or `(str ...)`, use quasiquote/unquote:
-`` `((narrate ,(str "You have " ?n " coins.")) (success)) ``.
+Effects are ordinary calls, so text built from bindings or `(str ...)` needs no
+quoting: `(effects (narrate (str "You have " ?n " coins.")) (success))`. Wrap an
+optional effect in `when` (`nil` is dropped): `(when ?msg (narrate ?msg))`. Events
+are entities in effects: `(queue @clock 3)`, `(dequeue @clock)`.
 
 ### Rooms, objects, events
 
@@ -101,7 +105,7 @@ When the text is built from bindings or `(str ...)`, use quasiquote/unquote:
 
 (object @thing :location @foo :description "thing"
   :properties (:takeable true)
-  :behaviors (:examine (fn () '((focus @thing "...") (success)))))
+  :behaviors (:examine (fn () (effects (focus @thing "...") (success)))))
 
 (event my-event :location @foo :on-turn <cond/condp>)   ; maps to a ZIL I-* interrupt
 ```
@@ -249,7 +253,7 @@ ZIL atoms (`TAKEBIT`, `NORTH`, `HIGH`) have no automatic Grue counterpart, and
   (`ACTION`/`V-*`), not object behaviors — easy to miss when porting object by
   object. Look for `NEW-VERB` redirects and global flags (`FOO?`, `LOGGED-IN?`)
   tracking a multi-step flow. Convert to object behaviors that branch on the
-  object's own properties (e.g. `:type` → `(redirect :action (do ?self :login ...))`
+  object's own properties (e.g. `:type` → `(redirect ?self :login ...)`
   based on `(:username ?self)`).
 - **`INIT-*` reset routines.** ZIL `INIT-FOO` routines reset state (power-off,
   close, leave) and are called from several places. Fold their effects into
@@ -297,7 +301,7 @@ Grue:
 :behaviors (
   :open (cond
     ((:locked ?self)
-      (blocked :reason locked :message "It's locked."))
+      (blocked "It's locked."))
     (true
-      '((set ?self :open true) (narrate "The door creaks open.") (success)))))
+      (effects (set ?self :open true) (narrate "The door creaks open.") (success)))))
 ```

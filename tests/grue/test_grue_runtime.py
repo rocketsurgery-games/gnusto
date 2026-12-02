@@ -186,7 +186,7 @@ class TestBehaviorExecution:
             :open (fn ()
               (cond
                 ((not (:locked ?self)) (success))
-                (true (blocked :reason locked))))))
+                (true (blocked))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -209,7 +209,7 @@ class TestBehaviorExecution:
             :unlock (fn ()
               (cond
                 ((:locked ?self)
-                  '((set ?self :locked false) (success)))))))
+                  (effects (set ?self :locked false) (success)))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -276,7 +276,7 @@ class TestMovementViaDoors:
           :behaviors (
             :through (fn ()
               (cond
-                (true (default :action (do _movement :go in)))))))
+                (true (default))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -488,10 +488,10 @@ class TestEventQueue:
           :behaviors (
             :push (fn ()
               (cond
-                ((queued? ALARM)
-                  '((dequeue ALARM) (success :context {:result (quote alarm-off)})))
+                ((queued? @ALARM)
+                  (effects (dequeue @ALARM) (success :context {:result (quote alarm-off)})))
                 (true
-                  '((queue ALARM) (success :context {:result (quote alarm-on)})))))))
+                  (effects (queue @ALARM) (success :context {:result (quote alarm-on)})))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -519,9 +519,8 @@ class TestEventQueue:
           :behaviors (
             :turn-off (fn ()
               (cond
-                ((queued? HACKER-HELPS)
-                  (blocked :reason hacker-interference
-                           :context {:blocker @HACKER}))
+                ((queued? @HACKER-HELPS)
+                  (blocked :context {:blocker @HACKER}))
                 (true
                   (success))))))
         """
@@ -574,13 +573,13 @@ class TestRedirectFollowing:
           :behaviors (
             :sit (fn ()
               (cond
-                (true '((move @PLAYER @CHAIR)
-                        (success :message "You sit in the chair.")))))))
+                (true (effects (move @PLAYER @CHAIR)
+                               (success "You sit in the chair.")))))))
         (object @DESK :location @LOBBY
           :behaviors (
             :sit-at (fn ()
               (cond
-                (true (redirect :action (do @CHAIR :sit)))))))
+                (true (redirect @CHAIR :sit))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -600,11 +599,11 @@ class TestRedirectFollowing:
         (object @THING :location @LOBBY
           :behaviors (
             :final (fn ()
-              (cond (true (success :message "Reached final!"))))
+              (cond (true (success "Reached final!"))))
             :middle (fn ()
-              (cond (true (redirect :action (do @THING :final)))))
+              (cond (true (redirect @THING :final))))
             :start (fn ()
-              (cond (true (redirect :action (do @THING :middle)))))))
+              (cond (true (redirect @THING :middle))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -624,11 +623,11 @@ class TestRedirectFollowing:
           :behaviors (
             :open (fn ()
               (cond
-                ((:locked ?self) (blocked :reason locked))
+                ((:locked ?self) (blocked))
                 (true (success))))
             :enter (fn ()
               (cond
-                (true (redirect :action (do @DOOR :open)))))))
+                (true (redirect @DOOR :open))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -647,9 +646,9 @@ class TestRedirectFollowing:
         (object @THING :location @LOBBY
           :behaviors (
             :action-a (fn ()
-              (cond (true (redirect :action (do @THING :action-b)))))
+              (cond (true (redirect @THING :action-b))))
             :action-b (fn ()
-              (cond (true (redirect :action (do @THING :action-a)))))))
+              (cond (true (redirect @THING :action-a))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -658,8 +657,8 @@ class TestRedirectFollowing:
         assert result.outcome == "error"
         assert "loop" in result.error.lower()
 
-    def test_redirect_preserves_context(self):
-        """Context from redirect is preserved."""
+    def test_redirect_returns_target_context(self):
+        """The result of a followed redirect is the target's result."""
         source = """
         (world :player @PLAYER)
         (room @LOBBY :description "A lobby")
@@ -667,19 +666,17 @@ class TestRedirectFollowing:
         (object @THING :location @LOBBY
           :behaviors (
             :target (fn ()
-              (cond (true (success :final true))))
+              (cond (true (success :context {:final true}))))
             :source (fn ()
-              (cond (true (redirect :action (do @THING :target)
-                                    :redirected true))))))
+              (cond (true (redirect @THING :target))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
 
         result = runtime.do("@THING", "source")
         assert result.outcome == "success"
-        # Both contexts should be present
-        assert ("redirected", True) in result.context
         assert ("final", True) in result.context
+        assert len(result.redirects) == 1
 
 
 
@@ -698,9 +695,9 @@ class TestDefaultGlobals:
             :examine (fn ()
               (cond
                 ((> (:counter ?self) 3)
-                  (success :message "Counter is high"))
+                  (success "Counter is high"))
                 (true
-                  (success :message "Counter is low"))))))
+                  (success "Counter is low"))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -720,8 +717,8 @@ class TestDefaultGlobals:
           :behaviors (
             :push (fn ()
               (let ((?new-val (+ (:counter ?self) 1)))
-                `((set ?self :counter ,?new-val)
-                  (success :message "Counter incremented"))))))
+                (effects (set ?self :counter ?new-val)
+                         (success "Counter incremented"))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -832,8 +829,8 @@ class TestEventSystem:
 
         (event hacker-helps
           :location @LOBBY
-          :on-turn '((dequeue hacker-helps)
-                     (success :context {:message "Hacker helps you"})))
+          :on-turn (effects (dequeue @hacker-helps)
+                            (success :context {:message "Hacker helps you"})))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -859,7 +856,7 @@ class TestEventSystem:
 
         (event one-shot
           :on-turn (cond
-            (true '((dequeue one-shot) (success)))))
+            (true (effects (dequeue @one-shot) (success)))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -890,14 +887,14 @@ class TestRoomBehaviors:
               (cond
                 ; Block examining the lamp
                 ((and (= ?verb "examine") (= ?target @LAMP))
-                  (blocked :reason haunted :message "The ghost won't let you."))
+                  (blocked "The ghost won't let you."))
                 (true (default))))))
 
         (object @PLAYER :location @LOBBY)
         (object @LAMP
           :location @LOBBY
           :behaviors (
-            :examine (fn () (cond (true (success :message "A brass lamp."))))))
+            :examine (fn () (cond (true (success "A brass lamp."))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -918,14 +915,14 @@ class TestRoomBehaviors:
               (cond
                 ; Only block examine on @LAMP
                 ((and (= ?verb "examine") (= ?target @LAMP))
-                  (blocked :reason haunted))
+                  (blocked))
                 (true (default))))))
 
         (object @PLAYER :location @LOBBY)
         (object @KEY
           :location @LOBBY
           :behaviors (
-            :examine (fn () (cond (true (success :message "A brass key."))))))
+            :examine (fn () (cond (true (success "A brass key."))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -945,19 +942,18 @@ class TestRoomBehaviors:
               (cond
                 ; Always block screen touch
                 ((= ?target @SCREEN)
-                  (blocked :reason not-allowed
-                           :message "The screen is off-limits."))
+                  (blocked "The screen is off-limits."))
                 (true (default))))))
 
         (object @PLAYER :location @TERMINAL-ROOM)
         (object @SCREEN
           :location @TERMINAL-ROOM
           :behaviors (
-            :click (fn () (cond (true (success :message "You click the screen."))))))
+            :click (fn () (cond (true (success "You click the screen."))))))
         (object @LAMP
           :location @TERMINAL-ROOM
           :behaviors (
-            :examine (fn () (cond (true (success :message "A lamp."))))))
+            :examine (fn () (cond (true (success "A lamp."))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -980,7 +976,7 @@ class TestRoomBehaviors:
         (object @LAMP
           :location @LOBBY
           :behaviors (
-            :examine (fn () (cond (true (success :message "A lamp."))))))
+            :examine (fn () (cond (true (success "A lamp."))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -999,7 +995,7 @@ class TestRoomBehaviors:
               (cond
                 ; Block giving food to anyone
                 ((and (= ?verb "give") (= ?arg1 @FOOD))
-                  (blocked :reason no-sharing))
+                  (blocked))
                 (true (default))))))
 
         (object @PLAYER :location @LOBBY)
@@ -1007,7 +1003,7 @@ class TestRoomBehaviors:
           :location @LOBBY
           :behaviors (
             :give (fn (?item)
-              (cond (true (success :message "Thanks!"))))))
+              (cond (true (success "Thanks!"))))))
         (object @FOOD :location @LOBBY)
         (object @KEY :location @LOBBY)
         """
@@ -1036,7 +1032,7 @@ class TestRoomBehaviors:
           :exits ((south :to @LOBBY))
           :behaviors (
             :on-enter (fn (?from-room)
-              (success :welcome true :from ?from-room))))
+              (success :context {:welcome true :from ?from-room}))))
 
         (object @PLAYER :location @LOBBY)
         """
@@ -1128,8 +1124,8 @@ class TestGeneralizedFn:
           :behaviors (
             :open (fn ()
               (if (:locked ?self)
-                  (blocked :reason locked :message "The door is locked.")
-                  (success :message "The door opens.")))))
+                  (blocked "The door is locked.")
+                  (success "The door opens.")))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1152,7 +1148,7 @@ class TestGeneralizedFn:
         (object @PLAYER :location @LOBBY)
         (object @LAMP :location @LOBBY
           :behaviors (
-            :examine (fn () (success :message "A brass lamp."))))
+            :examine (fn () (success "A brass lamp."))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1173,8 +1169,8 @@ class TestGeneralizedFn:
             :appraise (fn ()
               (let ((?mult (prop ?self multiplier)))
                 (if (> ?mult 1)
-                    (success :value "expensive")
-                    (success :value "cheap"))))))
+                    (success :context {:value "expensive"})
+                    (success :context {:value "cheap"}))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1193,9 +1189,9 @@ class TestGeneralizedFn:
           :behaviors (
             :open (fn ()
               (if (:locked ?self)
-                  (blocked :reason locked)
+                  (blocked)
                   (if (:sealed ?self)
-                      (blocked :reason sealed)
+                      (blocked)
                       (success))))))
         """
         world = parse_grue(source)
@@ -1227,8 +1223,8 @@ class TestGeneralizedFn:
           :behaviors (
             :give (fn (?item)
               (if (= ?item @FOOD)
-                  (success :message "Thanks for the food!")
-                  (blocked :reason wrong-item :message "I don't want that.")))))
+                  (success "Thanks for the food!")
+                  (blocked "I don't want that.")))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1253,15 +1249,15 @@ class TestGeneralizedFn:
           :behaviors (
             :examine (fn ()
               (cond
-                (true (success :style "cond"))))))
+                (true (success :context {:style "cond"}))))))
 
         ; This object uses if
         (object NEW_STYLE :location @LOBBY
           :behaviors (
             :examine (fn ()
               (if true
-                  (success :style "if")
-                  (blocked :reason impossible)))))
+                  (success :context {:style "if"})
+                  (blocked)))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1279,7 +1275,7 @@ class TestEffectListSyntax:
     """Test the new pure effect list syntax for behaviors.
 
     In the new syntax, behaviors return quoted lists of effect descriptors:
-        '((move @key @player) (success :message "Found!"))
+        (effects (move @key @player) (success "Found!"))
 
     This enables static analysis because effects are data, not executed code.
     """
@@ -1293,8 +1289,8 @@ class TestEffectListSyntax:
         (object @key :location @LOBBY :properties (:takeable true)
           :behaviors (
             :take (fn ()
-              '((move @key @player)
-                (success :message "You take the key.")))))
+              (effects (move @key @player)
+                       (success "You take the key.")))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1318,7 +1314,7 @@ class TestEffectListSyntax:
         (object @door :location @LOBBY
           :behaviors (
             :open (fn ()
-              '((blocked :reason locked :message "The door is locked.")))))
+              (blocked "The door is locked."))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1337,8 +1333,8 @@ class TestEffectListSyntax:
         (object @lamp :location @LOBBY :properties (:lightable true :lit false)
           :behaviors (
             :turn-on (fn ()
-              '((set @lamp :lit true)
-                (success :message "The lamp is now on.")))))
+              (effects (set @lamp :lit true)
+                       (success "The lamp is now on.")))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1359,9 +1355,9 @@ class TestEffectListSyntax:
           :behaviors (
             :open (fn ()
               (if (:open @box)
-                  '((blocked :reason already-open :message "It's already open."))
-                  '((set @box :open true)
-                    (success :message "You open the box."))))))
+                  (blocked "It's already open.")
+                  (effects (set @box :open true)
+                           (success "You open the box."))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1389,12 +1385,12 @@ class TestEffectListSyntax:
         (object @button :location @LOBBY
           :behaviors (
             :push (fn ()
-              '((redirect (do @mechanism :activate))))))
+              (redirect @mechanism :activate))))
         (object @mechanism :location @LOBBY :properties (:active false)
           :behaviors (
             :activate (fn ()
-              '((set @mechanism :active true)
-                (success :message "Click!")))))
+              (effects (set @mechanism :active true)
+                       (success "Click!")))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1414,9 +1410,9 @@ class TestEffectListSyntax:
         (object @generic-item :location @LOBBY :properties (:takeable true)
           :behaviors (
             :examine (fn ()
-              '((default)))))
+              (default))))
         ; Note: default behaviors don't need (fn) wrapper - the body is evaluated directly
-        (default examine (success :message "Nothing special."))
+        (default examine (success "Nothing special."))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1434,9 +1430,9 @@ class TestEffectListSyntax:
         (object @widget :location @LOBBY :properties (:active false :powered false)
           :behaviors (
             :activate (fn ()
-              '((set @widget :active true)
-                (set @widget :powered true)
-                (success :message "Activated!")))))
+              (effects (set @widget :active true)
+                       (set @widget :powered true)
+                       (success "Activated!")))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1454,10 +1450,10 @@ class TestEffectListSyntax:
         (object @treasure :location @LOBBY :properties (:takeable true :taken false)
           :behaviors (
             :take (fn ()
-              '((move @treasure @player)
-                (set @treasure :taken true)
-                (inc @player :score 10)
-                (success :message "You take the treasure! +10 points")))))
+              (effects (move @treasure @player)
+                       (set @treasure :taken true)
+                       (inc @player :score 10)
+                       (success "You take the treasure! +10 points")))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)

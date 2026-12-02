@@ -27,16 +27,16 @@ MINI = """
 (object @door :location @cell :properties (:openable true :open false)
   :behaviors (
     :through (fn () (if (:open @door) (success)
-                        (blocked :reason closed :message "shut")))
+                        (blocked "shut")))
     :open (fn ()
       (cond
-        ((:open @door) (blocked :reason already-open :message "open"))
+        ((:open @door) (blocked "open"))
         (SOLVE)
-        (true (blocked :reason locked :message "locked"))))))
+        (true (blocked "locked"))))))
 """
 
 SOLVABLE = MINI.replace(
-    "(SOLVE)", "((held? @key) '((set @door :open true) (success)))"
+    "(SOLVE)", "((held? @key) (effects (set @door :open true) (success)))"
 )
 SEALED = MINI.replace("(SOLVE)", "")  # no way to open the door
 
@@ -108,8 +108,8 @@ COMBO = """
   :behaviors (
     :enter-code (fn (?code)
       (if (= ?code "4271")
-        '((set @safe :unlocked true) (success))
-        (blocked :reason wrong :message "nope")))))
+        (effects (set @safe :unlocked true) (success))
+        (blocked "nope")))))
 """
 
 
@@ -141,8 +141,8 @@ TWOARG = """
   :behaviors (
     :connect (fn (?a ?b)
       (if (and (= ?a @wire) (= ?b @bulb))
-        '((set @panel :joined true) (success))
-        (blocked :reason bad :message "no")))))
+        (effects (set @panel :joined true) (success))
+        (blocked "no")))))
 """
 
 

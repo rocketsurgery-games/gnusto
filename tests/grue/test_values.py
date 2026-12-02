@@ -17,12 +17,12 @@ WORLD = """
   :behaviors (
     :turn (fn (?level :symbol)
       (if (= ?level 'high)
-          '((set @dial :setting "high") (success))
-          '((set @dial :setting "other") (success))))
+          (effects (set @dial :setting "high") (success))
+          (effects (set @dial :setting "other") (success))))
     :type (fn (?text :string)
-      '((set @dial :typed ?text) (success)))
+      (effects (set @dial :typed ?text) (success)))
     :look-at (fn (?thing)
-      '((set @dial :seen ?thing) (success)))))
+      (effects (set @dial :seen ?thing) (success)))))
 (object @pc :location @lab)
 """
 
@@ -203,7 +203,7 @@ def test_context_takes_a_map_with_keyword_keys():
               :a (fn () (success :context {:note "hi" :n (+ 1 2)}))
               :b (fn () (success :context ((note "hi"))))
               :c (fn () (success :context {"note" 1}))
-              :d (fn () '((success :context {:note ?self}))))) """
+              :d (fn () (success :context {:note ?self})))) """
         )
     )
     ok = rt.do("@o", "a")

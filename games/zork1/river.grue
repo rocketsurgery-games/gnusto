@@ -164,24 +164,24 @@
   :behaviors (
     :examine (fn ()
       (cond
-        ((:inflated @boat) '((focus @boat "It's a magic plastic boat, inflated and seaworthy.") (success)))
-        (true '((focus @boat "It's a pile of plastic which appears to be a folded boat, with a valve for inflating it.") (success)))))
+        ((:inflated @boat) (effects (focus @boat "It's a magic plastic boat, inflated and seaworthy.") (success)))
+        (true (effects (focus @boat "It's a pile of plastic which appears to be a folded boat, with a valve for inflating it.") (success)))))
     :inflate (fn (?with)
       (cond
-        ((:inflated @boat) (blocked :message "The boat is already inflated."))
-        ((not (= ?with @pump)) (blocked :message "With that? Surely you jest!"))
+        ((:inflated @boat) (blocked "The boat is already inflated."))
+        ((not (= ?with @pump)) (blocked "With that? Surely you jest!"))
         (true
-          '((set @boat :inflated true)
-            (narrate "The boat inflates and appears seaworthy.")
-            (success)))))
+          (effects (set @boat :inflated true)
+                   (narrate "The boat inflates and appears seaworthy.")
+                   (success)))))
     :enter (fn ()
       (cond
-        ((not (:inflated @boat)) (blocked :message "You can't board a boat that hasn't been inflated."))
+        ((not (:inflated @boat)) (blocked "You can't board a boat that hasn't been inflated."))
         ((some (fn (?o) (:weapon ?o false)) (contents @player))
-          (blocked :message "A sharp object in your possession would puncture the boat; better leave it behind."))
-        (true '((move @player @boat) (narrate "You are now in the magic boat.") (success)))))
+          (blocked "A sharp object in your possession would puncture the boat; better leave it behind."))
+        (true (effects (move @player @boat) (narrate "You are now in the magic boat.") (success)))))
     :exit (fn ()
-      '((move @player (loc @boat)) (narrate "You are on your own feet again.") (success)))))
+      (effects (move @player (loc @boat)) (narrate "You are on your own feet again.") (success)))))
 
 ; Launch barrier: you can only take to the river in the (boarded) boat.
 (object @river-launch
@@ -192,7 +192,7 @@
     :through (fn ()
       (cond
         ((= (loc @player) @boat) (success))
-        (true (blocked :message "You can't go into the river without a boat."))))))
+        (true (blocked "You can't go into the river without a boat."))))))
 
 ; The air pump (Reservoir North).
 (object @pump
@@ -200,7 +200,7 @@
   :description "air pump"
   :properties (:takeable true :tool true)
   :behaviors (
-    :examine (fn () '((focus @pump "It's a small hand-held air pump.") (success)))))
+    :examine (fn () (effects (focus @pump "It's a small hand-held air pump.") (success)))))
 
 ; === Treasures ===
 
@@ -209,28 +209,28 @@
   :description "red buoy"
   :properties (:takeable true :container true :openable true :searchable true)
   :behaviors (
-    :examine (fn () '((focus @buoy "It's a red buoy; it feels oddly heavy, as though something is inside it.") (success)))))
+    :examine (fn () (effects (focus @buoy "It's a red buoy; it feels oddly heavy, as though something is inside it.") (success)))))
 
 (object @emerald
   :location @buoy
   :description "large emerald"
   :properties (:takeable true :treasure true :value 5 :tvalue 10)
   :behaviors (
-    :examine (fn () '((focus @emerald "It's a large, flawless emerald.") (success)))))
+    :examine (fn () (effects (focus @emerald "It's a large, flawless emerald.") (success)))))
 
 (object @shovel
   :location @sandy-beach
   :description "shovel"
   :properties (:takeable true :tool true)
   :behaviors (
-    :examine (fn () '((focus @shovel "It's an ordinary digging shovel.") (success)))))
+    :examine (fn () (effects (focus @shovel "It's an ordinary digging shovel.") (success)))))
 
 (object @scarab
   :location @sandy-cave
   :description "beautiful jeweled scarab"
   :properties (:takeable true :treasure true :invisible true :value 5 :tvalue 5)
   :behaviors (
-    :examine (fn () '((focus @scarab "It's a beautiful jeweled scarab.") (success)))))
+    :examine (fn () (effects (focus @scarab "It's a beautiful jeweled scarab.") (success)))))
 
 ; The sand in the Sandy Cave: dig with the shovel to uncover the scarab, but dig
 ; once too often and the hole collapses on you (SAND-FUNCTION).
@@ -239,23 +239,22 @@
   :description "sand"
   :properties (:nodesc true :dig-count 0)
   :behaviors (
-    :examine (fn () '((focus @sand "It's just heaped sand.") (success)))
+    :examine (fn () (effects (focus @sand "It's just heaped sand.") (success)))
     :dig (fn (?with)
       (cond
         ((not (= ?with @shovel))
-          (blocked :message "Digging with your hands is slow and ineffective."))
+          (blocked "Digging with your hands is slow and ineffective."))
         (true
           (let ((?n (+ (:dig-count @sand) 1)))
             (cond
               ((>= ?n 4)
-                (blocked :reason death
-                         :context {:death true :description "The hole collapses, smothering you in sand."}))
+                (blocked :context {:death true :description "The hole collapses, smothering you in sand."}))
               ((= ?n 3)
-                `((set @sand :dig-count ,?n)
-                  (set @scarab :invisible false)
-                  (narrate "You can see a scarab here in the sand.")
-                  (success)))
+                (effects (set @sand :dig-count ?n)
+                         (set @scarab :invisible false)
+                         (narrate "You can see a scarab here in the sand.")
+                         (success)))
               (true
-                `((set @sand :dig-count ,?n)
-                  (narrate "You dig deeper into the sand, but find nothing yet.")
-                  (success))))))))))
+                (effects (set @sand :dig-count ?n)
+                         (narrate "You dig deeper into the sand, but find nothing yet.")
+                         (success))))))))))

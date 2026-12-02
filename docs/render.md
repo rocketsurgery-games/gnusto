@@ -126,7 +126,7 @@ type-directed contract.
 ```scheme
 (object @microwave
   :render (fn () (cond ((:open self)                :open)
-                       ((queued? microwave-running) :running)
+                       ((queued? @microwave-running) :running)
                        (true                        :closed)))
   :rdesc (:open    "A 1980s microwave, door open, interior visible, above a counter."
           :running "A 1980s microwave running, interior light on, above a counter."
@@ -147,7 +147,7 @@ State imagery answers "what does X look like *now*?". A scripted multi-turn
 sequence (a cutscene like the alchemy ritual) instead needs **beat imagery**: a
 series of transient panels. Events render these without a state-reading selector
 — the firing control-flow arm *is* the selector. An event declares a `:rdesc`
-**catalog** (`(:tag "brief" ...)`), and each `(success/blocked :render :tag ...)`
+**catalog** (`(:tag "brief" ...)`), and each `(success/blocked ... :context {:render :tag})`
 selects a beat; keys are `<event>-<tag>` (`kind: "event"`). Beats are a 1-D
 sequence, so they can't explode; the lint only checks that emitted tags ⊆ the
 declared catalog. They flow through the same manifest / `filfre fill` pipeline.

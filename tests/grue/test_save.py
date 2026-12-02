@@ -20,7 +20,7 @@ SOURCE = """
 (room @VAULT :description "A vault" :properties (:lit true))
 (object @PLAYER :location @LOBBY :properties (:person true))
 (object @COIN :location @LOBBY :properties (:takeable true :shiny false))
-(event tick :on-turn '((dequeue tick) (success)))
+(event tick :on-turn (effects (dequeue @tick) (success)))
 """
 
 

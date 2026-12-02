@@ -539,20 +539,20 @@ class TestEventRenderTags:
 
     def test_collects_literal_tags(self):
         body = parse(
-            '(cond ((= a 0) \'((success :render :stage1 :message "m")))'
-            "      (true '((blocked :reason death :render :stage2))))"
+            '(cond ((= a 0) (success "m" :context {:render :stage1}))'
+            "      (true (blocked :context {:render :stage2})))"
         )
         tags, exact = event_render_tags(body)
         assert tags == {"stage1", "stage2"}
         assert exact is True
 
     def test_non_literal_tag_is_inexact(self):
-        body = parse("'((success :render some-var))")
+        body = parse("(success :context {:render some-var})")
         tags, exact = event_render_tags(body)
         assert exact is False
 
     def test_no_emissions(self):
-        assert event_render_tags(parse("'((dequeue e) (success))")) == (set(), True)
+        assert event_render_tags(parse("(effects (dequeue @e) (success))")) == (set(), True)
 
 
 class TestEventBeatManifestAndLint:
@@ -570,8 +570,8 @@ class TestEventBeatManifestAndLint:
 
     def test_manifest_includes_event_beats(self):
         world = self._world(
-            '(cond ((= a 0) \'((success :render :a :message "m")))'
-            "      (true '((success :render :b))))",
+            '(cond ((= a 0) (success "m" :context {:render :a}))'
+            "      (true (success :context {:render :b})))",
             '(:a "beat a" :b "beat b")',
         )
         by_key = {e.key: e for e in build_render_manifest(world)}
@@ -583,7 +583,7 @@ class TestEventBeatManifestAndLint:
 
     def test_emitted_tag_without_catalog_entry_is_error(self):
         world = self._world(
-            "'((success :render :c))",
+            "(success :context {:render :c})",
             '(:a "beat a" :b "beat b")',
         )
         errors = [e for e in lint_render(world) if e.severity == "error"]
@@ -591,7 +591,7 @@ class TestEventBeatManifestAndLint:
 
     def test_unused_catalog_entry_is_warning(self):
         world = self._world(
-            "'((success :render :a))",
+            "(success :context {:render :a})",
             '(:a "beat a" :b "beat b")',
         )
         warnings = [e for e in lint_render(world) if e.severity == "warning"]

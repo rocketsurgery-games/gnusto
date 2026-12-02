@@ -23,8 +23,8 @@
 
   :behaviors (
     :on-enter (fn (?from)
-      '((queue yuggoth-advance 2)
-        (success)))))
+      (effects (queue @yuggoth-advance 2)
+               (success)))))
 
 (room @bowl-room
   :description "Basalt Bowl"
@@ -40,8 +40,8 @@
     :on-enter (fn (?from)
       (cond
         ((= ?from @yuggoth)
-          '((queue yuggoth-advance 2)
-            (success)))
+          (effects (queue @yuggoth-advance 2)
+                   (success)))
         (true (success))))))
 
 (room @platform-room
@@ -56,8 +56,8 @@
       (cond
         ((= ?from @bowl-room)
           ; Reveal the smooth-stone
-          '((move @smooth-stone ?self)
-            (success)))
+          (effects (move @smooth-stone ?self)
+                   (success)))
         (true (success))))
 
     ; Block most movement - crowd holds you
@@ -67,9 +67,9 @@
         ((= ?verb "go")
           (cond
             ((= ?target "up")
-              (blocked :reason crowd-holds :message "You are prevented, as the crowd holds you back."))
+              (blocked "You are prevented, as the crowd holds you back."))
             (true
-              (blocked :reason crowd-blocks :message "The crowding is such that you can barely move, much less walk."))))
+              (blocked "The crowding is such that you can barely move, much less walk."))))
         (true (success))))))
 
 ; === Yuggoth Advance Event ===
@@ -80,16 +80,16 @@
     (cond
       ((= (loc @player) @yuggoth)
         ; bowl-room's on-enter re-queues yuggoth-advance
-        '((move @player @bowl-room)
-          (narrate "From below, a low noise begins, and slowly builds. You feel yourself drawn downward by the noise.")
-          (success)))
+        (effects (move @player @bowl-room)
+                 (narrate "From below, a low noise begins, and slowly builds. You feel yourself drawn downward by the noise.")
+                 (success)))
       ((= (loc @player) @bowl-room)
-        '((move @player @platform-room)
-          (narrate "The crowd around you begins to sway and groan. They are expecting something. You are drawn forward by the noise.")
-          (success)))
+        (effects (move @player @platform-room)
+                 (narrate "The crowd around you begins to sway and groan. They are expecting something. You are drawn forward by the noise.")
+                 (success)))
       (true
-        '((dequeue yuggoth-advance)
-          (success)))))
+        (effects (dequeue @yuggoth-advance)
+                 (success)))))
 
 ; === Platform (scenery) ===
 
@@ -99,15 +99,15 @@
   :properties (:nodesc true :vehicle true :surface true)
   :behaviors (
     :examine (fn ()
-      '((focus @platform "The platform is made of the same rocks as the surrounding terrain. In fact, you can't tell whether it is natural or constructed.")
-        (success)))
+      (effects (focus @platform "The platform is made of the same rocks as the surrounding terrain. In fact, you can't tell whether it is natural or constructed.")
+               (success)))
 
     :enter (fn ()
       (cond
         ((= (loc @player) @bowl-room)
-          (redirect :action (do (loc @player) :go in)))
+          (redirect (loc @player) :go "in"))
         (true
-          (blocked :reason already-there :message "You're already at the platform."))))))
+          (blocked "You're already at the platform."))))))
 
 ; === Smooth Stone ===
 ; The mystical stone that appears in the nightmare and returns with the player.
@@ -127,25 +127,25 @@
           (success :context {:description "A smooth, shiny stone lies here."}))))
 
     :examine (fn ()
-      '((focus @smooth-stone "It's a smooth, shiny piece of what might be obsidian. Scratched on it is a symbol.")
-        (success)))
+      (effects (focus @smooth-stone "It's a smooth, shiny piece of what might be obsidian. Scratched on it is a symbol.")
+               (success)))
 
     :take (fn ()
       (cond
         ; In nightmare realm - triggers lurker
         ((= (loc ?self) @platform-room)
-          '((set ?self :touched true)
-            (move ?self @player)
-            (queue lurker-appears)
-            (narrate "You pick up the stone. It feels warm in your hand.")
-            (success)))
+          (effects (set ?self :touched true)
+                   (move ?self @player)
+                   (queue @lurker-appears)
+                   (narrate "You pick up the stone. It feels warm in your hand.")
+                   (success)))
         ; Normal take elsewhere
         (true
           (default))))
 
     :rub (fn ()
-      '((narrate "The stone is smooth and cool.")
-        (success)))))
+      (effects (narrate "The stone is smooth and cool.")
+               (success)))))
 
 (object @stone-symbol
   :location @smooth-stone
@@ -154,11 +154,11 @@
 
   :behaviors (
     :examine (fn ()
-      '((focus @stone-symbol "The symbol appears carved into the smooth stone, perhaps with a claw. It depicts something that hurts to look at directly.")
-        (success)))
+      (effects (focus @stone-symbol "The symbol appears carved into the smooth stone, perhaps with a claw. It depicts something that hurts to look at directly.")
+               (success)))
 
     :read (fn ()
-      (redirect :action (do ?self :examine)))))
+      (redirect ?self :examine))))
 
 ; === Lurker (Nightmare Entity) ===
 ; Appears when the smooth-stone is taken in platform-room.
@@ -179,19 +179,19 @@
     :examine (fn ()
       (cond
         ((> (:count @lurker) 1)
-          '((focus @lurker "It is large, smooth and yet scaly. It has too many limbs, and they are not in the right places. To look at it gives you a headache.")
-            (success)))
+          (effects (focus @lurker "It is large, smooth and yet scaly. It has too many limbs, and they are not in the right places. To look at it gives you a headache.")
+                   (success)))
         (true
-          '((focus @lurker "You see a visible darkness, in a shape not easily grasped.")
-            (success)))))
+          (effects (focus @lurker "You see a visible darkness, in a shape not easily grasped.")
+                   (success)))))
 
     :smell (fn ()
-      '((narrate "The thing gives off a charnel stench.")
-        (success)))
+      (effects (narrate "The thing gives off a charnel stench.")
+               (success)))
 
     :talk-to (fn ()
-      '((narrate "There is no response. You are not even sure that you produced any sound when you spoke.")
-        (success)))))
+      (effects (narrate "There is no response. You are not even sure that you produced any sound when you spoke.")
+               (success)))))
 
 ; === Lurker Appears Event ===
 ; 3-stage event triggered by taking the smooth-stone.
@@ -200,25 +200,25 @@
 (event lurker-appears
   :on-turn
     (condp = (+ (:count @lurker) 1)
-      1 '((set @lurker :count 1)
-          (move @lurker @platform-room)
-          (queue lurker-appears)
-          (narrate "Suddenly, the dimness becomes darkness, and the crowd around you explodes with excitement. You are jostled and shoved from all sides. A low keening begins, building into a deafening, almost mechanical chant. The darkness before you compacts and deepens.")
-          (success))
+      1 (effects (set @lurker :count 1)
+                 (move @lurker @platform-room)
+                 (queue @lurker-appears)
+                 (narrate "Suddenly, the dimness becomes darkness, and the crowd around you explodes with excitement. You are jostled and shoved from all sides. A low keening begins, building into a deafening, almost mechanical chant. The darkness before you compacts and deepens.")
+                 (success))
 
-      2 '((set @lurker :count 2)
-          (queue lurker-appears)
-          (narrate "The darkness before you, now visible, is a creature. It towers over the now-silent crowd. The thing jerks this way and that, spraying a foul ichor. Its palps twitch expectantly, then pound impatiently against the rock. You can feel the smooth stone vibrating in your hand.")
-          (success))
+      2 (effects (set @lurker :count 2)
+                 (queue @lurker-appears)
+                 (narrate "The darkness before you, now visible, is a creature. It towers over the now-silent crowd. The thing jerks this way and that, spraying a foul ichor. Its palps twitch expectantly, then pound impatiently against the rock. You can feel the smooth stone vibrating in your hand.")
+                 (success))
 
-      3 '((dequeue lurker-appears)
-          (move @lurker nil)
-          (set @lurker :count 0)
-          (move @player @terminal-room)
-          (emphasize "The thing now turns, sensing the presence of the stone. It quests almost blindly for it, then those surrounding you thrust you forward. The thing stoops, its mandibles grasping you. You are lifted towards its gaping maw. The stench and the sounds issuing from it are overwhelming, and you fall unconscious.")
-          (splash "You awaken with a start, sitting in a chair in the terminal room. The stone is still clutched in your hand.")
-          (success))
+      3 (effects (dequeue @lurker-appears)
+                 (move @lurker nil)
+                 (set @lurker :count 0)
+                 (move @player @terminal-room)
+                 (emphasize "The thing now turns, sensing the presence of the stone. It quests almost blindly for it, then those surrounding you thrust you forward. The thing stoops, its mandibles grasping you. You are lifted towards its gaping maw. The stench and the sounds issuing from it are overwhelming, and you fall unconscious.")
+                 (splash "You awaken with a start, sitting in a chair in the terminal room. The stone is still clutched in your hand.")
+                 (success))
 
       ; Fallback
-      '((dequeue lurker-appears)
-        (success))))
+      (effects (dequeue @lurker-appears)
+               (success))))

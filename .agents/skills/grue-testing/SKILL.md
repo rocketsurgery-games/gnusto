@@ -40,7 +40,7 @@ assert around it; intended refusals are `blocked`, not `error`. (yak gnusto-160b
 
 ```grue
 (test-group "name"
-  :setup ((move @player @room) (set @obj :prop val) (queue evt 0))  ; run as effects
+  :setup ((move @player @room) (set @obj :prop val) (queue evt 0))  ; test setup, run directly (not game effects)
   (test "does the thing"
     :setup (...)                 ; per-test setup: runs AFTER the group :setup (additive, NOT a replacement)
                                  ; NOTE: (move @player @room) fires that room's :on-enter, so put any
@@ -80,13 +80,13 @@ delays). Loop with `until` instead of guessing:
   (do @basement-button :push)
   (until (= (:floor @cs-elevator-room) 0) (wait))
   (assert (prop? @cs-elevator-room stopped true))
-  (assert (not-queued? elevator-moves)))        ; car idle, not spinning
+  (assert (not-queued? @elevator-moves)))        ; car idle, not spinning
 ```
 
 **Gotcha:** the `until` predicate is a *general expression* (evaluated by the
 normal evaluator), **not** an assertion predicate. `prop?`/`loc?`/`queued?` only
 work inside `(assert ...)`. Inside `until`, use raw forms:
-`(= (:floor @x) 0)`, `(:open @door)`, `(queued? evt)` works as a builtin, but
+`(= (:floor @x) 0)`, `(:open @door)`, `(queued? @evt)` works as a builtin, but
 prefer explicit reads.
 
 ## Assert event lifecycles

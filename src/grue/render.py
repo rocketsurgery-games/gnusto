@@ -484,18 +484,24 @@ def _iter_renderable(world: Any):
 
 
 def event_render_tags(body: SExpr | None) -> tuple[set[str], bool]:
-    """Collect the beat tags emitted by ``(success/blocked :render :tag ...)``.
+    """Collect the beat tags emitted by ``(success/blocked ... :context {:render :tag})``.
 
-    Walks an event ``:on-turn`` body (through quotes/conditionals) and gathers
-    the ``Keyword`` tag names selected at emission sites. Returns
+    Walks an event ``:on-turn`` body (through conditionals) and gathers the
+    ``Keyword`` tag names selected at emission sites. Returns
     ``(tag_names, exact)``; ``exact`` is False if any ``:render`` value is not a
     literal keyword (i.e. the emitted tag set is not statically bounded).
     """
     tags: set[str] = set()
     exact = True
 
-    def walk(expr: Any) -> None:
+    def note(val: Any) -> None:
         nonlocal exact
+        if isinstance(val, Keyword):
+            tags.add(val.name)
+        else:
+            exact = False
+
+    def walk(expr: Any) -> None:
         if isinstance(expr, SMap):
             for item in expr.items:
                 walk(item)
@@ -505,18 +511,12 @@ def event_render_tags(body: SExpr | None) -> tuple[set[str], bool]:
         head = expr[0]
         if isinstance(head, Symbol) and head.name in ("success", "blocked", "victory"):
             items = expr.items
-            i = 1
-            while i < len(items):
-                kw = items[i]
-                if isinstance(kw, Keyword) and kw.name == "render":
-                    val = items[i + 1] if i + 1 < len(items) else None
-                    if isinstance(val, Keyword):
-                        tags.add(val.name)
-                    else:
-                        exact = False
-                    i += 2
-                else:
-                    i += 1
+            for i in range(1, len(items) - 1):
+                ctx = items[i + 1]
+                if items[i] == Keyword("context") and isinstance(ctx, SMap):
+                    for k, v in ctx.pairs():
+                        if k == Keyword("render"):
+                            note(v)
         for item in expr.items:
             walk(item)
 

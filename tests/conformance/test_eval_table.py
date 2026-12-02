@@ -17,6 +17,8 @@ from pathlib import Path
 import pytest
 
 from grue import GrueRuntime, load_grue
+from grue.effects import Effect, EffectList
+from grue.errors import BadEffectError
 from grue.expr import (
     EvalError,
     ExprEvaluator,
@@ -43,6 +45,7 @@ ERROR_KINDS = {
     "syntax-error",
     "undeclared-property",
     "overflow",
+    "bad-effect",
     "eval-error",
 }
 TAGS = {
@@ -143,6 +146,8 @@ def show_value(v) -> str:
         return "{" + " ".join(f"{show_value(k)} {show_value(x)}" for k, x in v.items()) + "}"
     if isinstance(v, GrueFn):
         return f"<fn/{len(v.params)}>"
+    if isinstance(v, (Effect, EffectList)):
+        return "(" + " ".join([v.name] + [show_value(x) for x in v.args()]) + ")"
     raise TypeError(f"no canonical printing for {type(v).__name__}: {v!r}")
 
 
@@ -164,6 +169,8 @@ _EVAL_ERROR_KINDS = [
 def error_kind(exc: BaseException) -> str:
     if isinstance(exc, SExprError):
         return "parse-error"
+    if isinstance(exc, BadEffectError):
+        return "bad-effect"
     if isinstance(exc, UnboundVariableError):
         return "unbound"
     if isinstance(exc, UndeclaredPropertyError):

@@ -51,7 +51,7 @@ using Clojure-style keyword-as-function syntax: `(:locked @door)` returns the va
 
 GRUE does NOT contain user-facing text. Instead, it provides:
 - Semantic outcomes (success, blocked, etc.)
-- Structured reasons for failures
+- Structured context for failures (message and context map)
 - Context hints for narrative generation
 
 The LLM translates between natural language and structured actions,
@@ -160,34 +160,71 @@ This follows ZIL convention where source formatting is for readability, not outp
 (every? (fn (?x) (:small ?x)) (contents @chest))
 
 ; Event queue
-(queued? hacker-helps)        ; is event currently active?
+(queued? @hacker-helps)       ; is event currently active?
 ```
 
 ### Effects (State Deltas)
 
 Effects describe how state changes. They don't mutate - they declare the delta.
-Effects are returned from behaviors as quoted lists containing effect descriptors
-followed by a terminator (`success`, `blocked`, `redirect`, or `default`):
+Each effect is built by an ordinary function call whose arguments are ordinary,
+evaluated expressions, and a behavior returns them in `(effects ...)`, which
+holds exactly one outcome (`success`, `blocked`, `redirect`, `default` or
+`victory`). The rules are in `docs/grue-semantics.md` section 6.
 
 ```scheme
-; Return effects from a behavior as a quoted list
-'((move @key @player)         ; object moves to destination
-  (set @door :locked true)    ; set property on object
-  (success :message "Done.")) ; terminator
+(effects (move @key @player)         ; object moves to destination
+         (set @door :locked true)    ; set property on object
+         (success "Done."))          ; the outcome
 
-; Available effect descriptors (in quoted lists):
-(move OBJ DEST)               ; move object to destination
+; The effect constructors (all closed, all pure):
+(move OBJ DEST)               ; move object to destination (DEST nil: out of the world)
+(take OBJ)                    ; move object to the player
 (set OBJ :prop VALUE)         ; set property on object (booleans for flags)
-(set-in OBJ PATH VALUE)       ; set nested property (PATH is list of keys)
-(inc OBJ :prop [AMT])         ; increment numeric property (default: 1)
-(dec OBJ :prop [AMT])         ; decrement numeric property (default: 1)
-(queue EVENT [COUNT])         ; activate event
-(dequeue EVENT)               ; deactivate event
+(set-in OBJ PATH VALUE)       ; set nested property (PATH is a list of keys: '(:prop :key))
+(inc OBJ :prop [AMT])         ; increment integer property (default: 1)
+(dec OBJ :prop [AMT])         ; decrement integer property (default: 1)
+(queue @EVENT [COUNT])        ; activate event
+(dequeue @EVENT)              ; deactivate event
 (expose OBJ)                  ; set :known true (makes entity available in agent context)
-
-; Conditional effects in quoted lists
-(when COND (EFFECT ...))      ; conditional effect
 ```
+
+`OBJ`, `DEST` and `@EVENT` are entities; `:prop` is a keyword. Every argument is
+evaluated, so `?vars`, calls and `let` bindings work with no quoting or unquoting:
+
+```scheme
+(let ((?heat (+ (:heat @food) 4)))
+  (effects (set @food :heat ?heat)
+           (when (> ?heat 20) (set @food :ruined true))   ; nil is dropped
+           (success)))
+```
+
+`(effects E ...)` splices nested effect lists (and plain lists of effects), drops
+`nil`, and raises a `bad-effect` error unless exactly one outcome remains or if
+anything in it is not an effect. A body may also return a single outcome, such
+as `(blocked "It is locked.")`, which is the list holding only that outcome.
+Effect values print as the call that builds them (`(pr-str (move @k @player))`
+is `(move @k @player)`). There is no quoting in effect lists: a quoted list of calls
+is a plain list of symbols and not an effect.
+
+#### Outcomes
+
+```scheme
+(success)                         ; the action happened
+(success "You take the key.")     ; ... with a message (context key :message)
+(success :context {:stage 2})     ; ... with structured context
+(blocked "The door is locked.")   ; the action did not happen; message for the player
+(blocked "No." :context {:death true})
+(victory "You win." :context {:ending "..."}) ; success that also records the win
+(redirect @door :open)            ; do another action instead: (redirect TARGET :verb ARG ...)
+(redirect :to @room)              ; (:through behaviors) send the movement to another room
+(default)                         ; decline: fall through to the engine's default action
+```
+
+`success`, `blocked` and `victory` share one signature, `[MESSAGE] [:context
+{...}]`: an optional message string, then an optional `:context` map whose keys
+are keywords. There are no reason codes. A blocked action carries its message
+and whatever context the game adds, and tests assert `(outcome? blocked)` and
+`(output? ...)`/`(context? ...)`. `redirect`'s arguments are those of `(do ...)`.
 
 ### Output Effects (Player-Facing Text)
 
@@ -195,13 +232,13 @@ Output effects emit the text the player sees. They are the game's authoritative
 voice: each names a **semantic block category**, and the renderer decides how it
 looks (a prose caption, a speech balloon, a full-bleed panel, …). The game picks
 *what kind of beat this is*; it never specifies pixels, sizes, or layout. Emit
-them in a quoted effect list, in the order they should appear, before the
+them in an `(effects ...)` list, in the order they should appear, before the
 terminator:
 
 ```scheme
-'((say @hacker "Losing, huh?")            ; dialogue, attributed to a speaker
-  (narrate "He turns back to his hacking.")
-  (success))
+(effects (say @hacker "Losing, huh?")            ; dialogue, attributed to a speaker
+         (narrate "He turns back to his hacking.")
+         (success))
 ```
 
 | Effect | Renders as | Use for |
@@ -272,7 +309,7 @@ Most exits have no `:via` and allow free passage.
 refuse movement with a custom message, with no destination and no object behind
 it. This is the Grue form of ZIL's ubiquitous string/`SORRY` exits
 (`(WEST "You would need a machete to go further west.")`). Traversing it returns
-`(blocked :message "...")`; the direction is *not* listed as a traversable exit
+`(blocked "...")`; the direction is *not* listed as a traversable exit
 and frotz's explorer skips it.
 
 ```scheme
@@ -347,9 +384,9 @@ To reveal entities during gameplay, use the `(expose @entity)` effect:
 :ask-about (fn (?topic)
   (cond
     ((= ?topic @keyring)
-      '((expose @master-key)
-        (say @hacker "This is a master key.")
-        (success "revealed master key")))))
+      (effects (expose @master-key)
+               (say @hacker "This is a master key.")
+               (success "revealed master key")))))
 ```
 
 ### The Player
@@ -444,43 +481,43 @@ an action targets the object (or references it via `:with`, etc.).
         (success))  ; door auto-closes, no state change
 
       ((:outside (loc (player)))
-        (blocked :reason locked-from-outside))
+        (blocked "The door is locked from the outside."))
 
       (true
         (success :context {:note "auto-closing"})))
 
     :unlock (cond
       ((and (:outside (loc (player))) (= ?with @master-key))
-        (blocked :reason wrong-key-type
+        (blocked "This appears to be an electronic lock."
                  :context {:detail "electronic-lock"}))
 
       ((:outside (loc (player)))
-        (blocked :reason locked-from-outside))
+        (blocked "The door is locked from the outside."))
 
       ((and (:locked ?self) (= ?with @master-key))
-        '((set ?self :locked false) (success)))
+        (effects (set ?self :locked false) (success)))
 
       ((:locked ?self)
-        (blocked :reason need-key))
+        (blocked "You need the key."))
 
       (true
-        (blocked :reason not-locked)))
+        (blocked "It is not locked.")))
 
     :through (cond
       ((:outside (loc (player)))
-        (redirect :action (go :direction in)))
+        (redirect @movement :go "in"))
 
       (true
-        (redirect :action (go :direction out))))))
+        (redirect @movement :go "out")))))
 ```
 
 **Clause structure:**
 Each `cond` clause is `(CONDITION OUTCOME-FORM)` where OUTCOME-FORM is one of:
-- `(success :context {...})` - action succeeds with no state change
-- `'((effect ...) (success))` - action succeeds with effects (quoted list)
-- `(blocked :reason SYMBOL :context {...})` - action fails with semantic reason
-- `(redirect :action EXPR)` - delegate to another action
-- `(default :action EXPR)` - fall through to default behavior
+- `(success "message" :context {...})` - action succeeds with no state change
+- `(effects (effect ...) (success))` - action succeeds with effects
+- `(blocked "message" :context {...})` - action fails
+- `(redirect TARGET :verb ARG ...)` - delegate to another action
+- `(default)` - fall through to default behavior
 
 **Dynamic bindings in behaviors:**
 - `?self` - the object being acted upon (direct object)
@@ -510,13 +547,13 @@ The `?topic` binding contains the topic being discussed.
       ((= ?topic @food)
         (success :context {:response "I'm starving. Got anything to eat?"}))
       (true
-        (blocked :reason unknown-topic)))
+        (blocked "He has nothing to say about that.")))
 
     :tell-about (cond
       ((= ?topic @assignment)
         (success :context {:response "I don't care about your homework."}))
       (true
-        (blocked :reason not-interested)))))
+        (blocked "He isn't interested.")))))
 ```
 
 Topics can be abstract objects defined just for conversation:
@@ -552,8 +589,7 @@ The world model:
 
 ; Blocked
 (result :outcome blocked
-        :reason locked
-        :context {:lock-type "electronic"})
+        :context {:message "The door is locked." :lock-type "electronic"})
 
 ; Error (unknown object, undeclared property write, uncaught exception, etc.)
 (result :outcome error
@@ -561,7 +597,7 @@ The world model:
 
 ; Redirect (internal, then followed automatically)
 (result :outcome redirect
-        :action (go :direction in))
+        :action (do @movement :go "in"))
 ```
 
 The LLM interprets these responses and generates natural language for the user.
@@ -588,13 +624,13 @@ Event queues track ongoing situations that affect behavior. They map to ZIL's
 
 ```scheme
 ; Check if an event is active
-(queued? hacker-helps)        ; is the hacker currently helping?
-(queued? compulsion)          ; is player under compulsion?
+(queued? @hacker-helps)        ; is the hacker currently helping?
+(queued? @compulsion)          ; is player under compulsion?
 
 ; Activate/deactivate events in effects
-(queue hacker-helps)          ; indefinite: fires every turn until dequeued
-(queue lantern 200)           ; one-shot: fires once, 200 turns from now
-(dequeue hacker-helps)        ; end the event
+(queue @hacker-helps)          ; indefinite: fires every turn until dequeued
+(queue @lantern 200)           ; one-shot: fires once, 200 turns from now
+(dequeue @hacker-helps)        ; end the event
 ```
 
 **Queue contract (ZIL-faithful).** The countdown determines whether an event
@@ -618,11 +654,10 @@ Events are commonly used to alter behavior based on ongoing situations:
   :behaviors (
     :turn-off (cond
       ; Hacker blocks turning off PC while helping
-      ((queued? hacker-helps)
-        (blocked :reason hacker-interference
-                 :context {:blocker @hacker :message "You'll mung the bits, chomper!"}))
+      ((queued? @hacker-helps)
+        (blocked :context {:blocker @hacker :message "You'll mung the bits, chomper!"}))
       (true
-        '((set ?self :power false) (success))))))
+        (effects (set ?self :power false) (success))))))
 ```
 
 ### Turn-Based Events
@@ -635,17 +670,17 @@ to ZIL's interrupt routines (`I-HACKER-HELPS`, `I-FOOD-HINT`, etc.).
   :location @terminal-room    ; only fires when player is here
   :on-turn (cond
     ((= (:help-stage @hacker) 0)
-      '((set @hacker :help-stage 1)
-        (success :context {:stage 1 :description "The hacker glances at your screen..."})))
+      (effects (set @hacker :help-stage 1)
+               (success :context {:stage 1 :description "The hacker glances at your screen..."})))
     ((= (:help-stage @hacker) 1)
-      '((set @hacker :help-stage 2)
-        (success :context {:stage 2 :description "The hacker leans closer..."})))
+      (effects (set @hacker :help-stage 2)
+               (success :context {:stage 2 :description "The hacker leans closer..."})))
     ((= (:help-stage @hacker) 2)
-      '((set @hacker :help-stage 3)
-        (success :context {:stage 3 :description "The hacker starts typing..."})))
+      (effects (set @hacker :help-stage 3)
+               (success :context {:stage 3 :description "The hacker starts typing..."})))
     (true
-      '((dequeue hacker-helps) (move @hacker @terminal-room)
-        (success :context {:stage 4 :description "The hacker finishes and steps back."})))))
+      (effects (dequeue @hacker-helps) (move @hacker @terminal-room)
+               (success :context {:stage 4 :description "The hacker finishes and steps back."})))))
 ```
 
 **Event structure:**
@@ -653,8 +688,8 @@ to ZIL's interrupt routines (`I-HACKER-HELPS`, `I-FOOD-HINT`, etc.).
 - `:on-turn` - A `cond` form evaluated each turn the event is active
 
 **Event lifecycle:**
-1. Queue an event with `(queue event-name)` (indefinite) or
-   `(queue event-name countdown)` (one-shot after `countdown` turns).
+1. Queue an event with `(queue @event-name)` (indefinite) or
+   `(queue @event-name countdown)` (one-shot after `countdown` turns).
 2. Each turn, queued events are processed:
    - If countdown > 1, decrement and skip (not yet due)
    - If a location constraint exists and the player isn't there, skip
@@ -674,19 +709,19 @@ interrupts running every turn.
 ; Multi-stage cutscene (use object property for counter)
 (event cutscene
   :on-turn (cond
-    ((= (:stage @game) 0) '((set @game :stage 1) (success :context {:stage 1})))
-    ((= (:stage @game) 1) '((set @game :stage 2) (success :context {:stage 2})))
-    (true '((dequeue cutscene) (success :context {:complete true})))))
+    ((= (:stage @game) 0) (effects (set @game :stage 1) (success :context {:stage 1})))
+    ((= (:stage @game) 1) (effects (set @game :stage 2) (success :context {:stage 2})))
+    (true (effects (dequeue @cutscene) (success :context {:complete true})))))
 
 ; Delayed event (re-queues itself with countdown)
 (event reminder
   :on-turn (cond
     ((< (:hint-count @game) 3)
-      '((set @game :hint-count (+ (:hint-count @game) 1))
-        (queue reminder 5)
-        (success :context {:hint "Don't forget the key..."})))
+      (effects (set @game :hint-count (+ (:hint-count @game) 1))
+               (queue @reminder 5)
+               (success :context {:hint "Don't forget the key..."})))
     (true
-      '((dequeue reminder) (success)))))
+      (effects (dequeue @reminder) (success)))))
 
 ; Location-gated event
 (event room-atmosphere
@@ -782,7 +817,7 @@ LLM considers:
 
 LLM tries: `(go :direction in)`
 
-World returns: `(result :outcome blocked :reason locked-from-outside)`
+World returns: `(result :outcome blocked :context {:message "The door is locked from the outside."})`
 
 LLM: "The door is locked from the outside."
 
@@ -790,7 +825,7 @@ User: "Can I unlock it?"
 
 LLM tries: `(do :verb unlock :object @outside-door :with @key)`
 
-World returns: `(result :outcome blocked :reason wrong-key-type :context {:detail "electronic-lock"})`
+World returns: `(result :outcome blocked :context {:message "This appears to be an electronic lock." :detail "electronic-lock"})`
 
 LLM: "You try your key, but this appears to be an electronic lock - a physical key won't work."
 
@@ -942,16 +977,16 @@ Rooms can define special behaviors that intercept or respond to player actions:
     :on-enter (fn (?from-room)
       (cond
         ((= ?from-room @platform-room)
-          '((queue hacker-helps)
-            (success :context {:nightmare-wake true})))
+          (effects (queue @hacker-helps)
+                   (success :context {:nightmare-wake true})))
         (true (success))))
 
     ; Intercept actions - can block or allow them to proceed
     :before-action (fn (?verb ?target)
       (cond
-        ((and (queued? compulsion)
+        ((and (queued? @compulsion)
               (not (= ?target @more-box)))
-          (blocked :reason possessed))
+          (blocked "You are compelled to go to the box."))
         (true (default))))))
 ```
 
@@ -1001,7 +1036,7 @@ string. A **string** means something different in `:render`: a verbatim asset ke
 ```scheme
 (object @microwave
   :render (fn () (cond ((:open self) :open)
-                       ((queued? microwave-running) :running)
+                       ((queued? @microwave-running) :running)
                        (true :closed)))
   :rdesc (:open    "A 1980s microwave, door open, interior visible, above a counter."
           :running "A 1980s microwave running, interior light on, above a counter."
@@ -1062,7 +1097,7 @@ firing control-flow arm *is* the selector — each emission tags its beat:
 
 - The event declares a `:rdesc` **catalog**, a keyword-keyed brief map. The keys
   are the beat set; asset keys are `<event>-<tag>` (e.g. `ritual-stage5`).
-- Each `(success ...)` / `(blocked ...)` selects its beat with `:render :tag`.
+- Each `(success ...)` / `(blocked ...)` selects its beat with `:context {:render :tag}`.
   An emission with no `:render` is a text-only beat. The beat tag is carried in
   the result context for the UI to deploy.
 
@@ -1072,10 +1107,10 @@ firing control-flow arm *is* the selector — each emission tags its beat:
           :climax "A face-tentacle uncoils from the mist ...")
   :on-turn (cond
     ((= (:stage @prof) 0)
-      `((set @prof :stage 1) (queue ritual)
-        (success :render :gather :message "...")))
+      (effects (set @prof :stage 1) (queue @ritual)
+               (success "..." :context {:render :gather})))
     (true
-      '((dequeue ritual) (blocked :reason death :render :climax)))))
+      (effects (dequeue @ritual) (blocked :context {:render :climax})))))
 ; keys: ritual-gather.jpg / ritual-climax.jpg
 ```
 
@@ -1118,8 +1153,8 @@ Anonymous function (lambda). Creates a closure that can be called later.
 ```scheme
 (fn (?item)
   (cond
-    ((:takeable ?item) '((move ?item ?actor) (success)))
-    (true (blocked :reason not-takeable))))
+    ((:takeable ?item) (effects (move ?item ?actor) (success)))
+    (true (blocked "You can't take that."))))
 ```
 
 The `lambda` keyword is also supported as an alias for `fn`.
@@ -1169,7 +1204,7 @@ entity (object/room), defines a scoped function visible only within that entity.
 (object @door
   (defn check-locked ()
     (if (:locked ?self)
-      (blocked :reason locked)
+      (blocked "It's locked.")
       (success)))
 
   :behaviors (
@@ -1216,7 +1251,7 @@ Each object can still have unique properties that the shared functions read via 
 Conditional expression. Evaluates COND, then returns THEN if truthy, ELSE otherwise.
 ```scheme
 (if (:locked @door)
-    (blocked :reason locked)
+    (blocked "It's locked.")
     (success))
 ```
 
@@ -1226,7 +1261,7 @@ Each binding can reference earlier bindings in the same `let`.
 ```scheme
 (let ((target-room (exit-to ?direction)))
   (if (not (:lit target-room))
-      (blocked :reason too-dark)
+      (blocked "It is too dark.")
       (success)))
 
 ; Sequential binding: y can reference x
@@ -1240,8 +1275,8 @@ evaluated in order until one is truthy; its outcome form is then returned.
 
 ```scheme
 (cond
-  ((:locked ?self) (blocked :reason locked))
-  (true '((set ?self :open true) (success))))
+  ((:locked ?self) (blocked "It's locked."))
+  (true (effects (set ?self :open true) (success))))
 ```
 
 #### `(match (EXPRS...) CLAUSE ...)`
@@ -1250,9 +1285,9 @@ multiple conditions.
 
 ```scheme
 (match ((:locked ?self) (:open ?self))
-  ((true _)      (blocked :reason locked))
-  ((_ true)      (blocked :reason already-open))
-  ((false false) '((set ?self :open true) (success))))
+  ((true _)      (blocked "It's locked."))
+  ((_ true)      (blocked "It's already open."))
+  ((false false) (effects (set ?self :open true) (success))))
 ```
 
 Pattern elements:
@@ -1266,8 +1301,8 @@ Compare expression against test values using a predicate.
 
 ```scheme
 (condp = (prop ?self :status)
-  locked (blocked :reason locked)
-  open   (blocked :reason already-open)
+  locked (blocked "It's locked.")
+  open   (blocked "It's already open.")
   closed (success))
 
 (condp > health
@@ -1322,13 +1357,15 @@ Conditional threading (last position). Like `cond->` but threads as LAST argumen
 ```
 
 #### Outcome Forms: `(success ...)`, `(blocked ...)`, `(redirect ...)`, `(default ...)`
-Outcome declarations within `cond` clauses. Can be returned directly or as part of
-a quoted effect list:
-- `(success :context {...})` - Action succeeds with no effects
-- `'((effect ...) (success))` - Action succeeds with effects (quoted list)
-- `(blocked :reason SYMBOL :context {...})` - Action fails with semantic reason
-- `(redirect :action EXPR)` - Delegate to another action
-- `(default :action EXPR)` - Fall through to default, optionally with explicit action
+Outcome constructors within `cond` clauses. Can be returned directly or as part of
+an `(effects ...)` list (see Effects above):
+- `(success "message" :context {...})` - Action succeeds with no effects
+- `(effects (effect ...) (success))` - Action succeeds with effects
+- `(blocked "message" :context {...})` - Action fails
+- `(victory "message" :context {...})` - Action succeeds and records the win
+- `(redirect TARGET :verb ARG ...)` - Delegate to another action
+- `(redirect :to ROOM)` - Reroute a movement (in a `:through` behavior)
+- `(default)` - Fall through to the engine's default action
 
 #### Truthiness
 
@@ -1478,9 +1515,9 @@ re-associating an existing key keeps its position. Keys compare with `=`, so
 Terminator `:context` takes a map whose keys are keywords:
 `(success :context {:description "..." :stage 2})`.
 
-For writing properties, use the `(set @obj :prop value)` effect in a quoted list:
+For writing properties, use the `(set @obj :prop value)` effect in an `(effects ...)` list:
 ```scheme
-'((set @microwave :timer 120) (success))
+(effects (set @microwave :timer 120) (success))
 ```
 
 ### Functions (Uniform Evaluation)
@@ -1612,17 +1649,20 @@ Examples:
 
 #### Effects (State Mutations)
 
-Effects describe state changes. They use the same syntax in game code (quoted effect lists),
-test `:setup` blocks, and the REPL (for debugging).
+Effects describe state changes. Game code builds them with constructor calls in
+`(effects ...)`. Test `:setup` blocks and the REPL (for debugging) still run the
+same names directly (that path is being merged into the one engine, gnusto-2fe7).
 
 | Effect | Arguments | Description |
 |--------|-----------|-------------|
 | `move` | OBJ DEST | Move object to destination |
 | `take` | OBJ | Move object to player's inventory (shorthand for `(move OBJ @player)`) |
 | `set` | OBJ :PROP VAL | Set property on object (use `:prop true` for boolean flags) |
-| `inc` | OBJ :PROP [AMOUNT] | Increment numeric property (default: 1) |
-| `queue` | EVENT [COUNT] | Queue event (indefinite or countdown) |
-| `dequeue` | EVENT | Remove event from queue |
+| `set-in` | OBJ PATH VALUE | Set a nested value; PATH is a quoted list of keys |
+| `inc` | OBJ :PROP [AMOUNT] | Increment integer property (default: 1) |
+| `dec` | OBJ :PROP [AMOUNT] | Decrement integer property (default: 1) |
+| `queue` | @EVENT [COUNT] | Queue event (indefinite or countdown) |
+| `dequeue` | @EVENT | Remove event from queue |
 | `expose` | OBJ | Set `:known true` on entity (makes it available in agent context) |
 
 ### Binding Model
@@ -1654,10 +1694,10 @@ LLM actions like `(do @microwave :set-timer 120)` or `(do @microwave :set-temp h
   :properties (:timer 0 :temp 0)
   :behaviors (
     :set-timer (fn ()
-      '((set @microwave :timer ?value) (success)))
+      (effects (set @microwave :timer ?value) (success)))
     :set-temp (fn (?level :symbol)
       (let ((?temp (condp = ?level warm 1 low 2 medium 3 high 4 nil)))
-        '((set @microwave :temp ?temp) (success))))))
+        (effects (set @microwave :temp ?temp) (success))))))
 ```
 
 Bindings are accessed with the `?` prefix:

@@ -84,17 +84,17 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @white-house "The house is a beautiful colonial house which is painted white. It is
+      (effects (focus @white-house "The house is a beautiful colonial house which is painted white. It is
       clear that the owners must have been extremely wealthy.")
-        (success)))
+               (success)))
     :find (fn ()
-      '((narrate "It's right here! Are you blind or something?") (success)))
+      (effects (narrate "It's right here! Are you blind or something?") (success)))
     :open (fn ()
-      (blocked :reason no-entry :message "I can't see how to get in from here."))
+      (blocked "I can't see how to get in from here."))
     :through (fn ()
-      (blocked :reason no-entry :message "I can't see how to get in from here."))
+      (blocked "I can't see how to get in from here."))
     :burn (fn ()
-      (blocked :reason absurd :message "You must be joking."))))
+      (blocked "You must be joking."))))
 
 ; The boards nailed over the front door. ZIL BOARD-F.
 (object @board
@@ -103,9 +103,9 @@
   :properties (:nodesc true)
   :behaviors (
     :take (fn ()
-      (blocked :reason fastened :message "The boards are securely fastened."))
+      (blocked "The boards are securely fastened."))
     :examine (fn ()
-      '((focus @board "The boards are securely fastened.") (success)))))
+      (effects (focus @board "The boards are securely fastened.") (success)))))
 
 ; The surrounding forest. ZIL FOREST object (FOREST-F handles walk/listen/find).
 (object @forest
@@ -114,11 +114,11 @@
   :properties (:nodesc true)
   :behaviors (
     :examine (fn ()
-      '((focus @forest "The forest is dense with trees in all directions.") (success)))
+      (effects (focus @forest "The forest is dense with trees in all directions.") (success)))
     :find (fn ()
-      '((narrate "You cannot see the forest for the trees.") (success)))
+      (effects (narrate "You cannot see the forest for the trees.") (success)))
     :listen (fn ()
-      '((narrate "The pines and the hemlocks seem to be murmuring.") (success)))))
+      (effects (narrate "The pines and the hemlocks seem to be murmuring.") (success)))))
 
 ; The boarded windows on the north/south faces. ZIL BOARDED-WINDOW-FCN.
 ; Doubles as the barrier for the boarded north/south exits.
@@ -128,9 +128,9 @@
   :properties (:nodesc true)
   :behaviors (
     :open (fn ()
-      (blocked :reason boarded :message "The windows are boarded and can't be opened."))
+      (blocked "The windows are boarded and can't be opened."))
     :through (fn ()
-      (blocked :reason boarded :message "The windows are all boarded."))))
+      (blocked "The windows are all boarded."))))
 
 ; The boarded front door on the west face. ZIL FRONT-DOOR-FCN. Doubles as the
 ; barrier for the boarded east exit out of West of House.
@@ -140,11 +140,11 @@
   :properties (:nodesc true :door true)
   :behaviors (
     :open (fn ()
-      (blocked :reason boarded :message "The door cannot be opened."))
+      (blocked "The door cannot be opened."))
     :through (fn ()
-      (blocked :reason boarded :message "The door is boarded and you can't remove the boards."))
+      (blocked "The door is boarded and you can't remove the boards."))
     :burn (fn ()
-      (blocked :reason absurd :message "You cannot burn this door."))))
+      (blocked "You cannot burn this door."))))
 
 ; === Mailbox and leaflet ===
 
@@ -156,7 +156,7 @@
   :properties (:container true :openable true :searchable true)
   :behaviors (
     :take (fn ()
-      (blocked :reason anchored :message "It is securely anchored."))))
+      (blocked "It is securely anchored."))))
 
 ; ZIL ADVERTISEMENT: READBIT TAKEBIT BURNBIT; TEXT is the welcome blurb.
 (object @leaflet
@@ -165,10 +165,10 @@
   :properties (:takeable true :readable true :burnable true)
   :behaviors (
     :read (fn ()
-      '((narrate "\"WELCOME TO ZORK!
+      (effects (narrate "\"WELCOME TO ZORK!
 
 ZORK is a game of adventure, danger, and low cunning. In it you will explore some of the most
 amazing territory ever seen by mortals. No computer should be without one!\"")
-        (success)))
+               (success)))
     :examine (fn ()
-      (redirect :action (do @leaflet :read)))))
+      (redirect @leaflet :read))))
