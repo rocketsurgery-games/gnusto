@@ -8,6 +8,7 @@ created: '2026-01-25T12:04:43.728778-05:00'
 parent: gnusto-otr
 depends_on:
 - gnusto-otr.13
+- gnusto-a7ee
 ---
 
 Identify which objects/states are required (no alternatives) to reach a goal.
