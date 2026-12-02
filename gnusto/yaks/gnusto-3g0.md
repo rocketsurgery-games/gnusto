@@ -5,6 +5,8 @@ status: hairy
 type: task
 priority: 4
 created: '2026-01-24T17:21:43.975164-05:00'
+depends_on:
+- gnusto-a7ee
 ---
 
 The decomposer misses preconditions when behaviors check action arguments like (= ?tool @axe). Need to:
