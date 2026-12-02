@@ -24,6 +24,7 @@ from grue.expr import (
     GrueOverflowError,
     GrueTypeError,
     UnboundVariableError,
+    UndeclaredPropertyError,
     _get_cached_builtin_functions,
 )
 from grue.gmap import GrueMap
@@ -165,6 +166,8 @@ def error_kind(exc: BaseException) -> str:
         return "parse-error"
     if isinstance(exc, UnboundVariableError):
         return "unbound"
+    if isinstance(exc, UndeclaredPropertyError):
+        return "undeclared-property"
     if isinstance(exc, GrueOverflowError):
         return "overflow"
     if isinstance(exc, GrueTypeError):

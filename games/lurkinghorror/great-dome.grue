@@ -262,7 +262,7 @@
             (take ?self)
             (narrate
               ,(str "You pry the plug out of its socket, revealing a cylindrical hole about the same diameter but somewhat deeper. "
-                    (if (not (:touched @note))
+                    (if (not (:touched @note false))
                       "There is a piece of paper in the hole."
                       (if (in? @note @secret-hole)
                         "There is a piece of paper in the hole."

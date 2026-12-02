@@ -527,7 +527,7 @@
             (true
               (blocked :reason death
                        :context {:death true :description "The tentacles grab you and pull you into the rippling slime. Immediately, your mind is overwhelmed with visions and vistas it cannot assimilate. As the mass pulls you into itself, it all becomes clearer, but it's much too late by then."}))))
-        ((:weapon ?weapon)
+        ((:weapon ?weapon false)
           `((move ?weapon nil)
             (narrate ,(str "The " (desc ?weapon) " is engulfed by the mass and disappears. The mass itself is unchanged."))
             (success)))

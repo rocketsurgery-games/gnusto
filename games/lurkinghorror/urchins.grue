@@ -181,7 +181,7 @@
                              "")
                            "The effect on the urchins is electric (perhaps literally). They twitch, jerk spasmodically, and fall to the ground almost in unison. They have lost all interest in you."))
             (success)))
-        ((or (:weapon ?tool) (:tool ?tool))
+        ((or (:weapon ?tool false) (:tool ?tool false))
           '((narrate "That drives the wire into the mud, but doesn't cut it.") (success)))
         (true
           (blocked :reason wrong-tool :message "That won't cut through this wire."))))))

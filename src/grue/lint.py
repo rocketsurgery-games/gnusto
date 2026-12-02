@@ -347,6 +347,56 @@ def lint_property_writes(world: Any) -> list[LintError]:
     return errors
 
 
+def lint_property_reads(world: Any) -> list[LintError]:
+    """Flag ``(:prop TARGET)`` reads of a property the target never declares.
+
+    Reading an undeclared property without a default raises
+    ``undeclared-property`` (docs/grue-semantics.md section 5), but only when the
+    path executes. Give a default, ``(:prop TARGET default)``, or declare the
+    property. Like the write lint this only checks targets that resolve
+    statically (a literal ``@entity``, or ``?self`` inside that entity's own
+    behaviors), where the error is certain; reads through other variables are
+    left to the runtime.
+    """
+    errors: list[LintError] = []
+    declared_cache: dict[str, set[str] | None] = {}
+    seen: set[tuple[str, str]] = set()
+
+    for owner, body in _bodies_with_owner(world):
+        for node in _walk(body):
+            if (
+                not isinstance(node, SList)
+                or len(node.items) != 2
+                or not isinstance(node.items[0], Keyword)
+            ):
+                continue  # not a no-default keyword read
+            entity = _resolve_write_target(node.items[1], owner)
+            prop = node.items[0].name
+            if entity is None:
+                continue
+            if entity not in declared_cache:
+                declared_cache[entity] = _declared_properties(world, entity)
+            declared = declared_cache[entity]
+            if declared is None or prop in declared or (entity, prop) in seen:
+                continue
+            seen.add((entity, prop))
+            errors.append(
+                LintError(
+                    entity,
+                    f"reads undeclared property (:{prop} {entity}); this raises "
+                    f"'undeclared-property' at runtime whenever that path "
+                    f"executes. Declare :{prop} in the entity's :properties, or "
+                    f"give a default: (:{prop} {entity} default).",
+                    severity="error",
+                )
+            )
+    return errors
+
+
 def lint_world(world: Any) -> list[LintError]:
     """Run all game-logic lints. (Render specs: see render.lint_render.)"""
-    return list(lint_events(world)) + list(lint_property_writes(world))
+    return (
+        list(lint_events(world))
+        + list(lint_property_writes(world))
+        + list(lint_property_reads(world))
+    )

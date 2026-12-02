@@ -366,7 +366,7 @@
 (object @guard
   :location @guard-post
   :description "bored guard"
-  :properties (:bribed false)
+  :properties (:bribed false :alerted false)
   :behaviors (
     :examine (fn ()
       (if (:bribed @guard)

@@ -169,7 +169,7 @@
     :on-enter (fn (?from-room)
       (cond
         ; Coming from inside - start freezing
-        ((not (:outside ?from-room))
+        ((not (:outside ?from-room false))
           '((queue freezing)
             (success)))
         (true (success))))))

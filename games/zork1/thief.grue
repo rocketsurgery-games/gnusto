@@ -163,7 +163,7 @@
       (cond
         ((:broken @canary)
           (blocked :message "The canary's mainspring is broken; it will not sing."))
-        ((not (:outside (loc @player)))
+        ((not (:outside (loc @player) false))
           '((narrate "The canary chirps a pretty tune, but nothing else happens.") (success)))
         ((:wound @canary)
           '((narrate "The canary sings again, but the songbird does not return.") (success)))

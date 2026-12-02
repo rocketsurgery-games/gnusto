@@ -168,7 +168,7 @@ Lists and maps are immutable; every "update" returns a new value.
 entity (or by its kind); reading an undeclared property is an
 `undeclared-property` error unless a default is given: `(:p @obj default)`
 returns `default` when `:p` is undeclared. Writing an undeclared property is
-always an error. (pending: `gnusto-3e7e` for the read side)
+always an error.
 
 ## 6. Effects and outcomes
 

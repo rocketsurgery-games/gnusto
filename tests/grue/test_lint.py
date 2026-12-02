@@ -108,3 +108,41 @@ def test_lurking_horror_is_lint_clean():
     path = Path(__file__).parent.parent.parent / "games" / "lurkinghorror"
     errors = lint_world(load_grue(path))
     assert errors == [], "\n".join(str(e) for e in errors)
+
+
+# --- undeclared property reads (gnusto-3e7e) ----------------------------------
+
+
+def _read_lint(source: str):
+    from grue import parse_grue
+    from grue.lint import lint_property_reads
+
+    return lint_property_reads(parse_grue(source))
+
+
+_READ_WORLD = """
+(world :player @p)
+(room @r :description "r")
+(object @p :location @r)
+(object @a :location @r :properties (:open true)
+  :behaviors (:look (fn () (success :message (str %s)))))
+(object @b :location @r :properties (:open false))
+"""
+
+
+def test_read_lint_flags_a_literal_undeclared_read():
+    errors = _read_lint(_READ_WORLD % '(:locked @b)')
+    assert [(e.entity, e.severity) for e in errors] == [("@b", "error")]
+    assert "reads undeclared property (:locked @b)" in errors[0].message
+
+
+def test_read_lint_flags_an_undeclared_self_read_in_own_behavior():
+    errors = _read_lint(_READ_WORLD % '(:locked ?self)')
+    assert [e.entity for e in errors] == ["@a"]
+
+
+def test_read_lint_accepts_declared_defaulted_and_unverifiable_reads():
+    assert _read_lint(_READ_WORLD % '(:open @a)') == []
+    assert _read_lint(_READ_WORLD % '(:locked @b false)') == []  # default given
+    assert _read_lint(_READ_WORLD % '(:locked ?actor)') == []  # not verifiable
+    assert _read_lint(_READ_WORLD % '(:locked {:locked 1})') == []  # a map, not an entity

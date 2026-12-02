@@ -91,7 +91,8 @@ true false nil  ; boolean, boolean, nil (read case-insensitively)
 ; Keyword as function (Clojure-style)
 (:key m)           ; lookup :key in map m (nil if absent)
 (:key m default)   ; lookup :key, return default if absent
-(:key @obj)        ; read property :key of an entity
+(:key @obj)        ; read property :key of an entity (undeclared-property error if not declared)
+(:key @obj default) ; ... or `default` when :key is not declared on the entity
 (:key '(:key 1))   ; type-error: a list is not a map
 ```
 
@@ -132,9 +133,9 @@ This follows ZIL convention where source formatting is for readability, not outp
 
 ```scheme
 ; Object queries - properties are accessed with keyword-as-function syntax
-(:locked @door)               ; get property (error if missing)
-(:locked @door false)         ; get property with default
-(:score @player)              ; get property value (error if missing)
+(:locked @door)               ; get property (undeclared-property error if not declared)
+(:locked @door false)         ; get property, or the default if it is not declared
+(:score @player)              ; get property value (error if not declared)
 (:score @player 0)            ; get property with default
 (loc @key)                    ; get object's location
 (= ?with @master-key)         ; equality: same type and same value
@@ -1438,12 +1439,23 @@ Generate integer sequence (Clojure-style).
 Keyword as function (Clojure-style). **This is the preferred way to read properties.**
 Works on entities (runtime properties) and on maps. A list is not a map: looking
 a keyword up in a list is a `type-error`.
+
 ```scheme
 (:timer @microwave)                 ; => 0 (read property)
 (:heat @food)                       ; => 12 (read property)
 (:missing @obj "default")           ; => "default" (with fallback)
 (:foo {:foo "bar" :baz "qux"})      ; => "bar" (map lookup)
 ```
+
+Reading a property the entity does not declare is an `undeclared-property`
+error, **unless a default is given**: `(:lit @room true)` returns `true` for a
+room that never declared `:lit`. The default is returned only when the property
+is *undeclared*, never in place of a declared value (a declared `nil` or `false`
+is returned as is). Use a default for probes over entities that may not declare
+the property (`(:invisible ?x false)` over an inventory, `(:open ?door false)`),
+and declare the property on every entity that always has it. `frotz lint`
+flags statically-certain undeclared reads (a literal `@entity`, or `?self` in
+the entity's own behaviors), just as it flags undeclared writes.
 
 #### Maps: `{:k v}`, `hash-map`, `get`, `assoc`, `dissoc`, `keys`, `vals`, `contains?`, `get-in`, `assoc-in`
 A map is immutable and keeps insertion order for printing and iteration;

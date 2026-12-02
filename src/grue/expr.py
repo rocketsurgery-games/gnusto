@@ -922,6 +922,10 @@ class GrueOverflowError(EvalError):
     """Integer arithmetic left the signed 64-bit range."""
 
 
+class UndeclaredPropertyError(EvalError, ValueError):
+    """A property read (without a default) or write on an undeclared property."""
+
+
 class UnboundVariableError(EvalError):
     """Raised when referencing an unbound variable."""
 
@@ -2577,12 +2581,17 @@ class ExprEvaluator:
                 f"Cannot look up ':{key_name}' in a list (a list is not a map)"
             )
 
-        # An entity: read the property. An undeclared property is `nil` here
-        # until gnusto-3e7e makes it an error.
+        # An entity: read the declared property. An undeclared one is an
+        # `undeclared-property` error unless the caller gave a default.
         if isinstance(target, Entity):
             if self.state.has_object_property(target, key_name):
                 return self.state.get_object_property(target, key_name)
-            return default
+            if has_default:
+                return default
+            raise UndeclaredPropertyError(
+                f"Undeclared property read: (:{key_name} {target}); "
+                f"declare it on the entity or give a default (:{key_name} {target} default)"
+            )
 
         if has_default:
             return default

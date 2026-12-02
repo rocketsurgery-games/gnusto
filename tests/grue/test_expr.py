@@ -251,11 +251,11 @@ class TestUserDefinedFunctions:
 
         # Define function directly
         evaluator.define_function("always-true", [], parse("true"))
-        evaluator.define_function("is-lit", ["obj"], parse("(:light obj)"))
+        evaluator.define_function("is-lit", ["obj"], parse("(:light obj nil)"))
 
         assert evaluator.eval(parse("(always-true)")) is True
         assert evaluator.eval(parse("(is-lit @flashlight)")) is True
-        # @key has no light property - returns None which is falsy
+        # @key has no light property: the default makes the read return nil
         assert not evaluator.eval(parse("(is-lit @key)"))
 
     def test_shared_function_registry(self):

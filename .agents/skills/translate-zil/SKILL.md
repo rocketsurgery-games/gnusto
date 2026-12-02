@@ -23,7 +23,7 @@ conversion — mirror its style. ZIL source lives under
    not leave translated ZIL lingering as comments.
 5. **Add Grue tests as you go** (`*.test.grue`; see the `grue-testing` skill).
 6. **Run `frotz lint <game>` and keep both suites green** (`grue-test`, `pytest`)
-   before moving on — the lint catches undeclared-property writes and dropped
+   before moving on — the lint catches undeclared-property reads and writes and dropped
    event chains in cold paths the tests never hit.
 7. **File bugs found in *already-converted* code as P1 yaks** so they're fixed
    before continuing the conversion.
@@ -118,6 +118,9 @@ consult it when converting an object. Two rules that bite:
   default). A stray write in a *cold* branch passes the tests and only crashes
   in real play — **`frotz lint <game>` catches these statically** (see
   `docs/frotz.md`). Fix by declaring the property or deleting the stray write.
+  A *read* of a property an entity may not declare takes a default instead:
+  `(:invisible ?x false)`, `(:outside ?room false)`. The default is used only
+  when the property is undeclared, so declared values are never masked.
 - **Drop parser vocab** (`SYNONYM`/`ADJECTIVE`/article flags): the LLM resolves
   names and the formal `(do @x :verb @arg)` interface needs no adjectives.
 

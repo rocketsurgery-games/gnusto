@@ -41,7 +41,7 @@
     :on-enter (fn (?from)
       (cond
         ; Coming from outside - stop freezing
-        ((:outside ?from)
+        ((:outside ?from false)
           '((dequeue freezing)
             (set freeze-count 0)
             (narrate "You push your way into the comparative warmth of a laboratory.")

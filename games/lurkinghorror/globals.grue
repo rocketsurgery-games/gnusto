@@ -79,7 +79,7 @@
   :behaviors (
     :turn-on (fn ()
       (cond
-        ((:lit (loc (player)))
+        ((:lit (loc (player)) false)
           '((narrate "It's already light.") (success)))
         (true
           (blocked :reason no-source :message "You need a light source!"))))
@@ -146,7 +146,7 @@
   :behaviors (
     :examine (fn ()
       (cond
-        ((:outside (loc (player)))
+        ((:outside (loc (player)) false)
           '((focus @snow "It's still coming down.") (success)))
         (true
           '((focus @snow "You are inside.") (success)))))))

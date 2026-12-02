@@ -207,7 +207,7 @@
             `((move @floor-wax ,?here)
               (narrate
                 ,(str "You pour the floor wax all over the floor. It spreads like ants at a picnic."
-                      (if (not (:outside ?here))
+                      (if (not (:outside ?here false))
                         " The floor is now covered from wall to wall with slippery floor wax."
                         "")
                       (if ?mm-here

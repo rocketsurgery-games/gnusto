@@ -24,7 +24,8 @@ from copy import deepcopy
 from .parser import GrueWorld, GrueBehavior
 from .expr import (
     ExprEvaluator, EffectExecutor, EffectInterpreter, GrueFn, Environment, quote_to_data,
-    BehaviorSuccess, BehaviorBlocked, BehaviorRedirect, BehaviorDefault, is_truthy
+    BehaviorSuccess, BehaviorBlocked, BehaviorRedirect, BehaviorDefault, is_truthy,
+    UndeclaredPropertyError,
 )
 from .sexpr import Entity, SExpr, Symbol, SList, Keyword, entity, to_string
 from .values import display
@@ -335,7 +336,7 @@ class GrueRuntime:
         """
         declared = self._get_declared_properties(obj)
         if prop not in declared:
-            raise ValueError(
+            raise UndeclaredPropertyError(
                 f"Undeclared property {operation}: (:{prop} {obj}). "
                 f"Declared properties: {sorted(declared)}"
             )

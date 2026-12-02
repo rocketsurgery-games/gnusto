@@ -517,7 +517,7 @@
 
     :give (fn (?item)
       (cond
-        ((:food ?item)
+        ((:food ?item false)
           `((move ?item nil)
             (narrate ,(str "A small contingent of rats falls greedily upon the " (desc ?item) ", biting and scratching, fighting desperately for it. The rest of the rats are not distracted, however."))
             (success)))
