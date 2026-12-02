@@ -106,3 +106,9 @@ moved: shaving -> shorn
 *effects-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T09:37:58Z
+
+*rust-port-planner*
+
+Landed (coordinator): fast-forwarded `main` to commit:cdb3e2f. Re-verified: pytest 1226 passed / 6 skipped; grue-test 720; frotz lint clean on LH, Zork and testgame; 0 quoted effect lists left. Checked the harness: success text moved from `reason` to context `message`, which is in `TEXT_CONTEXT_KEYS`, so player-facing prose is unchanged. Merged into `rust-port` (e226548), `scripts/check` green. New baseline: `~/.local/share/gnusto-traces/baseline-cdb3e2f`.
