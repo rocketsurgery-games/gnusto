@@ -14,3 +14,9 @@ Follow-up noted but never filed when the differential harness landed ([gnusto-26
 WANT: a subcommand -- frotz kernel GAME -- that runs the concrete BFS and prints the answer key: reached-state count, the hit_limit honesty flag, and the True/False/unknown label for every static_atoms probe. So a game's ground truth can be eyeballed on demand and diffed against whatever the production tools claim. Second mode: frotz differential GAME, comparing the production analysis against the oracle and printing unsound vs merely-imprecise disagreements.
 
 Small, but it is what turns the oracle from a test fixture into a debugging instrument. Note the honest limits: the kernel finishes instantly on Mini and hits the cap on Zork, so the CLI must present hit_limit prominently rather than implying a complete answer.
+
+#### 2026-12-02T03:49:29Z
+
+*rust-port-planner*
+
+Slaughtered: absorbed into the Rust frotz CLI yak [gnusto-320f](/gnusto/yaks/32/gnusto-320f.md), which adds `frotz kernel` and `frotz differential`.
