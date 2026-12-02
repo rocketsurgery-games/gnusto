@@ -8,6 +8,7 @@ created: '2026-12-02T03:20:30Z'
 parent: gnusto-f4f4
 depends_on:
 - gnusto-4ef2
+- gnusto-7718
 tags:
 - rust
 ---
