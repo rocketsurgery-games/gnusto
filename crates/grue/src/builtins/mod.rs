@@ -4,21 +4,32 @@
 //!
 //! A builtin is an ordinary function value ([`Builtin`]): its arguments are
 //! evaluated before it is called, it checks them, and it raises one of the
-//! error kinds of spec section 8 for a bad one.
+//! error kinds of spec section 8 for a bad one. Only `prop` and `queued?`,
+//! which take an unevaluated name, are special forms.
+//!
+//! Sequence functions accept a list, and `nil` as the empty sequence (spec
+//! section 5).
 
+mod collections;
 mod core;
+mod hof;
+mod world;
+
+use std::rc::Rc;
 
 use grue_syntax::{Interner, Name};
 use rustc_hash::FxHashMap;
-use std::rc::Rc;
 
 use crate::error::{GrueError, Result};
-use crate::value::{Function, Value};
+use crate::value::{Builtin, Function, Value};
+
+pub(crate) use world::{sf_prop, sf_queued};
 
 /// Every native builtin, by name.
 pub(crate) fn natives(names: &mut Interner) -> FxHashMap<Name, Value> {
+    let tables: [&[Builtin]; 4] = [core::TABLE, collections::TABLE, hof::TABLE, world::TABLE];
     let mut table = FxHashMap::default();
-    for b in core::TABLE {
+    for b in tables.into_iter().flatten() {
         table.insert(
             names.intern(b.name),
             Value::Fn(Rc::new(Function::Builtin(*b))),
@@ -33,6 +44,18 @@ pub(crate) fn require_int(v: &Value, op: &str) -> Result<i64> {
         Value::Int(i) => Ok(*i),
         other => Err(GrueError::type_error(format!(
             "'{op}' expects integers, got {}",
+            other.type_name()
+        ))),
+    }
+}
+
+/// `v` as a sequence: a list's elements, or nothing for `nil`.
+pub(crate) fn seq<'a>(v: &'a Value, what: &str) -> Result<&'a [Value]> {
+    match v {
+        Value::List(items) => Ok(items.as_slice()),
+        Value::Nil => Ok(&[]),
+        other => Err(GrueError::type_error(format!(
+            "{what} must be a sequence, got {}",
             other.type_name()
         ))),
     }

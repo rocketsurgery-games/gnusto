@@ -75,9 +75,11 @@ pub(crate) enum Special {
     Quasiquote,
     For,
     Doseq,
+    Prop,
+    Queued,
 }
 
-const SPECIAL_FORMS: [(&str, Special); 20] = [
+const SPECIAL_FORMS: [(&str, Special); 22] = [
     ("fn", Special::Fn),
     ("defn", Special::Defn),
     ("if", Special::If),
@@ -98,6 +100,8 @@ const SPECIAL_FORMS: [(&str, Special); 20] = [
     ("quasiquote", Special::Quasiquote),
     ("for", Special::For),
     ("doseq", Special::Doseq),
+    ("prop", Special::Prop),
+    ("queued?", Special::Queued),
 ];
 
 /// Names the evaluator itself needs, interned once.
@@ -143,6 +147,8 @@ pub struct Interp<'w> {
     bindings: FxHashMap<Name, Value>,
     depth: usize,
     syms: Syms,
+    /// What `print` wrote, one entry per value, until taken.
+    output: Vec<String>,
 }
 
 /// A bare evaluator's world, shared by every [`Interp::bare`].
@@ -164,6 +170,7 @@ impl<'w> Interp<'w> {
             bindings: FxHashMap::default(),
             depth: 0,
             syms,
+            output: Vec::new(),
         }
     }
 
@@ -234,6 +241,23 @@ impl<'w> Interp<'w> {
     #[must_use]
     pub fn names(&self) -> &Interner {
         &self.names
+    }
+
+    /// The entity naming the event `name` (with or without its `@`).
+    pub(crate) fn event_entity(&mut self, name: &str) -> Name {
+        self.names
+            .intern(&format!("@{}", name.trim_start_matches('@')))
+    }
+
+    pub(crate) fn push_output(&mut self, line: String) {
+        self.output.push(line);
+    }
+
+    /// The lines `print` has written since the last call, oldest first.
+    /// (`print` is for the REPL and debugging; the evaluator itself has no
+    /// stdout.)
+    pub fn take_output(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.output)
     }
 
     /// Defines (or replaces) the global function `name`.
@@ -446,6 +470,8 @@ impl<'w> Interp<'w> {
             }
             Special::For => self.sf_for(items, env, true),
             Special::Doseq => self.sf_for(items, env, false),
+            Special::Prop => builtins::sf_prop(self, items, env),
+            Special::Queued => builtins::sf_queued(self, items, env),
         }
     }
 
