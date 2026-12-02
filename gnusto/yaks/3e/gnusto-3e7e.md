@@ -1,7 +1,7 @@
 ---
 id: gnusto-3e7e
 title: Undeclared property reads are errors unless a default is given
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T04:54:28Z'
@@ -52,3 +52,15 @@ Evidence, final tree:
 - Trace diff vs baseline (full state): no new differences from this yak; the remaining diff is exactly the earlier three yaks' (last-pointed-room nil, `True`->`true` in death/victory context, readable `effects_applied`). Defaults return false/nil exactly where the old runtime returned the silent nil, so outcomes, output and state are unchanged.
 - Lint tests: 3 new tests in tests/grue/test_lint.py. A scratch copy of testgame with `:alerted` undeclared gets both the write and the read error.
 Spec: dropped the last `(pending: gnusto-3e7e)` marker. docs/grue.md (keyword lookup, `:key @obj default`, a paragraph on defaults), AGENTS.md "Declare every property you touch", and the translate-zil skill now say reads take a default.
+
+#### 2026-12-02T07:33:16Z
+
+*values-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI21mpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T07:33:16Z
+
+*values-1 · kind: change · section: none*
+
+No user-facing change.
