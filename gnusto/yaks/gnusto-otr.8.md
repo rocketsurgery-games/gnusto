@@ -25,3 +25,9 @@ Metrics:
 - Branching factor: average choices per step
 
 Use to compare complexity across puzzles in a game.
+
+#### 2026-12-02T03:49:40Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Build it in Rust on the ported backward analyzer [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md).
