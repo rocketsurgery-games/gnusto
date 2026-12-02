@@ -36,3 +36,9 @@ narrative stream is now room-scoped, this is where past events live.
 
 All of this data is already flowing through content blocks. The work is accumulation,
 summarization, and presentation — not new backend features.
+
+#### 2026-12-02T03:50:01Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. The backend half is built in Rust after the web server port [gnusto-54d5](/gnusto/yaks/54/gnusto-54d5.md); the Svelte half is unchanged.
