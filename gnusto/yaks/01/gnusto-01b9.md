@@ -103,3 +103,9 @@ moved: shaving -> shorn
 *zilch-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T12:51:06Z
+
+*zilch-1*
+
+Correction to the summary: amfv's converted output fails to load in Python's grue loader because the converter prints a `<TABLE ...>` property value as Python's dict repr, `:mdesc {'_form': 'TABLE', '_args': [3, 14, 2031, 557]}`. The Grue reader reads `'_form':` as a quote followed by a bare `:` and fails with "Expected symbol after ':'". It is not a newline-in-string problem as I said. Python and Rust produce the same bytes, so this is a converter bug to fix in a follow-up (the Rust port reproduces it on purpose; the conformance test pins it). Lurking Horror's Rust output loads in load_grue.
