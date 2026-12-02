@@ -34,3 +34,9 @@ Per [docs/grue-semantics.md](code:docs/grue-semantics.md) §6, decided on [gnust
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T07:35:20Z
+
+*rust-port-planner*
+
+Claim: worker `effects-1` on `main`. Evidence as in the description: suites green, frotz lint clean, and a trace diff against `~/.local/share/gnusto-traces/baseline-55d398b` showing no behaviour change. Also: a `git grep` showing no quoted effect lists left in `games/`, `docs/` or the skills. Judge: coordinator.
