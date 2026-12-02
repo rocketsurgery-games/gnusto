@@ -53,3 +53,9 @@ Design (survey done, before coding):
 - Decision: a redirect loop / too many redirects is `recursion-limit`; a malformed redirect action, a body that is not an effect list, or a missing body is `bad-effect`.
 - Decision: REPL usage errors (`ReplError(EvalError)`, kind `repl-error`) are front-end only, outside spec section 8, because the save test needs `EvalError`.
 - `@name` unknown -> `unknown-entity` via `WorldState.has_entity` (rooms, objects, events, and the engine pseudo-entity `@movement`). Game code that referenced undefined entities (`@key-1..4`, `@maint-descend`) is fixed.
+
+#### 2026-12-02T11:07:17Z
+
+*engine-1*
+
+Milestone 1 (errors + unknown-entity + constants + depth cap implemented, suites green except still to do: lint unknown-entity, new pytest file, docs, trace diff). Decision: three game fixes forced by the unknown-entity rule: (1) alchemy.grue `:unlock` had a dead branch `(= ?tool @key-1..4)` for objects that do not exist (only the ZIL source has them); removed it - behaviour unchanged (such a tool already fell through to "You'll need a key."); (2) maintenance-man.grue queued `@maint-descend`, a ZIL routine name, not an event; the real MAINT-DESCENDS also queues I-MAINT-ATTACK but the Grue branch already ends with the narration only and `maint-attack` is queued elsewhere, so I dropped the dangling `(queue @maint-descend)` (it was `queue_event` of a name with no handler, i.e. a no-op that fired nothing); (3) urchins.test gave `@flashlight` (undefined) to the urchin; now gives `@carton`, an existing takeable object, same assertion. Two tests files declare entities they referenced (test_grue_runtime.py x4).
