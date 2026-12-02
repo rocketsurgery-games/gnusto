@@ -104,3 +104,20 @@ Decision (Joel's answers to the four-part ask):
 4. **Undeclared property reads are errors** unless a default is given: `(:p @obj default)`.
 
 The rest of the draft follows from "Clojure-like and sound" with no open choices. The spec goes into the code repo as `docs/grue-semantics.md`.
+
+#### 2026-12-02T04:55:09Z
+
+*rust-port-planner*
+
+Done. The normative spec is in the code repo as [docs/grue-semantics.md](code:docs/grue-semantics.md) (commit:02a1a16, links fixed in commit:975d33c), and `docs/grue.md` points to it as authoritative.
+
+The spec covers values and equality, names and the `?` rule, numbers, the two printed forms, maps and properties, effects as constructor calls, event ordering, error kinds and saves. Each rule not yet true in Python carries a `(pending: <yak>)` marker naming the prep yak that lands it.
+
+Yaks after this audit:
+
+- [gnusto-70f5](/gnusto/yaks/70/gnusto-70f5.md) rewritten for constructor-call effects
+- [gnusto-2fe7](/gnusto/yaks/2f/gnusto-2fe7.md) now follows it
+- [gnusto-8e81](/gnusto/yaks/8e/gnusto-8e81.md), [gnusto-ab9e](/gnusto/yaks/ab/gnusto-ab9e.md) and [gnusto-5026](/gnusto/yaks/50/gnusto-5026.md) scoped to their spec sections
+- new: [gnusto-024c](/gnusto/yaks/02/gnusto-024c.md) (map literal) and [gnusto-3e7e](/gnusto/yaks/3e/gnusto-3e7e.md) (undeclared reads)
+
+Evidence: the probe and the instrumented-run findings are in the [draft](gnusto-3ec3/semantics-draft.md).
