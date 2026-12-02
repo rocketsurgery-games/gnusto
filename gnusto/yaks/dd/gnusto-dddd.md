@@ -24,3 +24,21 @@ Hard-cutover cleanup so nobody ports dead code:
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T04:33:13Z
+
+*rust-port-planner*
+
+Done in commit:d6e32c2 on `main`.
+
+- Deleted `src/frotz/deferred/` (nothing imported it) and the explorer's unused `ConstraintHierarchy` hook. That hook only ever ran as depth-order BFS, so behaviour is unchanged.
+- Removed the unused `anthropic` and `pyyaml` dependencies (`uv lock` dropped `anthropic` and `docstring-parser`).
+- Removed the legacy `GAME_TOOLS` / tool-call path from `gnusto.llm`. `LLMClient.chat` is now plain text only, which is all `/hint` and summarization use.
+- Updated the `frotz/__init__.py` docstring, `docs/frotz.md` (removed the Deferred Modules section) and `docs/design/state-graph-kernel.md`.
+
+Evidence:
+
+```text
+uv run pytest -q         -> 889 passed, 6 skipped
+uv run grue-test . -q    -> All 693 tests passed
+```
