@@ -124,3 +124,21 @@ Batch 3:
 - `world-2`: [gnusto-383b](/gnusto/yaks/38/gnusto-383b.md) on `rust-port`
 
 Trace baseline: `~/.local/share/gnusto-traces/baseline-55d398b`.
+
+#### 2026-12-02T09:38:59Z
+
+*rust-port-planner*
+
+Batch 3 landed:
+
+- `effects-1` [gnusto-70f5](/gnusto/yaks/70/gnusto-70f5.md) commit:cdb3e2f (ff on `main`)
+- `world-2` [gnusto-383b](/gnusto/yaks/38/gnusto-383b.md) commit:706662f (ff on `rust-port`)
+
+`rust-port` is merged with `main` at e226548, gate green. Baseline: `~/.local/share/gnusto-traces/baseline-cdb3e2f`.
+
+Batch 4 (the last Python prep):
+
+- `engine-1`: [gnusto-2fe7](/gnusto/yaks/2f/gnusto-2fe7.md) then [gnusto-ab9e](/gnusto/yaks/ab/gnusto-ab9e.md)
+- `save-1`: [gnusto-24cf](/gnusto/yaks/24/gnusto-24cf.md), confined to `save.py`
+
+Both run on `main`, with no overlapping files. After this the Rust evaluator ([gnusto-f217](/gnusto/yaks/f2/gnusto-f217.md)) is unblocked.
