@@ -27,3 +27,9 @@ Phases:
 *Joel Webber · kind: move · from: shaving · to: hairy*
 
 moved: shaving -> hairy
+
+#### 2026-12-02T03:49:47Z
+
+*rust-port-planner*
+
+Port note: all remaining work in this family gets built in Rust, on the ported kernel and analyzers. See [gnusto-266.5](/gnusto/yaks/gnusto-266.5.md).
