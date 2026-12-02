@@ -1,7 +1,7 @@
 ---
 id: gnusto-91f3
 title: 'grue-syntax: reader, AST with spans, printer'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:29Z'
@@ -54,3 +54,15 @@ Decision: Spans are byte ranges; `Span::start_line_col(source)` / `line_col()` c
 Evidence: scripts/check passes (fmt, clippy --all-targets -D warnings, 82 unit tests + 1 doctest + round-trip). Round-trip covers 79 files / 1340 printed forms; 0 Python errors, no files needed special handling (18 contain non-ASCII text, no CRs).
 Evidence: timing, release build, parse_all over all 79 games (reading files excluded, avg of 20 passes vs 3): Rust 10.9 ms, Python 643 ms, ~59x. (Rust builds an AST with spans and interning; Python builds its tokens list and dataclasses.)
 Commit 3fd38c4 on rust-port.
+
+#### 2026-12-02T04:55:16Z
+
+*syntax-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI1bwJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T04:55:16Z
+
+*syntax-1 · kind: change · section: none*
+
+No user-facing change.
