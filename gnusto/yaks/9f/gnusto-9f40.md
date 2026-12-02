@@ -7,6 +7,7 @@ priority: 3
 created: '2026-07-07T21:51:39Z'
 depends_on:
 - gnusto-7256.4
+- gnusto-f8c3
 tags:
 - lang
 - render
