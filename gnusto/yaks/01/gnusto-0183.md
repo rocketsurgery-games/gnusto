@@ -70,3 +70,9 @@ moved: shaving -> shorn
 *core-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T13:06:12Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:91b088c into `rust-port` as 49284fa (resolved a `Cargo.toml` workspace-deps conflict with zilch: `stacker` plus `tempfile`). I re-ran `scripts/check` on the merged tree: exit 0, conformance 530/530.
