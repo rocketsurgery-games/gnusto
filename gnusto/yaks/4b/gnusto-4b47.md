@@ -1,0 +1,25 @@
+---
+id: gnusto-4b47
+title: Align Python with the Rust evaluator's spec-gap answers; pin them in the table
+status: hairy
+type: task
+priority: 2
+created: '2026-12-02T13:06:13Z'
+parent: gnusto-f4f4
+depends_on:
+- gnusto-e662
+tags:
+- rust
+- lang
+---
+
+The Rust evaluator ([gnusto-e662](/gnusto/yaks/e6/gnusto-e662.md), core-1) took a spec-consistent lean on six points where Python differs or the spec is silent. See the ask on gnusto-e662. Once Joel answers, make both implementations agree:
+
+1. `nil` is the empty sequence for all sequence functions
+2. builtins and global functions are first-class values (`(map first xs)`), and lexical bindings shadow globals in head position
+3. a `nil` pattern in `match` matches `nil`
+4. a multi-form `fn` body is an implicit `do`
+5. `desc`/`ldesc` evaluate in a fresh environment with only `?self`
+6. bare `score`/`moves` globals are removed
+
+Work: update Python on `main` to the answers, add conformance-table cases pinning each one (so Rust and Python are both held to it), and write the answers into `docs/grue-semantics.md`.
