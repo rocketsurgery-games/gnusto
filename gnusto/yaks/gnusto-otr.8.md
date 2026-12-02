@@ -8,6 +8,7 @@ created: '2026-01-25T12:05:02.468976-05:00'
 parent: gnusto-otr
 depends_on:
 - gnusto-otr.13
+- gnusto-a7ee
 ---
 
 Compute metrics to quantify puzzle complexity for design comparison.
