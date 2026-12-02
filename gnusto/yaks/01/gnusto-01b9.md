@@ -109,3 +109,9 @@ No user-facing change.
 *zilch-1*
 
 Correction to the summary: amfv's converted output fails to load in Python's grue loader because the converter prints a `<TABLE ...>` property value as Python's dict repr, `:mdesc {'_form': 'TABLE', '_args': [3, 14, 2031, 557]}`. The Grue reader reads `'_form':` as a quote followed by a bare `:` and fails with "Expected symbol after ':'". It is not a newline-in-string problem as I said. Python and Rust produce the same bytes, so this is a converter bug to fix in a follow-up (the Rust port reproduces it on purpose; the conformance test pins it). Lurking Horror's Rust output loads in load_grue.
+
+#### 2026-12-02T12:52:19Z
+
+*rust-port-planner*
+
+Landed (coordinator): `rust-port` fast-forwarded to commit:864c050. I re-ran `scripts/check` on that tree: exit 0 (fixtures plus 72-case conformance). The TABLE-property converter bug is filed as a follow-up under the epic.
