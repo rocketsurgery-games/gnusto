@@ -6,6 +6,8 @@ type: task
 priority: 1
 created: '2026-12-02T03:20:25Z'
 parent: gnusto-aef4
+depends_on:
+- gnusto-3ec3
 tags:
 - rust
 - testing
