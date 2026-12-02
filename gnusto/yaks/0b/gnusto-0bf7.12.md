@@ -6,6 +6,8 @@ type: task
 priority: 3
 created: '2026-07-14T01:40:51Z'
 parent: gnusto-0bf7
+depends_on:
+- gnusto-f8c3
 tags:
 - bug
 ---
