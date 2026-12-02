@@ -1,0 +1,26 @@
+[package]
+name = "zilch"
+description = "ZIL reader and ZIL-to-Grue converter (the `zilch` tool)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "zilch"
+
+[[bin]]
+name = "zilch"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+indexmap.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

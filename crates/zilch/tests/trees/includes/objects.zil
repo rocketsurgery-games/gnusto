@@ -1,0 +1,1 @@
+<OBJECT LAMP (IN KITCHEN) (DESC "lamp")>

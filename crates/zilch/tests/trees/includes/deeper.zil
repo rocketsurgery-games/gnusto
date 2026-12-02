@@ -1,0 +1,2 @@
+<ROOM PANTRY (IN ROOMS) (DESC "Pantry") (NORTH TO KITCHEN)>
+<INSERT-FILE "rooms.zil">

@@ -1,0 +1,3 @@
+<ROOM A (IN ROOMS)>
+<ROOM B
+  (IN ROOMS)

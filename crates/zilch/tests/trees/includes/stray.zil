@@ -1,0 +1,1 @@
+<ROOM STRAY (IN ROOMS)>

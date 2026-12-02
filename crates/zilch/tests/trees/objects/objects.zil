@@ -1,0 +1,36 @@
+<ROOM PLACE (IN ROOMS) (DESC "A \"quoted\" place") (LDESC "Long\nwith a back\\slash.") (FLAGS ONBIT RLANDBIT) (ACTION PLACE-F)>
+<OBJECT PLAIN (IN PLACE) (DESC "plain") (FLAGS TAKEBIT) (SIZE 5)>
+<OBJECT FIRST-SIGHT (IN PLACE) (DESC "fdesc only") (FDESC "First sight.")>
+<OBJECT BOTH (IN PLACE) (DESC "both") (LDESC "Long wins.") (FDESC "Ignored.")>
+<OBJECT HIDDEN (IN GLOBAL-OBJECTS) (DESC "global")>
+<OBJECT ROOMLESS (IN ROOMS) (DESC "in rooms") (IN LOCAL-GLOBALS)>
+<OBJECT NOLOC (DESC "no location")>
+<OBJECT NUMDESC (IN PLACE) (DESC 42) (LDESC 7)>
+<OBJECT PROPS
+    (IN PLACE)
+    (DESC "props")
+    (TEXT "He said \"hi\" and it's fine")
+    (NUMBER 12)
+    (NEGATIVE -3)
+    (ATOM SOMETHING)
+    (PAIR 1 2)
+    (WORDS "a" B 3)
+    (NESTED (1 2) (3))
+    (CALC <+ 1 2>)
+    (CALC-LIST <+ 1 2> X)
+    (EMPTY)
+    (EMPTYLIST ())
+    (CAPACITY 40)
+    (VALUE 0)
+    (ADJECTIVE RED BIG)
+    (SYNONYM THING)
+    (GENERIC GENERIC-F)
+    (THINGS (RED THING THINGS))
+    (GLOBAL KITCHEN)
+    (LAND 5)
+    (ACTION PROPS-F)>
+<OBJECT NOROUTINE (IN PLACE) (DESC "no routine") (ACTION MISSING-F)>
+<OBJECT FALSY-ACTION (IN PLACE) (DESC "falsy") (ACTION 0)>
+<OBJECT EMPTY-ACTION (IN PLACE) (ACTION)>
+<ROUTINE PLACE-F (RARG) <COND (<EQUAL? .RARG ,M-LOOK> <TELL "Place." CR>)>>
+<ROUTINE PROPS-F () <TELL "Props." CR> <RTRUE>>
