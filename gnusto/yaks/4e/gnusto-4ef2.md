@@ -1,7 +1,7 @@
 ---
 id: gnusto-4ef2
 title: 'grue: world model and loader (forms)'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:30Z'
@@ -60,3 +60,15 @@ Decision: load error carries file name, line, col via one global offset space: f
 Decision: dump schema: code as to_string text; data values as JSON ({"kw": name} for keywords, symbols as strings, lists as arrays); ordered tables as [[key, value]] arrays; Python side reuses the real `_parse_def/_parse_defn` to read nested forms. Fixtures at crates/grue/tests/fixtures/<game>.json (gitignored), game dirs = direct subdirs of games/ with *.grue (4: lurkinghorror, mini, testgame, zork1; amfv/enchanter/bureaucracy have none).
 Note: `GrueWorld` has no serde derive: the brief said derive Serialize, but Expr (grue-syntax) has no serde and needs the Interner to print, so a derive would dump interner ids. `GrueWorld::to_json()` (hand-written, src/dump.rs) is the JSON dump instead; avoids adding serde to grue-syntax. Revisit if a real serialization consumer appears.
 Milestone (06:05Z): scripts/check green (fmt, clippy -D warnings, tests); world_dump covers 4/4 game dirs identical JSON; negative-checked by corrupting a fixture. Timing, lurkinghorror load_dir (71 rooms, 178 objects, +builtins): Rust debug 55 ms, Rust release 5.3 ms (avg of 20); Python load_grue 177 ms (avg of 20, warm). ~33x in release.
+
+#### 2026-12-02T06:46:48Z
+
+*world-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI22Q5IBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T06:46:48Z
+
+*world-1 · kind: change · section: none*
+
+No user-facing change.
