@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
-from .sexpr import parse, SList, Symbol, Keyword, SExpr
+from .sexpr import parse, SList, Symbol, Keyword, SExpr, Entity, entity
 
 if TYPE_CHECKING:
     from .runtime import GrueRuntime
@@ -63,10 +63,11 @@ def _format_value(value: Any) -> str:
         return "true" if value else "false"
     elif isinstance(value, (int, float)):
         return str(value)
+    elif isinstance(value, Entity):
+        return str(value)
+    elif isinstance(value, Symbol):
+        return f"'{value.name}"
     elif isinstance(value, str):
-        # Check if it looks like a symbol (@foo)
-        if value.startswith("@"):
-            return value
         return f'"{_escape_string(value)}"'
     elif isinstance(value, list):
         items = " ".join(_format_value(v) for v in value)
@@ -179,13 +180,23 @@ def _parse_value(expr: SExpr) -> Any:
             return True
         elif name == "false":
             return False
+        elif name.startswith("@"):
+            return entity(name)
         else:
-            return name  # Keep symbols as strings (e.g., @player)
+            return Symbol(name)
     elif isinstance(expr, str):
         return expr
     elif isinstance(expr, (int, float)):
         return expr
     elif isinstance(expr, SList):
+        # 'name is a symbol value
+        if (
+            len(expr.items) == 2
+            and isinstance(expr.items[0], Symbol)
+            and expr.items[0].name == "quote"
+            and isinstance(expr.items[1], Symbol)
+        ):
+            return expr.items[1]
         # Check if it's a property list (keywords)
         if expr.items and isinstance(expr.items[0], Keyword):
             return _parse_keyword_list(expr.items)
@@ -260,7 +271,7 @@ def parse_save_file(path: Path) -> SaveData:
     objects = {}
     for obj_expr in data.get("objects", []):
         if isinstance(obj_expr, list) and obj_expr:
-            name = obj_expr[0]
+            name = str(obj_expr[0])
             # Parse remaining items as keyword list
             obj_data = _parse_keyword_list_from_python(obj_expr[1:])
             objects[name] = {
@@ -272,7 +283,7 @@ def parse_save_file(path: Path) -> SaveData:
     queues = {}
     for queue_expr in data.get("queues", []):
         if isinstance(queue_expr, list) and len(queue_expr) >= 2:
-            event = queue_expr[0]
+            event = str(queue_expr[0])
             countdown = queue_expr[1]
             queues[event] = countdown
 
@@ -343,7 +354,7 @@ def load_game(
         # Update location
         location = obj_data.get("location")
         if location and location != "nil":
-            obj_state.location = location
+            obj_state.location = entity(location)
         else:
             obj_state.location = None
 

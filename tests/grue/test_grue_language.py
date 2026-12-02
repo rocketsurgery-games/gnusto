@@ -52,11 +52,11 @@ class TestAnonymousFunctions:
         assert result.params == ["x", "y"]
 
     def test_fn_with_question_mark_params(self):
-        """Parameters with ? prefix should have it stripped."""
+        """The ? is part of the name: parameters are kept as written."""
         state = MinimalState()
         evaluator = ExprEvaluator(state)
         result = evaluator.eval(parse("(fn (?x ?y) (= ?x ?y))"))
-        assert result.params == ["x", "y"]
+        assert result.params == ["?x", "?y"]
 
 
 # === Tests for (defn ...) named function definitions ===
@@ -98,13 +98,13 @@ class TestWorldLevelDefn:
     def test_defn_in_world_file(self):
         """Functions defined at world level should be available at runtime."""
         world = parse_grue("""
-            (world :name "test" :player PLAYER)
+            (world :name "test" :player @PLAYER)
 
             (defn always-42 () 42)
 
-            (room LOBBY :desc "A lobby")
+            (room @LOBBY :desc "A lobby")
 
-            (object PLAYER :location LOBBY :properties (:person true))
+            (object @PLAYER :location @LOBBY :properties (:person true))
         """)
 
         assert "always-42" in world.functions
@@ -119,14 +119,14 @@ class TestWorldLevelDefn:
     def test_multiple_defns_in_world(self):
         """Multiple functions can be defined at world level."""
         world = parse_grue("""
-            (world :name "test" :player PLAYER)
+            (world :name "test" :player @PLAYER)
 
             (defn first-fn () 1)
             (defn second-fn () 2)
             (defn third-fn () 3)
 
-            (room LOBBY :desc "A lobby")
-            (object PLAYER :location LOBBY :properties (:person true))
+            (room @LOBBY :desc "A lobby")
+            (object @PLAYER :location @LOBBY :properties (:person true))
         """)
 
         assert len(world.functions) == 3

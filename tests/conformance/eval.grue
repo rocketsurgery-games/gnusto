@@ -51,12 +51,7 @@
 ; Types stay distinct: :open, "open", @open and the list (:open) print differently;
 ; true is not 1; the list () is not nil; the map {} is not the list ().
 ;
-; Two host-language limits shape how an evaluated value is printed:
-;   - The reader's own forms (:op read, :op roundtrip) also have SYMBOLS, printed
-;     bare, like entities. An evaluated value is never a symbol (see :quirk below).
-;   - Python cannot tell an entity from a string that starts with @. The Python
-;     driver prints any such string as an entity. A case whose value turns on
-;     that is tagged :quirk.
+;   symbols        foo                      bare, no quote (readable form, spec section 4)
 ;
 ; ERROR KINDS
 ;
@@ -69,6 +64,7 @@
 ;   div-zero              `/` or `mod` by zero
 ;   syntax-error          a special form is malformed (defn name, for bindings, ...)
 ;   undeclared-property   read or write of a property the entity never declares
+;   overflow              integer arithmetic left the signed 64-bit range
 ;   eval-error            any other evaluation error
 ;
 ; The Python driver maps exception classes to these kinds (the evaluator has one
@@ -82,14 +78,9 @@
 ; semantics-cleanup yaks land: flip the expectation and drop the tag. The
 ; second tag names the quirk family:
 ;
-;   :symbols-are-strings   a quoted symbol evaluates to a string, so '(a b) is
-;                          ("a" "b"), and (quote nil) is the string "nil"
-;   :bool-is-int           true and false compare equal to 1 and 0 and do arithmetic
 ;   :str-uses-python       `str` formats with Python's str(): nil is "None", true
 ;                          is "True", a list is "[1, 2]"
 ;   :self-evaluating-names an unbound @name or ALL-CAPS symbol evaluates to itself
-;   :python-type-error     a host TypeError escapes instead of a language error
-;   :bigint                integers are arbitrary precision (Python int), no overflow
 ; =============================================================================
 
 
@@ -275,8 +266,7 @@
 (case "hof/map-double"  :src "(map (fn (?x) (* ?x 2)) '(1 2 3))" :expect (2 4 6))
 (case "hof/map-first"
   :src "(map (fn (?x) (first ?x)) '((a b) (c d)))"
-  :tags (:quirk :symbols-are-strings)
-  :expect ("a" "c"))
+  :expect (a c))
 (case "hof/map-empty"   :src "(map (fn (?x) ?x) '())" :expect ())
 (case "hof/filter-positive" :src "(filter (fn (?x) (> ?x 0)) '(-1 0 1 2))"  :expect (1 2))
 (case "hof/filter-empty"    :src "(filter (fn (?x) (> ?x 100)) '(1 2 3))"    :expect ())
@@ -297,8 +287,7 @@
 (case "for/empty"  :src "(for (?x '()) ?x)"              :expect ())
 (case "for/nested-bindings-cartesian"
   :src "(for (?x '(1 2) ?y '(a b)) (list ?x ?y))"
-  :tags (:quirk :symbols-are-strings)
-  :expect ((1 "a") (1 "b") (2 "a") (2 "b")))
+  :expect ((1 a) (1 b) (2 a) (2 b)))
 (case "for/binding-uses-earlier-binding"
   :src "(for (?x '(2 3) ?y (filter (fn (?n) (< ?n ?x)) '(1 2))) (list ?x ?y))"
   :expect ((2 1) (3 1) (3 2)))
@@ -335,36 +324,28 @@
 
 (case "quasi/without-unquotes"
   :src "`(a b c)"
-  :tags (:quirk :symbols-are-strings)
-  :expect ("a" "b" "c"))
+  :expect (a b c))
 (case "quasi/unquote-variable"
   :src "(let ((x 42)) `(a ,x c))"
-  :tags (:quirk :symbols-are-strings)
-  :expect ("a" 42 "c"))
+  :expect (a 42 c))
 (case "quasi/unquote-expression"
   :src "`(a ,(+ 1 2) c)"
-  :tags (:quirk :symbols-are-strings)
-  :expect ("a" 3 "c"))
+  :expect (a 3 c))
 (case "quasi/unquote-splicing"
   :src "(let ((nums '(1 2 3))) `(a ,@nums c))"
-  :tags (:quirk :symbols-are-strings)
-  :expect ("a" 1 2 3 "c"))
+  :expect (a 1 2 3 c))
 (case "quasi/unquote-splicing-empty"
   :src "(let ((empty '())) `(a ,@empty c))"
-  :tags (:quirk :symbols-are-strings)
-  :expect ("a" "c"))
+  :expect (a c))
 (case "quasi/nested-lists"
   :src "`((set foo ,(+ 10 20)) (success))"
-  :tags (:quirk :symbols-are-strings)
-  :expect (("set" "foo" 30) ("success")))
+  :expect ((set foo 30) (success)))
 (case "quasi/conditional-effects-included"
   :src "(let ((condition true)) `((effect1) ,@(if condition '((effect2)) '()) (success)))"
-  :tags (:quirk :symbols-are-strings)
-  :expect (("effect1") ("effect2") ("success")))
+  :expect ((effect1) (effect2) (success)))
 (case "quasi/conditional-effects-omitted"
   :src "(let ((condition false)) `((effect1) ,@(if condition '((effect2)) '()) (success)))"
-  :tags (:quirk :symbols-are-strings)
-  :expect (("effect1") ("success")))
+  :expect ((effect1) (success)))
 (case "quasi/multiple-unquotes"
   :src "(let ((a 1) (b 2)) `(,a ,b ,(+ a b)))"
   :expect (1 2 3))
@@ -373,8 +354,7 @@
   :error type-error)
 (case "quasi/deeply-nested"
   :src "(let ((x 42)) `((outer (inner ,x))))"
-  :tags (:quirk :symbols-are-strings)
-  :expect (("outer" ("inner" 42))))
+  :expect ((outer (inner 42))))
 
 (case "fn/with-type-annotation-still-callable"
   :src "((fn (?x :number) (+ ?x 1)) 5)" :expect 6)
@@ -550,19 +530,19 @@
 ; See /doks/topics/rust-port.md, "Python semantics that leak into Grue".
 ; =============================================================================
 
-; --- bool is an int ---
-(case "quirk/bool-equals-int"
-  :src "(= 1 true)" :tags (:quirk :bool-is-int) :expect true)
-(case "quirk/int-equals-bool"
-  :src "(= true 1)" :tags (:quirk :bool-is-int) :expect true)
-(case "quirk/zero-equals-false"
-  :src "(= 0 false)" :tags (:quirk :bool-is-int) :expect true)
-(case "quirk/bool-arithmetic"
-  :src "(+ true 1)" :tags (:quirk :bool-is-int) :expect 2)
-(case "quirk/bool-bool-arithmetic"
-  :src "(+ true true)" :tags (:quirk :bool-is-int) :expect 2)
-(case "quirk/bool-ordering"
-  :src "(< false true)" :tags (:quirk :bool-is-int) :expect true)
+; --- booleans and integers are different types (spec section 1) ---
+(case "bool/bool-not-equals-int"
+  :src "(= 1 true)" :expect false)
+(case "bool/int-not-equals-bool"
+  :src "(= true 1)" :expect false)
+(case "bool/zero-not-equals-false"
+  :src "(= 0 false)" :expect false)
+(case "bool/bool-arithmetic"
+  :src "(+ true 1)" :error type-error)
+(case "bool/bool-bool-arithmetic"
+  :src "(+ true true)" :error type-error)
+(case "bool/bool-ordering"
+  :src "(< false true)" :error type-error)
 (case "quirk/nil-is-not-false"
   :src "(= nil false)" :expect false)
 
@@ -579,54 +559,148 @@
   :src "(str \"a\" (list :k))" :tags (:quirk :str-uses-python) :expect "a[:k]")
 (case "quirk/join-uses-python-str"
   :src "(join \"-\" '(1 :a nil true))"
-  :tags (:quirk :str-uses-python :symbols-are-strings) :expect "1-:a-nil-True")
+  :tags (:quirk :str-uses-python) :expect "1-:a-None-True")
 (case "quirk/str-ok-for-text-and-numbers"
   :src "(str \"count: \" 42 \" \" :k \" \" @chair)" :setup mock-room :expect "count: 42 :k @chair")
 
-; --- symbols, strings and entities are all str ---
-(case "quirk/symbol-equals-string"
-  :src "(= 'foo \"foo\")" :tags (:quirk :symbols-are-strings) :expect true)
-(case "quirk/string-equals-quoted-symbol"
-  :src "(= \"a\" 'a)" :tags (:quirk :symbols-are-strings) :expect true)
-(case "quirk/entity-equals-string"
-  :src "(= @chair \"@chair\")" :tags (:quirk :symbols-are-strings) :expect true)
-(case "quirk/quoted-list-of-symbols-is-strings"
-  :src "(= '(a) '(\"a\"))" :tags (:quirk :symbols-are-strings) :expect true)
-(case "quirk/quote-symbol-prints-as-string"
-  :src "'foo" :tags (:quirk :symbols-are-strings) :expect "foo")
-(case "quirk/quote-nil-is-the-string-nil"
-  :src "'nil" :tags (:quirk :symbols-are-strings) :expect "nil")
-(case "quirk/quote-nil-is-not-nil"
-  :src "(= 'nil nil)" :expect false)
-(case "quirk/quoted-list-mixed"
-  :src "'(a :b \"c\" 1 true nil)"
-  :tags (:quirk :symbols-are-strings) :expect ("a" :b "c" 1 true "nil"))
+; --- symbols, strings and entities are three types (spec section 1) ---
+(case "sym/symbol-not-equals-string"
+  :src "(= 'foo \"foo\")" :expect false)
+(case "sym/string-not-equals-quoted-symbol"
+  :src "(= \"a\" 'a)" :expect false)
+(case "sym/symbol-equals-same-symbol"
+  :src "(= 'foo 'foo)" :expect true)
+(case "sym/entity-not-equals-string"
+  :src "(= @chair \"@chair\")" :setup mock-room :expect false)
+(case "sym/quoted-entity-is-the-entity"
+  :src "(= @chair '@chair)" :setup mock-room :expect true)
+(case "sym/entity-equals-same-entity"
+  :src "(= @chair @chair)" :setup mock-room :expect true)
+(case "sym/keyword-not-equals-symbol"
+  :src "(= :a 'a)" :expect false)
+(case "sym/quoted-list-of-symbols-not-strings"
+  :src "(= '(a) '(\"a\"))" :expect false)
+(case "sym/quote-symbol-prints-bare"
+  :src "'foo" :expect foo)
+(case "sym/quote-nil-is-nil"
+  :src "'nil" :expect nil)
+(case "sym/quote-nil-is-nil-equal"
+  :src "(= 'nil nil)" :expect true)
+(case "sym/quoted-list-mixed"
+  :src "'(a :b \"c\" 1 true nil)" :expect (a :b "c" 1 true nil))
 
-; --- unbound names evaluate to themselves ---
+; --- nothing evaluates to its own name (spec section 2) ---
+(case "name/unbound-all-caps-is-error"
+  :src "FOO" :error unbound)
+(case "name/unbound-lowercase-is-error"
+  :src "foo" :error unbound)
+(case "name/unbound-question-name-is-error"
+  :src "?foo" :error unbound)
+(case "name/unset-action-binding-is-nil"
+  :src "?self" :expect nil)
+(case "name/unset-action-binding-with-is-nil"
+  :src "?with" :expect nil)
+; An `@name` the world does not define still evaluates to itself in Python;
+; the spec makes it an unknown-entity error (gnusto-ab9e, error kinds).
 (case "quirk/unbound-entity-is-itself"
   :src "@nowhere" :tags (:quirk :self-evaluating-names) :expect @nowhere)
-(case "quirk/unbound-all-caps-is-itself"
-  :src "FOO" :tags (:quirk :self-evaluating-names) :expect "FOO")
-(case "quirk/unbound-lowercase-is-error"
-  :src "foo" :error unbound)
 (case "quirk/loc-of-unknown-entity-is-nil"
   :src "(loc @nowhere)" :setup mock-room :tags (:quirk :self-evaluating-names) :expect nil)
 (case "quirk/visible-of-unknown-entity-is-false"
   :src "(visible? @nowhere)" :setup mock-room :tags (:quirk :self-evaluating-names) :expect false)
 
-; --- a host TypeError escapes instead of a language error ---
-(case "quirk/mixed-type-less-than"
-  :src "(< 1 \"a\")" :tags (:quirk :python-type-error) :error type-error)
-(case "quirk/add-int-and-string"
-  :src "(+ 1 \"a\")" :tags (:quirk :python-type-error) :error type-error)
-(case "quirk/add-strings"
-  :src "(+ \"a\" \"b\")" :tags (:quirk :python-type-error) :error type-error)
-(case "quirk/add-nil"
-  :src "(+ nil 1)" :tags (:quirk :python-type-error) :error type-error)
+; --- arithmetic and ordering take integers only (spec sections 1 and 3) ---
+(case "num/mixed-type-less-than"  :src "(< 1 \"a\")"   :error type-error)
+(case "num/add-int-and-string"    :src "(+ 1 \"a\")"   :error type-error)
+(case "num/add-strings"           :src "(+ \"a\" \"b\")" :error type-error)
+(case "num/add-nil"               :src "(+ nil 1)"     :error type-error)
+(case "num/multiply-string"       :src "(* \"ab\" 2)"  :error type-error)
+(case "num/negate-bool"           :src "(- true)"      :error type-error)
+(case "num/divide-bool"           :src "(/ 4 true)"    :error type-error)
+(case "num/mod-string"            :src "(mod \"a\" 2)" :error type-error)
+(case "num/compare-strings"       :src "(< \"a\" \"b\")" :error type-error)
+(case "num/compare-entities"      :src "(< @chair @door)" :setup mock-room :error type-error)
+(case "num/compare-nil"           :src "(> nil 1)"     :error type-error)
+(case "num/ordering-variadic-true"    :src "(< 1 2 3 4)"   :expect true)
+(case "num/ordering-variadic-false"   :src "(< 1 3 2)"     :expect false)
+(case "num/ordering-variadic-lte"     :src "(<= 1 1 2 2)"  :expect true)
+(case "num/ordering-variadic-gt"      :src "(> 4 3 2 1)"   :expect true)
+(case "num/ordering-variadic-gte"     :src "(>= 4 4 3)"    :expect true)
+(case "num/ordering-one-arg"          :src "(< 5)"         :expect true)
+(case "num/ordering-checks-every-arg" :src "(< 1 2 \"a\")" :error type-error)
+(case "num/ordering-no-args"          :src "(<)"           :error arity)
 
-; --- arbitrary-precision integers ---
-(case "quirk/bigint-multiply"
-  :src "(* 99999999999 99999999999)" :tags (:quirk :bigint) :expect 9999999999800000000001)
+; --- = is variadic and type-strict; not= is its negation (spec section 1) ---
+(case "eq/variadic-all-equal"     :src "(= 1 1 1)"       :expect true)
+(case "eq/variadic-one-differs"   :src "(= 1 1 2)"       :expect false)
+(case "eq/variadic-types-differ"  :src "(= 1 1 true)"    :expect false)
+(case "eq/one-arg-is-true"        :src "(= 1)"           :expect true)
+(case "eq/no-args-is-error"       :src "(=)"             :error arity)
+(case "eq/nil-not-empty-list"     :src "(= nil '())"     :expect false)
+(case "eq/lists-structural"       :src "(= '(1 (2 3)) (list 1 (list 2 3)))" :expect true)
+(case "eq/lists-order-matters"    :src "(= '(1 2) '(2 1))" :expect false)
+(case "eq/list-length-matters"    :src "(= '(1 2) '(1 2 3))" :expect false)
+(case "eq/list-elements-typed"    :src "(= '(1) (list true))" :expect false)
+(case "eq/function-equals-itself" :src "(let ((f (fn () 1))) (= f f))" :expect true)
+(case "eq/functions-differ"       :src "(= (fn () 1) (fn () 1))" :expect false)
+(case "eq/not-eq-different"       :src "(not= 1 2)"      :expect true)
+(case "eq/not-eq-same"            :src "(not= 1 1)"      :expect false)
+(case "eq/not-eq-bool-int"        :src "(not= 1 true)"   :expect true)
+(case "eq/not-eq-variadic-all-same" :src "(not= 2 2 2)"  :expect false)
+(case "eq/not-eq-variadic-one-differs" :src "(not= 2 2 3)" :expect true)
+(case "eq/not-eq-no-args"         :src "(not=)"          :error arity)
+
+; --- ? is part of the name (spec section 2) ---
+(case "name/param-with-question-mark"
+  :src "((fn (?x) ?x) 5)" :expect 5)
+(case "name/param-without-question-mark"
+  :src "((fn (x) x) 5)" :expect 5)
+(case "name/question-param-is-not-bare-name"
+  :src "((fn (?x) x) 5)" :error unbound)
+(case "name/bare-param-is-not-question-name"
+  :src "((fn (x) ?x) 5)" :error unbound)
+(case "name/let-question-is-not-bare"
+  :src "(let ((?n 1)) n)" :error unbound)
+(case "name/let-bare-is-not-question"
+  :src "(let ((n 1)) ?n)" :error unbound)
+(case "name/let-both-spellings-distinct"
+  :src "(let ((n 1) (?n 2)) (list n ?n))" :expect (1 2))
+(case "name/for-binding-exact-spelling"
+  :src "(for (?x '(1 2)) x)" :error unbound)
+(case "name/doseq-binding-exact-spelling"
+  :src "(doseq (x '(1 2)) ?x)" :error unbound)
+(case "name/defn-params-exact-spelling"
+  :src "(defn f (?a) ?a) (f 3)" :expect 3)
+(case "name/defn-bare-param-not-question"
+  :src "(defn f (a) ?a) (f 3)" :error unbound)
+
+; --- integers are signed 64-bit; overflow is an error (spec section 3) ---
+(case "int/max-literal"
+  :src "9223372036854775807" :expect 9223372036854775807)
+(case "int/min-literal"
+  :src "-9223372036854775808" :expect -9223372036854775808)
+(case "int/literal-past-max-is-read-error"
+  :src "9223372036854775808" :error parse-error)
+(case "int/literal-past-min-is-read-error"
+  :src "-9223372036854775809" :error parse-error)
+(case "int/add-overflow"
+  :src "(+ 9223372036854775807 1)" :error overflow)
+(case "int/sub-overflow"
+  :src "(- -9223372036854775808 1)" :error overflow)
+(case "int/mul-overflow"
+  :src "(* 99999999999 99999999999)" :error overflow)
+(case "int/negate-min-overflows"
+  :src "(- -9223372036854775808)" :error overflow)
+(case "int/div-min-by-minus-one-overflows"
+  :src "(/ -9223372036854775808 -1)" :error overflow)
+(case "int/add-at-the-limit"
+  :src "(+ 9223372036854775806 1)" :expect 9223372036854775807)
+(case "int/variadic-overflow-midway"
+  :src "(+ 9223372036854775807 1 -1)" :error overflow)
+(case "int/mul-at-the-limit"
+  :src "(* 3037000499 3037000499)" :expect 9223372030926249001)
+(case "int/mod-min-by-minus-one"
+  :src "(mod -9223372036854775808 -1)" :expect 0)
 
 ; --- division and modulo floor toward negative infinity (kept by the port) ---
 (case "arith/div-floors-negative"      :src "(/ -7 2)"  :expect -4)

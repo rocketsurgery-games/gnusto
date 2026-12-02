@@ -82,6 +82,37 @@ class Symbol:
     def __hash__(self) -> int:
         return hash(self.name)
 
+    def __str__(self) -> str:
+        return self.name
+
+
+class Entity(str):
+    """An entity value: a reference to a room, object, event or topic (``@name``).
+
+    A ``str`` subclass, so the name-keyed tables of the Python implementation
+    (world definitions, game state, saves, frotz domains, JSON) keep working
+    with plain names; Python ``==``/``hash`` are the name's. Grue's own ``=`` is
+    type-strict (``grue.values.values_equal``): an entity is never equal to a
+    string or symbol with the same text.
+    """
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return f"Entity({str.__repr__(self)})"
+
+    # Immutable: skip the (slow) generic copy machinery on every state snapshot.
+    def __copy__(self) -> "Entity":
+        return self
+
+    def __deepcopy__(self, memo: dict) -> "Entity":
+        return self
+
+
+def entity(name: str) -> Entity:
+    """``name`` as an entity (idempotent)."""
+    return name if isinstance(name, Entity) else Entity(name)
+
 
 @dataclass
 class Keyword:
@@ -144,10 +175,12 @@ def parse_param_list(
 ) -> tuple[list[str], dict[str, str]]:
     """Parse a function parameter list with optional type annotations.
 
-    Supports type annotations via keyword after parameter:
-        (?x)              -> (["x"], {})
-        (?x :number)      -> (["x"], {"x": "number"})
-        (?x :entity ?y)   -> (["x", "y"], {"x": "entity"})
+    Names are kept exactly as written, ``?`` included (``?x`` and ``x`` are
+    different variables). Supports type annotations via a keyword after the
+    parameter:
+        (?x)              -> (["?x"], {})
+        (?x :number)      -> (["?x"], {"?x": "number"})
+        (?x :entity ?y)   -> (["?x", "?y"], {"?x": "entity"})
 
     Args:
         params_expr: The parameter list S-expression.
@@ -166,7 +199,7 @@ def parse_param_list(
         if isinstance(p, Symbol):
             if require_question_mark and not p.name.startswith("?"):
                 raise ValueError(f"Expected ?param, got {p.name}")
-            name = p.name[1:] if p.name.startswith("?") else p.name
+            name = p.name
             params.append(name)
             # Check for type annotation keyword
             next_item = items[i + 1] if i + 1 < len(items) else None
@@ -174,7 +207,7 @@ def parse_param_list(
                 type_name = next_item.name
                 if type_name not in PARAM_TYPES:
                     raise ValueError(
-                        f"Unknown parameter type :{type_name} for ?{name}. "
+                        f"Unknown parameter type :{type_name} for {name}. "
                         f"Expected one of: {', '.join(sorted(PARAM_TYPES))}"
                     )
                 param_types[name] = type_name
@@ -305,13 +338,18 @@ class Tokenizer:
         if text.lower() == "false":
             return Token(TokenType.BOOL_FALSE, False, start_line, start_col)
 
-        # Check for numbers
+        # Check for numbers (signed 64-bit, docs/grue-semantics.md section 3)
         if not is_keyword:
             try:
-                if text.startswith("-") and len(text) > 1:
-                    return Token(TokenType.NUMBER, int(text), start_line, start_col)
-                elif text[0].isdigit():
-                    return Token(TokenType.NUMBER, int(text), start_line, start_col)
+                if (text.startswith("-") and len(text) > 1) or text[0].isdigit():
+                    n = int(text)
+                    if not -(2**63) <= n <= 2**63 - 1:
+                        raise SExprError(
+                            f"Integer literal out of 64-bit range: {text}",
+                            start_line,
+                            start_col,
+                        )
+                    return Token(TokenType.NUMBER, n, start_line, start_col)
             except ValueError:
                 pass
 
@@ -492,6 +530,10 @@ def to_string(expr: SExpr) -> str:
                 return f",@{to_string(expr.items[1])}"
         items = " ".join(to_string(item) for item in expr.items)
         return f"({items})"
+    elif isinstance(expr, Entity):
+        return str(expr)
+    elif expr is None:
+        return "nil"
     elif isinstance(expr, str):
         # Escape special characters
         escaped = expr.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")

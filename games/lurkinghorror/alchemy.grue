@@ -109,7 +109,7 @@
       (cond
         ; Block messing with vat during ritual
         ((and (in? @professor (loc @player))
-              (or (= ?target "@vat") (= ?target "@elixir"))
+              (or (= ?target @vat) (= ?target @elixir))
               (< (:ritual-stage @professor) 3))
           (blocked :reason professor-prevents
                    :message "The professor, none too gently, prevents you. \"Plenty of time for that later,\" he cautions you."))

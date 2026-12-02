@@ -219,6 +219,27 @@ only `nil` and `false` are falsy; `0`/`""`/`[]`/`{}` are truthy. So a ZIL
 `(and ?floor ...)` works even when `?floor` is `0`. Still prefer explicit
 compares (`(= x 0)`, `(> x 0)`) or `(empty? x)` / `(nil? x)` when you mean them.
 
+## Value types (Grue is strictly typed; ZIL atoms are not)
+
+Every Grue value has one type, and `=` is true only for the same type and
+value: `(= 1 true)`, `(= 'foo "foo")` and `(= @door "@door")` are all `false`.
+ZIL atoms (`TAKEBIT`, `NORTH`, `HIGH`) have no automatic Grue counterpart, and
+**nothing evaluates to its own name**: a bare `FOO` is an `unbound` error.
+
+- A ZIL object/room atom becomes an entity `@foo`.
+- Property names and options become keywords `:foo`; flags become boolean
+  properties (`:takeable true`).
+- A fixed set of named choices (a dial setting) is a *symbol* (`'high`),
+  taken by a `:symbol` behavior parameter; compare with `(= ?level 'high)`.
+- Free text (a password) is a *string*, taken by a `:string` parameter.
+- `?verb` and a direction `?target` in `:before-action` are **strings**
+  (`(= ?verb "go")`, `(= ?target "south")`); an entity `?target` is an entity
+  (`(= ?target @more-box)`, not `"@more-box"`).
+- Arithmetic and `< > <= >=` take integers only (no booleans, no strings) and
+  `< > <= >= = not=` accept any number of arguments.
+- `?x` and `x` are different variables; always write parameters and `let`
+  bindings with the `?`.
+
 ## Conversion pitfalls (spot these — they generalize across Infocom games)
 
 - **Verb-level state machines.** Some mechanics live in verb routines

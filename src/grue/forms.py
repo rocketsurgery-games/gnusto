@@ -11,7 +11,7 @@ FormDispatcher.dispatch().
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
-from .sexpr import Keyword, SExpr, SList, Symbol, parse_param_list
+from .sexpr import Keyword, SExpr, SList, Symbol, entity, parse_param_list
 
 
 class FormParseError(Exception):
@@ -396,9 +396,9 @@ def parse_kwargs(items: list[SExpr]) -> dict[str, SExpr]:
 
 
 def expect_symbol(expr: SExpr, what: str) -> str:
-    """Expect a symbol and return its name."""
+    """Expect a symbol and return its name (an Entity for ``@name``)."""
     if isinstance(expr, Symbol):
-        return expr.name
+        return entity(expr.name) if expr.name.startswith("@") else expr.name
     raise FormParseError(f"Expected {what} (symbol), got {expr}")
 
 
@@ -414,10 +414,15 @@ def sexpr_to_value(expr: SExpr) -> Any:
 
     Keywords are preserved as ``Keyword`` values (self-denoting, distinct from
     strings) rather than lowered to a ``":name"`` string — a keyword value and a
-    same-named string are different values.
+    same-named string are different values. ``@name`` is an entity, ``nil`` is
+    nil, and any other bare symbol is a symbol value.
     """
     if isinstance(expr, Symbol):
-        return expr.name
+        if expr.name.startswith("@"):
+            return entity(expr.name)
+        if expr.name.lower() == "nil":
+            return None
+        return expr
     elif isinstance(expr, (str, int, bool)):
         return expr
     elif isinstance(expr, SList):

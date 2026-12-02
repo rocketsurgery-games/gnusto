@@ -350,7 +350,7 @@ class ReplEvaluator:
     def _to_value(self, expr: SExpr) -> Any:
         """Convert expression to its value, preserving type (int, str, etc)."""
         if isinstance(expr, Symbol):
-            return expr.name  # Symbols become strings
+            return self.runtime.action_arg(expr)
         if isinstance(expr, str):
             return expr
         if isinstance(expr, (int, float, bool)):

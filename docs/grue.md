@@ -65,20 +65,21 @@ and generates narrative from outcomes. This separation allows:
 ### Basic Forms
 
 ```scheme
-; Atoms
-@entity         ; entities (objects, rooms) - @ prefix, lowercase
-?binding        ; context bindings - ? prefix
-:keyword        ; keywords (self-evaluating, Clojure-style)
-"string"        ; string literals (see String Syntax below)
-42              ; numbers
-true false      ; booleans
+; Atoms (every value has exactly one type; see grue-semantics.md section 1)
+@entity         ; entity: a room/object/event/topic - @ prefix, lowercase
+?binding        ; variable: `?` is an ordinary character, so ?x and x differ
+:keyword        ; keyword (self-evaluating, Clojure-style)
+"string"        ; string literal (see String Syntax below)
+42              ; integer (signed 64-bit; overflow is an error)
+true false nil  ; boolean, boolean, nil (read case-insensitively)
 
 ; Lists
 (form arg1 arg2 ...)
 
 ; Quote (data, not code)
-'(a b c)        ; literal list, not a function call
-'@entity        ; literal symbol
+'(a b c)        ; literal list of symbols, not a function call
+'foo            ; a symbol value (not a string; (= 'foo "foo") is false)
+'@entity        ; the entity itself (same as @entity)
 
 ; Keyword arguments (Clojure-style)
 (form :key1 value1 :key2 value2)
@@ -133,7 +134,9 @@ This follows ZIL convention where source formatting is for readability, not outp
 (:score @player)              ; get property value (error if missing)
 (:score @player 0)            ; get property with default
 (loc @key)                    ; get object's location
-(= ?with @master-key)         ; equality
+(= ?with @master-key)         ; equality: same type and same value
+(= 1 1 1)                     ; variadic: all equal
+(not= ?with @master-key)      ; negation of =
 
 ; Location predicates
 (in-room? @player @lobby @hallway)  ; is object in any listed room?
@@ -153,7 +156,7 @@ This follows ZIL convention where source formatting is for readability, not outp
 (every? (fn (?x) (:small ?x)) (contents @chest))
 
 ; Event queue
-(queued? HACKER-HELPS)        ; is event currently active?
+(queued? hacker-helps)        ; is event currently active?
 ```
 
 ### Effects (State Deltas)
@@ -581,13 +584,13 @@ Event queues track ongoing situations that affect behavior. They map to ZIL's
 
 ```scheme
 ; Check if an event is active
-(queued? HACKER-HELPS)        ; is the hacker currently helping?
-(queued? COMPULSION)          ; is player under compulsion?
+(queued? hacker-helps)        ; is the hacker currently helping?
+(queued? compulsion)          ; is player under compulsion?
 
 ; Activate/deactivate events in effects
-(queue HACKER-HELPS)          ; indefinite: fires every turn until dequeued
-(queue LANTERN 200)           ; one-shot: fires once, 200 turns from now
-(dequeue HACKER-HELPS)        ; end the event
+(queue hacker-helps)          ; indefinite: fires every turn until dequeued
+(queue lantern 200)           ; one-shot: fires once, 200 turns from now
+(dequeue hacker-helps)        ; end the event
 ```
 
 **Queue contract (ZIL-faithful).** The countdown determines whether an event
@@ -611,7 +614,7 @@ Events are commonly used to alter behavior based on ongoing situations:
   :behaviors (
     :turn-off (cond
       ; Hacker blocks turning off PC while helping
-      ((queued? HACKER-HELPS)
+      ((queued? hacker-helps)
         (blocked :reason hacker-interference
                  :context ((blocker @hacker)
                            (message "You'll mung the bits, chomper!"))))
@@ -944,7 +947,7 @@ Rooms can define special behaviors that intercept or respond to player actions:
     :before-action (fn (?verb ?target)
       (cond
         ((and (queued? compulsion)
-              (not (= ?target "@more-box")))
+              (not (= ?target @more-box)))
           (blocked :reason possessed))
         (true (default))))))
 ```
@@ -957,7 +960,7 @@ intercept and block actions based on game state (e.g., possession mechanics).
 Object definition. Objects are named entities with:
 - `:description` / `:ldesc` - Descriptions (can be string or fn)
 - `:location` - Where the object is (room, container, or entity name)
-- `:flags` - Boolean markers (e.g., `TAKEBIT`, `LOCKED`, `PERSON`)
+- `:flags` - Boolean markers (e.g., `takeable`, `locked`, `person`)
 - `:properties` - Key-value properties
 - `:behaviors` - Verb-to-handler mappings (see Behaviors section)
 - `:render` - Variant selector (only needed when the object has more than one
@@ -1123,12 +1126,17 @@ using a keyword after the parameter name:
 
 ```scheme
 (fn (?seconds :number) (+ ?seconds 60))
-(fn (?level :symbol) (= ?level 'high))
+(fn (?level :symbol) (= ?level 'high))     ; ?level arrives as a symbol
 (fn (?value :string) (str "You typed: " ?value))
 (fn (?target :entity) (= ?target @door))   ; explicit, same as default
 ```
 
-Available types: `:entity`, `:string`, `:number`, `:symbol`.
+Available types: `:entity`, `:string`, `:number`, `:symbol`. The runtime gives
+an argument the type its parameter declares when the action is invoked: a
+`:symbol` parameter receives a symbol (`high` or `'high` becomes `'high`), a
+`:string` parameter receives a string (a bare `xyzzy` becomes `"xyzzy"`), and
+an `@name` is an entity. Compare a `:symbol` parameter with a quoted symbol
+(`(= ?level 'warm)`) and a `:string` parameter with a string.
 
 For **behavior parameters**, the default type is `:entity` — the agent will
 resolve natural language references to `@object` IDs before passing them.
@@ -1395,11 +1403,14 @@ Universal quantifier. Returns true if `(PRED x)` is truthy for all elements.
 ```
 
 #### `'EXPR` or `(quote EXPR)`
-Quote prevents evaluation. Returns EXPR as Python data (symbols become strings):
+Quote prevents evaluation and returns EXPR as data. A quoted symbol is a
+**symbol** (its own type, never equal to a string), `@name` is the entity, and
+`nil` is nil:
 ```scheme
-'(a b c)           ; => ["a", "b", "c"]
-'@hacker           ; => "@hacker" (string)
-'(:foo "bar")      ; => [Keyword("foo"), "bar"]
+'(a b c)           ; => (a b c), a list of three symbols
+'@hacker           ; => @hacker (the entity)
+'(:foo "bar")      ; => (:foo "bar")
+(= 'a "a")         ; => false
 ```
 
 #### `(list EXPR ...)`
@@ -1481,11 +1492,12 @@ is called. Functions are pure (no side effects).
 
 | Function | Arguments | Returns | Description |
 |----------|-----------|---------|-------------|
-| `=` | A B | bool | Equality |
-| `>` | A B | bool | Greater than |
-| `<` | A B | bool | Less than |
-| `>=` | A B | bool | Greater or equal |
-| `<=` | A B | bool | Less or equal |
+| `=` | A B ... | bool | Equal: same type and structurally equal (`(= 1 true)` is `false`, `(= @door "@door")` is `false`). Variadic. |
+| `not=` | A B ... | bool | Negation of `=` |
+| `>` | A B ... | bool | Greater than, integers only; variadic: `(> 3 2 1)` |
+| `<` | A B ... | bool | Less than, integers only |
+| `>=` | A B ... | bool | Greater or equal, integers only |
+| `<=` | A B ... | bool | Less or equal, integers only |
 | `not` | EXPR | bool | Boolean negation |
 | `nil?` | EXPR | bool | Is value nil? |
 
@@ -1582,9 +1594,9 @@ LLM actions like `(do @microwave :set-timer 120)` or `(do @microwave :set-temp h
   :behaviors (
     :set-timer (fn ()
       '((set @microwave :timer ?value) (success)))
-    :set-temp (fn ()
-      (let ((temp-val (condp = ?value warm 1 low 2 medium 3 high 4 nil)))
-        '((set @microwave :temp temp-val) (success))))))
+    :set-temp (fn (?level :symbol)
+      (let ((?temp (condp = ?level warm 1 low 2 medium 3 high 4 nil)))
+        '((set @microwave :temp ?temp) (success))))))
 ```
 
 Bindings are accessed with the `?` prefix:
@@ -1593,7 +1605,11 @@ Bindings are accessed with the `?` prefix:
 (= ?with @master-key)        ; was master-key used as instrument?
 ```
 
-The `?` prefix retrieves the binding value. If a binding is not set, it returns `nil`.
+These nine are the only implicitly bound names. A binding the action did not
+supply reads as `nil`; any other unbound name, `?foo` included, is an `unbound`
+error. `?` is an ordinary character in a name: parameters and `let` bindings are
+bound under their exact spelling, so `?x` and `x` are different variables
+(by convention, write `?x`).
 
 #### Lexical Bindings (Lambda Parameters)
 
@@ -1620,11 +1636,13 @@ GRUE uses a consistent naming scheme for different types of identifiers:
 |---------|----------|----------|
 | `@lowercase` | Entities (objects, rooms) | `@player`, `@terminal-room`, `@brass-key` |
 | `?binding` | Dynamic bindings | `?self`, `?actor`, `?with` |
-| `UPPERCASE` | Flags (constants) | `LOCKED`, `TAKEBIT`, `PERSON` |
-| `lowercase` | Keywords, verbs | `:description`, `open`, `take` |
+| `:lowercase` | Keywords (property names, options) | `:description`, `:locked` |
+| `lowercase` | Verbs, functions, event names | `open`, `held?`, `hacker-helps` |
 
-Entity names use lowercase with hyphens (`@outside-door`), while flags use uppercase
-(`LOCKED`, `OPENBIT`). This distinguishes runtime entity references from static flags.
+Entity names use lowercase with hyphens (`@outside-door`). Flags are ordinary
+boolean properties (`:locked true`). A bare `UPPERCASE` word is not special: like
+any other unbound name it is an `unbound` error; nothing evaluates to its own
+name.
 
 ### Evaluation Order
 

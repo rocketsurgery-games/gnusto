@@ -122,9 +122,9 @@ kinds map directly; everything else is a single-key tagged object:
 | integer | number |
 | string | string |
 | list | array |
-| entity reference (a string beginning `@`, e.g. `@key`) | `{"ent": "@key"}` |
+| entity (`@key`) | `{"ent": "@key"}` |
 | keyword `:open` | `{"kw": "open"}` |
-| symbol (leaked into data) | `{"sym": "foo"}` |
+| symbol (`'foo`) | `{"sym": "foo"}` |
 | float | `{"float": "1.5"}` (decimal `repr`, so exactness survives) |
 | tuple | `{"tuple": [...]}` |
 | set | `{"set": [...]}` elements sorted by their canonical JSON text |
@@ -133,11 +133,9 @@ kinds map directly; everything else is a single-key tagged object:
 | function value | `{"fn": {"params": [...], "body": "<Grue text>"}}` |
 | anything else | `{"opaque": "<type name>"}` |
 
-Today's runtime represents entities as `@`-prefixed strings, so the *encoder*
-tags those; if the language later gets a real entity type this tag is where
-the change shows up. The same goes for strings vs. symbols (the runtime
-collapses quoted symbols to strings). Do not "fix" these in the trace — the
-trace should show when semantics change.
+Entities, symbols and strings are three distinct types (`docs/grue-semantics.md`
+section 1), so a string that happens to start with `@` encodes as a plain string
+and only a real entity value encodes as `{"ent": ...}`.
 
 Only the *values* inside `context` and object `properties` are encoded this
 way. Fields that are always strings (`output` text, `effects_applied`,

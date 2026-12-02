@@ -23,7 +23,7 @@ and extend it.
 (case "defn/with-args-true"                 ; unique id, "area/name"
   :src   "(defn is-takeable? (obj) (:takeable obj)) (is-takeable? @flashlight)"
   :setup mock-room                          ; fixture name, or nil (the default)
-  :tags  (:quirk :bool-is-int)              ; optional
+  :tags  (:quirk :str-uses-python)          ; optional
   :expect true)                             ; OR :error KIND
 ```
 
@@ -50,6 +50,7 @@ distinct:
 | strings | `"text"` with `\\`, `\"`, `\n`, `\t` escapes |
 | keywords | `:name` |
 | entities | `@name` |
+| symbols | `foo` (bare) |
 | lists | `(a b c)`, `()` |
 | maps | `{k v k v}` (no case produces one yet) |
 | functions | `<fn/N>` where N is the parameter count |
@@ -57,19 +58,18 @@ distinct:
 `:open`, `"open"`, `@open` and `(:open)` are four different results. `()` is not
 `nil`. Printing never uses Python's `repr`.
 
-**Python limit:** Python has no entity type, so a string that starts with `@` is
-printed as an entity. A case that depends on that is tagged `:quirk`
-(`quirk/entity-equals-string`).
+`:open`, `"open"`, `@open`, `open` (a symbol) and `(:open)` are five different results.
 
 ## Error kinds
 
 Errors are a coarse kind, never message text:
 
 `parse-error`, `unbound`, `arity`, `type-error`, `div-zero`, `syntax-error`,
-`undeclared-property`, `eval-error`.
+`undeclared-property`, `overflow`, `eval-error`.
 
 The Python driver maps exception classes to kinds in `error_kind()`
-(`UnboundVariableError` is `unbound`, `SExprError` is `parse-error`, a
+(`UnboundVariableError` is `unbound`, `SExprError` is `parse-error`,
+`GrueTypeError` is `type-error`, `GrueOverflowError` is `overflow`, a
 `ValueError` about an undeclared property is `undeclared-property`, and so on).
 `EvalError` is one class for many errors, so the driver also splits it by message
 (`_EVAL_ERROR_KINDS`). That is Python-only machinery: a Rust driver maps its own
@@ -85,12 +85,8 @@ semantics-cleanup yak changes the behaviour, **flip the `:expect`/`:error`, drop
 
 | Tag | Meaning |
 |---|---|
-| `:symbols-are-strings` | quoted symbols evaluate to strings, so `'(a b)` is `("a" "b")` |
-| `:bool-is-int` | `(= 1 true)` is `true`, `(+ true 1)` is `2` |
-| `:str-uses-python` | `(str nil)` is `"None"`, `(str true)` is `"True"`, a list is `"[1, 2]"` |
-| `:self-evaluating-names` | an unbound `@name` or ALL-CAPS symbol evaluates to itself |
-| `:python-type-error` | a raw host `TypeError` escapes (`(< 1 "a")`, `(+ nil 1)`) |
-| `:bigint` | integers are arbitrary precision |
+| `:str-uses-python` | `(str nil)` is `"None"`, `(str true)` is `"True"`, a list is `"[1, 2]"` (gnusto-5026) |
+| `:self-evaluating-names` | an unbound `@name` evaluates to itself instead of an `unknown-entity` error (gnusto-ab9e) |
 
 Some non-quirk cases pin things the port should keep and that are easy to get
 wrong: `and`/`or` return the deciding operand, `0`/`""`/`()` are truthy, `/` and
