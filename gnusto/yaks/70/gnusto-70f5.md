@@ -46,3 +46,16 @@ Claim: worker `effects-1` on `main`. Evidence as in the description: suites gree
 *effects-1*
 
 Start: Wed Dec  2 07:36:59 UTC 2026 ; toplevel: /Users/joel/Library/Application Support/delta/worktrees/94vv95g0eybr/gnusto; base 55d398b
+
+#### 2026-12-02T08:36:37Z
+
+*effects-1*
+
+Milestone 1 (survey done, base green: pytest 1165/6, grue-test 720).
+
+Plan / Decisions (recorded early, will repeat in the summary):
+- Decision: outcome signature is uniform: (success [msg] [:context {..}]), (blocked [msg] [:context {..}]), (victory [msg] [:context {..}]), (default [:context {..}]). Positional message = context key `message`. `:reason` is dropped (deprecated: the pure path already ignored it, nothing reads it for authored blocks; runtime-originated reasons not-here/no-exit stay). Extra keywords (:render, :compelled, :forced-target) move into :context.
+- Decision: (redirect TARGET :verb ARG...) replaces (redirect :action (do TARGET :verb ARG...)); (redirect :to ROOM) stays for :through reroutes. All args evaluated normally. `:context` on redirect dropped (1 site, nothing reads it).
+- Decision: queue/dequeue take an entity: (queue @dam-flood 2) (spec: events are entities). `queued?` left as is (accepts symbol or entity) - follow-up.
+- Decision: set-prop is deleted (it was an alias of set; 8 sites in kitchen.grue).
+- Scope note: pick-direction (elevator.grue) mutates inline. With move/set/inc as pure constructors an inline (set ...) would silently be a no-op, so it blocks me: I make it a pure (pick-direction) returning the direction and thread it into the effects. Remaining inline-mutation machinery (allow_mutations, EffectExecutor) is left to gnusto-2fe7 except that ExprEvaluator no longer dispatches move/set/inc to inline mutators.
