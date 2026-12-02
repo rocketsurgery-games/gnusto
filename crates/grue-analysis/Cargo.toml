@@ -1,0 +1,18 @@
+[package]
+name = "grue-analysis"
+description = "Static analyses over a loaded Grue world: partial evaluator, lint, map graph, render manifest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+grue = { path = "../grue" }
+grue-syntax = { path = "../grue-syntax" }
+stacker.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
