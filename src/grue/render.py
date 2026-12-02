@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from .expr import Environment, ExprEvaluator, GrueFn
-from .sexpr import Keyword, SExpr, SList, Symbol, entity
+from .sexpr import Keyword, SExpr, SList, SMap, Symbol, entity
 
 
 class RenderError(Exception):
@@ -323,6 +323,10 @@ def render_reads(spec: SExpr | None) -> set[RenderRead]:
     reads: set[RenderRead] = set()
 
     def walk(expr: SExpr) -> None:
+        if isinstance(expr, SMap):
+            for item in expr.items:
+                walk(item)
+            return
         if not isinstance(expr, SList) or len(expr) == 0:
             return
         head = expr[0]
@@ -492,6 +496,10 @@ def event_render_tags(body: SExpr | None) -> tuple[set[str], bool]:
 
     def walk(expr: Any) -> None:
         nonlocal exact
+        if isinstance(expr, SMap):
+            for item in expr.items:
+                walk(item)
+            return
         if not isinstance(expr, SList) or len(expr) == 0:
             return
         head = expr[0]

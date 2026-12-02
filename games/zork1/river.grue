@@ -249,8 +249,7 @@
             (cond
               ((>= ?n 4)
                 (blocked :reason death
-                         :context ((death true)
-                                   (description "The hole collapses, smothering you in sand."))))
+                         :context {:death true :description "The hole collapses, smothering you in sand."}))
               ((= ?n 3)
                 `((set @sand :dig-count ,?n)
                   (set @scarab :invisible false)

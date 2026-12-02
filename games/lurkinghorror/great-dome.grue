@@ -33,14 +33,13 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "Here a walkway circles the base of a huge ornate dome. Below is the Infinite Corridor."
+        {:description (str "Here a walkway circles the base of a huge ornate dome. Below is the Infinite Corridor."
                (if (not (:touched @dome-ladder))
                  " From stories of Tech Exploring trips, you recall that there is supposed to be a ladder here."
                  "")
                (if (not (:invisible @tentacle))
                  " On the other hand, there is a shiny rope-like thing hanging near where the ladder used to be, and leading upward."
-                 ""))))))))
+                 ""))}))))
 
 (room @top-of-dome
   :description "Top of Dome"
@@ -54,11 +53,10 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "Inside the great dome, near the top, a metal catwalk is precariously perched. There is no way further up, but a small metal door is set in the side of the dome."
+        {:description (str "Inside the great dome, near the top, a metal catwalk is precariously perched. There is no way further up, but a small metal door is set in the side of the dome."
                (if (:open @dome-door)
                  " Frigid wind and snow blow through the open door."
-                 ""))))))
+                 ""))}))
 
     ; When entering from tentacle, the creature flees and drops the ladder
     :on-enter (fn (?from)
@@ -184,11 +182,11 @@
     :describe (fn ()
       (cond
         ((not (:touched ?self))
-          (success :context ((description "Where the pulpy mass was squatting, a wooden ladder lies on the catwalk."))))
+          (success :context {:description "Where the pulpy mass was squatting, a wooden ladder lies on the catwalk."}))
         ((in? ?self @top-of-dome)
-          (success :context ((description "A wooden ladder leans against the railing."))))
+          (success :context {:description "A wooden ladder leans against the railing."}))
         (true
-          (success :context ((description "A wooden ladder is here."))))))
+          (success :context {:description "A wooden ladder is here."}))))
 
     :examine (fn ()
       '((focus @dome-ladder "It's a sturdy wooden ladder, about eight feet long.")

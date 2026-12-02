@@ -104,4 +104,4 @@
   :behaviors (
     :on-enter (fn (?from)
       '((narrate "Inside the Stone Barrow you have completed your quest. You have conquered the Great Underground Empire!")
-        (success :context ((victory true)))))))
+        (success :context {:victory true})))))

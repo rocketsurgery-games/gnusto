@@ -41,12 +41,12 @@
 ; standing in it is the win.
 (victory
   :when (= (loc @player) @stone-barrow-interior)
-  :context ((ending "You have conquered the Great Underground Empire. Your quest is complete.")))
+  :context {:ending "You have conquered the Great Underground Empire. Your quest is complete."})
 
 ; Defeat: player dies (grue, combat, misadventure). Marked by :dead.
 (defeat death
   :when (:dead @player)
-  :context ((message "You have died.")))
+  :context {:message "You have died."})
 
 (object @player
   :location @west-of-house

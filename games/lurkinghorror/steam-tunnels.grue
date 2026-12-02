@@ -23,7 +23,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description "You are in a huge, cave-like construction. A path leads down to a floor partly covered with rough concrete. The walls and ceiling are high and reinforced with beams of wood, iron, and steel. In the center of the floor you can see a large, flat slab. The only exit is behind you to the south."))))))
+        {:description "You are in a huge, cave-like construction. A path leads down to a floor partly covered with rough concrete. The walls and ceiling are high and reinforced with beams of wood, iron, and steel. In the center of the floor you can see a large, flat slab. The only exit is behind you to the south."}))))
 
 (room @cave-altar
   :description "Before the Altar"
@@ -35,7 +35,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description "You are at the bottom of the cave. The huge slab in the center is a sort of altar. It is carved with strange and disturbing symbols, the largest of which looks very familiar. Some of the symbols are obscured by rusty red stains. Nearby is an iron plate set in the concrete of the floor."))))
+        {:description "You are at the bottom of the cave. The huge slab in the center is a sort of altar. It is carved with strange and disturbing symbols, the largest of which looks very familiar. Some of the symbols are obscured by rusty red stains. Nearby is an iron plate set in the concrete of the floor."}))
 
     :on-enter (fn (?from)
       (cond
@@ -214,9 +214,8 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "This is an ancient tunnel constructed of roughly mortared bricks and stones. "
-               "The tunnel continues a long way north and south from here.")))))
+        {:description (str "This is an ancient tunnel constructed of roughly mortared bricks and stones. "
+               "The tunnel continues a long way north and south from here.")}))
 
     :on-enter (fn (?from)
       (cond
@@ -248,11 +247,10 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str (if (:hot @steam-pipes)
+        {:description (str (if (:hot @steam-pipes)
                  "Clouds of steam obscure the passageway to the east. "
                  "")
-               "You have gone from the arctic to the tropics. The concrete tunnel has odd molds and fungi growing on its walls and ceiling, and the floor is squishy. Torn clots of insulation litter the floor. Along the ceiling runs a thick tangle of coaxial cable. The tunnel heads east and west. A rusty metal ladder leads up.")))))
+               "You have gone from the arctic to the tropics. The concrete tunnel has odd molds and fungi growing on its walls and ceiling, and the floor is squishy. Torn clots of insulation litter the floor. Along the ceiling runs a thick tangle of coaxial cable. The tunnel heads east and west. A rusty metal ladder leads up.")}))
 
     :on-enter (fn (?from)
       (cond
@@ -272,7 +270,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description "The steam tunnel continues east and west. The coaxial cable runs along the ceiling."))))))
+        {:description "The steam tunnel continues east and west. The coaxial cable runs along the ceiling."}))))
 
 (room @tunnel-entrance
   :description "Tunnel Entrance"
@@ -286,7 +284,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description "The tunnel continues west from here, becoming narrow, muddy, and forbidding. The walls no longer seem to be as finished as they were. The steam pipe and coaxial cable disappear into the ceiling at this point. The temperature has dropped considerably, as well."))))))
+        {:description "The tunnel continues west from here, becoming narrow, muddy, and forbidding. The walls no longer seem to be as finished as they were. The steam pipe and coaxial cable disappear into the ceiling at this point. The temperature has dropped considerably, as well."}))))
 
 (room @tunnel-east
   :description "Steam Tunnel"
@@ -298,9 +296,8 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "A thick bundle of coaxial cable runs east to west along the ceiling. There is a pressure release valve on the steam pipe here."
-               (if (:open @pressure-valve) " The valve is wide open." ""))))))))
+        {:description (str "A thick bundle of coaxial cable runs east to west along the ceiling. There is a pressure release valve on the steam pipe here."
+               (if (:open @pressure-valve) " The valve is wide open." ""))}))))
 
 (room @steam-tunnel
   :description "Steam Tunnel"
@@ -320,11 +317,10 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "The steam pipe and coaxial cable turn upwards and disappear into the ceiling here. The tunnel itself comes to an end in a grimy, damp, and dripping triad of crumbling brick walls."
+        {:description (str "The steam pipe and coaxial cable turn upwards and disappear into the ceiling here. The tunnel itself comes to an end in a grimy, damp, and dripping triad of crumbling brick walls."
                (if (and (not (:broken @brick-wall)) (not (:touched @brick-wall)))
                  " The south wall looks particularly decrepit."
-                 ""))))))
+                 ""))}))
 
     :before-action (fn (?verb ?target)
       (cond
@@ -508,7 +504,7 @@
     :describe (fn ()
       (cond
         ((in? ?self (loc @player))
-          (success :context ((description "A mass of large, hungry-looking rats fills the tunnel."))))
+          (success :context {:description "A mass of large, hungry-looking rats fills the tunnel."}))
         (true (success))))
 
     :examine (fn ()
@@ -555,7 +551,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description "A dead rat lies here."))))
+        {:description "A dead rat lies here."}))
 
     :examine (fn ()
       '((focus @dead-rat "This rat appears to have been stepped on. A small trickle of blood has clotted around its mouth. Branded into its neck is a strange symbol.")

@@ -85,7 +85,7 @@ defer prose to the LLM.
 | Onomatopoeia / sound lettering | `(sfx "...")` |
 
 Structural descriptions stay structural: room `:describe` and object
-`:describe` return `(success :context ((description "...")))`; object
+`:describe` return `(success :context {:description "..."})`; object
 `:examine` uses `(focus ...)`.
 
 When the text is built from bindings or `(str ...)`, use quasiquote/unquote:
@@ -190,8 +190,8 @@ hazard construct) without breaking analysis — is tracked in **`gnusto-6b4f`**
 Signal an end-state from game code with a **result-context flag**; the engine
 records it on the player. A `(death true)` context sets `@player :dead`
 (`_check_death_context`); a `(victory true)` context sets `@player :won`
-(`_check_victory_context`). A hazard/death emits `(blocked :context ((death
-true) (description "…")))`; a win emits `(success :context ((victory true)))`
+(`_check_victory_context`). A hazard/death emits `(blocked :context {:death
+true :description "…"})`; a win emits `(success :context {:victory true})`
 (e.g. a sentinel end-room's `:on-enter`). Keep the declarative `(victory :when
 …)` world clause too — it's the analyzable mirror frotz reads.
 

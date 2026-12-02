@@ -26,7 +26,8 @@ from grue.expr import (
     UnboundVariableError,
     _get_cached_builtin_functions,
 )
-from grue.sexpr import Entity, Keyword, SExprError, SList, Symbol, parse_all, to_string
+from grue.gmap import GrueMap
+from grue.sexpr import Entity, Keyword, SExprError, SList, SMap, Symbol, parse_all, to_string
 
 HERE = Path(__file__).parent
 TABLE = HERE / "eval.grue"
@@ -111,6 +112,8 @@ def show_datum(d) -> str:
         return _quote(d)
     if isinstance(d, (SList, list, tuple)):
         return "(" + " ".join(show_datum(x) for x in d) + ")"
+    if isinstance(d, SMap):
+        return "{" + " ".join(show_datum(x) for x in d.items) + "}"
     raise TypeError(f"cannot print datum {d!r}")
 
 
@@ -135,7 +138,7 @@ def show_value(v) -> str:
         return v.name
     if isinstance(v, (list, tuple)):
         return "(" + " ".join(show_value(x) for x in v) + ")"
-    if isinstance(v, dict):
+    if isinstance(v, GrueMap):
         return "{" + " ".join(f"{show_value(k)} {show_value(x)}" for k, x in v.items()) + "}"
     if isinstance(v, GrueFn):
         return f"<fn/{len(v.params)}>"

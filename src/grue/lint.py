@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Iterator
 
-from .sexpr import Keyword, SExpr, SList, Symbol
+from .sexpr import Keyword, SExpr, SList, SMap, Symbol
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ def _walk(node: SExpr | None) -> Iterator[SExpr]:
     if node is None:
         return
     yield node
-    if isinstance(node, SList):
+    if isinstance(node, (SList, SMap)):
         for item in node.items:
             yield from _walk(item)
 

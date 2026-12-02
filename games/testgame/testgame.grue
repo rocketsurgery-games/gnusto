@@ -27,7 +27,7 @@
 
 (defeat death
   :when (:dead @player)
-  :context ((message "You have died.")))
+  :context {:message "You have died."})
 
 ; === Rooms ===
 

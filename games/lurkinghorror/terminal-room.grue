@@ -37,7 +37,7 @@
               (or (= ?verb "click") (= ?verb "rub") (= ?verb "point") (= ?verb "help"))
               (or (= ?target @menu-box) (= ?target @more-box)))
           (blocked :reason hacker-interference
-                   :context ((blocker @hacker))
+                   :context {:blocker @hacker}
                    :message "\"Who's the hacker here?\" he snarls."))
 
         ; When possessed, override most player actions
@@ -66,7 +66,7 @@
       (cond
         ((or (held? @pc) (held? @chair))
           (blocked :reason tech-property
-                   :context ((blocker @hacker))
+                   :context {:blocker @hacker}
                    :message "You can't walk off with that! It's Tech property!"))
         (true
           (success))))))

@@ -55,7 +55,7 @@ EXAMINE_VERBS = frozenset(
 
 # Context keys that carry player-facing text, in display order. Pre-migration
 # grue still emits text through terminator kwargs (e.g. (success :message ...),
-# (success :context ((description ...)))); P3 moves these to explicit effects.
+# (success :context {:description ...})); P3 moves these to explicit effects.
 # Until then this is the ordered set the single construction path renders.
 TEXT_CONTEXT_KEYS = ("message", "description", "response", "hint", "transition")
 

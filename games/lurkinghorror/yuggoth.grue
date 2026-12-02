@@ -122,9 +122,9 @@
     :describe (fn ()
       (cond
         ((not (:touched ?self))
-          (success :context ((description "One small stone stands out in the pile, smooth, shiny, and glowing with a blazing light."))))
+          (success :context {:description "One small stone stands out in the pile, smooth, shiny, and glowing with a blazing light."}))
         (true
-          (success :context ((description "A smooth, shiny stone lies here."))))))
+          (success :context {:description "A smooth, shiny stone lies here."}))))
 
     :examine (fn ()
       '((focus @smooth-stone "It's a smooth, shiny piece of what might be obsidian. Scratched on it is a symbol.")
@@ -172,9 +172,9 @@
     :describe (fn ()
       (cond
         ((> (:count @lurker) 1)
-          (success :context ((description "A massive, incomprehensible creature towers over you."))))
+          (success :context {:description "A massive, incomprehensible creature towers over you."}))
         (true
-          (success :context ((description "A visible darkness looms before you."))))))
+          (success :context {:description "A visible darkness looms before you."}))))
 
     :examine (fn ()
       (cond

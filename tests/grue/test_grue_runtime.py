@@ -234,7 +234,7 @@ class TestBehaviorExecution:
           :behaviors (
             :open (fn ()
               (cond
-                (true (success :context ((mechanism "push-bar"))))))))
+                (true (success :context {:mechanism "push-bar"}))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -489,9 +489,9 @@ class TestEventQueue:
             :push (fn ()
               (cond
                 ((queued? ALARM)
-                  '((dequeue ALARM) (success :context ((result alarm-off)))))
+                  '((dequeue ALARM) (success :context {:result (quote alarm-off)})))
                 (true
-                  '((queue ALARM) (success :context ((result alarm-on)))))))))
+                  '((queue ALARM) (success :context {:result (quote alarm-on)})))))))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -521,7 +521,7 @@ class TestEventQueue:
               (cond
                 ((queued? HACKER-HELPS)
                   (blocked :reason hacker-interference
-                           :context ((blocker @HACKER))))
+                           :context {:blocker @HACKER}))
                 (true
                   (success))))))
         """
@@ -744,7 +744,7 @@ class TestEventSystem:
         (object @PLAYER :location @LOBBY)
 
         (event test-event
-          :on-turn (success :context ((message "Event fired"))))
+          :on-turn (success :context {:message "Event fired"}))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -800,7 +800,7 @@ class TestEventSystem:
         (object @PLAYER :location @LOBBY)
 
         (event delayed-event
-          :on-turn (success :context ((message "Event fired"))))
+          :on-turn (success :context {:message "Event fired"}))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -833,7 +833,7 @@ class TestEventSystem:
         (event hacker-helps
           :location @LOBBY
           :on-turn '((dequeue hacker-helps)
-                     (success :context ((message "Hacker helps you")))))
+                     (success :context {:message "Hacker helps you"})))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1070,9 +1070,9 @@ class TestRoomBehaviors:
             :on-enter (fn (?from-room)
               (cond
                 ((= ?from-room @LOBBY)
-                  (success :context ((entrance "front"))))
+                  (success :context {:entrance "front"}))
                 ((= ?from-room @KITCHEN)
-                  (success :context ((entrance "side"))))
+                  (success :context {:entrance "side"}))
                 (true (success))))))
 
         (object @PLAYER :location @LOBBY)

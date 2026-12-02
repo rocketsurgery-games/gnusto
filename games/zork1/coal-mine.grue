@@ -193,8 +193,7 @@
       (cond
         ((some (fn (?o) (and (:flame ?o false) (:lit ?o false))) (contents @player))
           (blocked :reason death
-                   :context ((death true)
-                             (description "Oh dear. It appears that the smell coming from this room was coal gas. I would have thought twice about carrying flaming objects in here.\n\n     ** BOOOOOOOOOOOM **"))))
+                   :context {:death true :description "Oh dear. It appears that the smell coming from this room was coal gas. I would have thought twice about carrying flaming objects in here.\n\n     ** BOOOOOOOOOOOM **"}))
         (true (success))))))
 
 (room @mine-1

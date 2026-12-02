@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from grue import GrueWorld
-from grue.sexpr import SList, Symbol, Keyword
+from grue.sexpr import SList, SMap, Symbol, Keyword
 from grue.reduce import Reducer
 
 
@@ -696,6 +696,12 @@ class EffectAnalyzer:
             return
 
         if isinstance(expr, (str, int, float, bool, Keyword)):
+            return
+
+        if isinstance(expr, SMap):
+            # {k v ...}: keys and values are ordinary expressions
+            for item in expr.items:
+                self._walk_expr(item)
             return
 
         if isinstance(expr, SList):

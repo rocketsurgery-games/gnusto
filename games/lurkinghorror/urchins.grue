@@ -32,8 +32,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "This is a wide spot in the tunnel, just as wet and muddy as elsewhere. The walls are slimy as well. Numerous slots or indentations about two feet wide and a foot high open here and there. "
+        {:description (str "This is a wide spot in the tunnel, just as wet and muddy as elsewhere. The walls are slimy as well. Numerous slots or indentations about two feet wide and a foot high open here and there. "
                (cond
                  ((:freed @urchins)
                    "Stubs of the wire still enter each of the slots.")
@@ -45,7 +44,7 @@
                           "catatonic."
                           "saying or chanting something repetitive and monotonal, almost machinelike.")))
                  (true
-                   "There is a hole leading down.")))))))))
+                   "There is a hole leading down.")))}))))
 
 ; === Urchins Barrier (blocks passage to lair) ===
 
@@ -119,7 +118,7 @@
         ((in? ?self @slots)
           (success))  ; Don't describe when in slots
         (true
-          (success :context ((description "There are urchins here."))))))
+          (success :context {:description "There are urchins here."}))))
 
     :examine (fn ()
       `((focus @urchins
@@ -196,7 +195,7 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description "Slouching nearby is an urchin. He's a youngish teenager wearing a ski hat, running shoes, and a bulky, suspiciously bumpy, threadbare parka. He's jumpy, and looks suspiciously at you."))))
+        {:description "Slouching nearby is an urchin. He's a youngish teenager wearing a ski hat, running shoes, and a bulky, suspiciously bumpy, threadbare parka. He's jumpy, and looks suspiciously at you."}))
 
     :examine (fn ()
       '((focus @urchin "This is an urchin. He's a youngish teenager wearing a ski hat, running shoes, and a bulky, suspiciously bumpy, threadbare parka. He's jumpy, and looks suspiciously at you.") (success)))

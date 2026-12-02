@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from ..expr import GrueFn
+from ..gmap import GrueMap
 from ..runtime import ActionResult, GrueRuntime
 from ..sexpr import Entity, Keyword, SExpr, SList, Symbol, to_string
 
@@ -48,7 +49,8 @@ def encode_value(v: Any) -> Any:
         {"float": "1.5"}               float (repr, so NaN/inf/exactness survive)
         {"tuple": [...]}               tuple (distinct from list)
         {"set": [...]}                 set, elements sorted by canonical JSON
-        {"map": [[k, v], ...]}         dict, pairs sorted by canonical JSON of k
+        {"map": [[k, v], ...]}         map, pairs in insertion order
+        {"dict": [[k, v], ...]}        a raw Python dict (never a Grue value)
         {"form": "(+ 1 2)"}            unevaluated S-expression, as Grue text
         {"fn": {"params": [...], "body": "..."}}   function value
         {"opaque": "TypeName"}         anything else (type name only)
@@ -79,9 +81,11 @@ def encode_value(v: Any) -> Any:
         return {"tuple": [encode_value(x) for x in v]}
     if isinstance(v, (set, frozenset)):
         return {"set": sorted((encode_value(x) for x in v), key=canonical_json)}
+    if isinstance(v, GrueMap):  # insertion order is part of the value
+        return {"map": [[encode_value(k), encode_value(x)] for k, x in v.items()]}
     if isinstance(v, dict):
         pairs = [[encode_value(k), encode_value(x)] for k, x in v.items()]
-        return {"map": sorted(pairs, key=lambda kv: canonical_json(kv[0]))}
+        return {"dict": sorted(pairs, key=lambda kv: canonical_json(kv[0]))}
     return {"opaque": type(v).__name__}
 
 

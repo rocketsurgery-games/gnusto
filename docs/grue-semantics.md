@@ -151,14 +151,13 @@ REPL, traces and error messages use readable.
 Lists and maps are immutable; every "update" returns a new value.
 
 - A **map** is written `{:k v ...}` and built with `(hash-map :k v ...)`.
-  (pending: `gnusto-024c`)
   Maps keep insertion order for printing and iteration; re-associating an
   existing key keeps its position.
 - `(:k m)` and `(:k m default)` look a key up in a map; `get`, `get-in`,
   `assoc`, `assoc-in`, `dissoc`, `keys`, `vals`, `contains?` work as in
   Clojure.
-- A list is not a map: `(:k '(:k 1))` is a `type-error`. (pending: `gnusto-024c`;
-  nothing in the games uses keyword lists as maps.)
+- A list is not a map: `(:k '(:k 1))` is a `type-error`. (Nothing
+  in the games used keyword lists as maps.)
 - Sequence functions (`first`, `rest`, `count`, `empty?`, `map`, `filter`,
   `reduce`, ...) accept lists, and `nil` as the empty sequence. Strings are not
   sequences; use string functions.

@@ -11,6 +11,7 @@ Every Grue value has exactly one type. The Python representation is:
     symbol    sexpr.Symbol   (only as quoted data)
     entity    Entity         (a str subclass, see below)
     list      list
+    map       gmap.GrueMap   (immutable, insertion-ordered)
     function  expr.GrueFn
 
 ``Entity`` (defined in ``sexpr`` next to the other value classes) is a ``str`` subclass so that every name-keyed table in the Python
@@ -45,6 +46,7 @@ def type_name(v: Any) -> str:
     """The Grue type of a value, for error messages and equality."""
     # Local import: expr imports this module.
     from .expr import GrueFn
+    from .gmap import GrueMap
 
     if v is None:
         return "nil"
@@ -62,7 +64,7 @@ def type_name(v: Any) -> str:
         return "symbol"
     if isinstance(v, (list, tuple)):
         return "list"
-    if isinstance(v, dict):
+    if isinstance(v, GrueMap):
         return "map"
     if isinstance(v, GrueFn):
         return "function"
@@ -79,9 +81,13 @@ def values_equal(a: Any, b: Any) -> bool:
     if ta == "list":
         return len(a) == len(b) and all(values_equal(x, y) for x, y in zip(a, b))
     if ta == "map":
-        return len(a) == len(b) and all(
-            k in b and values_equal(v, b[k]) for k, v in a.items()
-        )
+        if len(a) != len(b):
+            return False
+        for k, v in a.items():
+            found, other = b.lookup(k)
+            if not found or not values_equal(v, other):
+                return False
+        return True
     if ta == "function":
         return a is b
     if ta in ("entity", "string"):

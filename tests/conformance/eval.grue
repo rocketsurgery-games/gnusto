@@ -45,7 +45,7 @@
 ;   keywords       :name
 ;   entities       @name                    bare, with the @
 ;   lists          (a b c)   ()             elements separated by one space
-;   maps           {k v k v}                keys and values printed in order
+;   maps           {k v k v}                keys and values printed in insertion order; {} is empty
 ;   functions      <fn/N>                   N = number of parameters
 ;
 ; Types stay distinct: :open, "open", @open and the list (:open) print differently;
@@ -599,6 +599,182 @@
   :src "(pr-str 1 \"a\" nil)" :expect "1 \"a\" nil")
 (case "pr-str/function"
   :src "(pr-str (fn () 1))" :expect "#<fn>")
+
+; --- maps: a real {:k v} literal (spec section 5) ---
+(case "map/literal"
+  :src "{:a 1 :b 2}" :expect {:a 1 :b 2})
+(case "map/empty"
+  :src "{}" :expect {})
+(case "map/empty-is-not-nil"
+  :src "(= {} nil)" :expect false)
+(case "map/empty-is-not-the-empty-list"
+  :src "(= {} '())" :expect false)
+(case "map/empty-is-truthy"
+  :src "(if {} 1 2)" :expect 1)
+(case "map/values-are-evaluated"
+  :src "{:a (+ 1 2) :b (str \"x\" 1)}" :expect {:a 3 :b "x1"})
+(case "map/keys-are-evaluated"
+  :src "(let ((?k :a)) {?k 1})" :expect {:a 1})
+(case "map/any-value-as-key"
+  :src "{1 :one \"s\" :str @chair :ent}" :setup mock-room :expect {1 :one "s" :str @chair :ent})
+(case "map/odd-form-count-is-a-read-error"
+  :src "{:a}" :error parse-error)
+(case "map/odd-form-count-three"
+  :src "{:a 1 :b}" :error parse-error)
+(case "map/unclosed-is-a-read-error"
+  :src "{:a 1" :error parse-error)
+(case "map/stray-close-brace-is-a-read-error"
+  :src "(list 1 })" :error parse-error)
+(case "map/read-literal"
+  :src "{:a 1 :b (x y)}" :op read :expect ({:a 1 :b (x y)}))
+(case "map/roundtrip"
+  :src "{:a 1 :b \"two\"}" :op roundtrip :expect "{:a 1 :b \"two\"}")
+(case "map/duplicate-key-last-wins"
+  :src "{:a 1 :a 2}" :expect {:a 2})
+(case "map/duplicate-key-keeps-first-position"
+  :src "(keys {:a 1 :b 2 :a 3})" :expect (:a :b))
+(case "map/insertion-order"
+  :src "(keys {:z 1 :a 2 :m 3})" :expect (:z :a :m))
+(case "map/equality-ignores-order"
+  :src "(= {:a 1 :b 2} {:b 2 :a 1})" :expect true)
+(case "map/equality-compares-values"
+  :src "(= {:a 1} {:a 2})" :expect false)
+(case "map/equality-compares-sizes"
+  :src "(= {:a 1} {:a 1 :b 2})" :expect false)
+(case "map/equality-is-type-strict-on-values"
+  :src "(= {:a 1} {:a true})" :expect false)
+(case "map/equality-nested"
+  :src "(= {:a {:b (list 1)}} {:a {:b (list 1)}})" :expect true)
+(case "map/keys-are-type-strict"
+  :src "(get {1 :int} true)" :expect nil)
+(case "map/string-key-is-not-keyword-key"
+  :src "(get {:a 1} \"a\")" :expect nil)
+(case "map/keyword-lookup"
+  :src "(:a {:a 1 :b 2})" :expect 1)
+(case "map/keyword-lookup-missing-is-nil"
+  :src "(:z {:a 1})" :expect nil)
+(case "map/keyword-lookup-default"
+  :src "(:z {:a 1} 99)" :expect 99)
+(case "map/keyword-lookup-nil-value-beats-default"
+  :src "(:a {:a nil} 99)" :expect nil)
+(case "map/keyword-lookup-on-list-is-type-error"
+  :src "(:a '(:a 1))" :error type-error)
+(case "map/keyword-lookup-on-quoted-list-is-type-error"
+  :src "(:foo '(:foo \"bar\" :baz \"qux\"))" :error type-error)
+(case "map/keyword-lookup-on-string-is-type-error"
+  :src "(:a \"abc\")" :error type-error)
+(case "map/hash-map"
+  :src "(hash-map :a 1 :b 2)" :expect {:a 1 :b 2})
+(case "map/hash-map-empty"
+  :src "(hash-map)" :expect {})
+(case "map/hash-map-odd-args"
+  :src "(hash-map :a)" :error arity)
+(case "map/get"
+  :src "(get {:a 1} :a)" :expect 1)
+(case "map/get-default"
+  :src "(get {:a 1} :z 0)" :expect 0)
+(case "map/get-on-nil"
+  :src "(get nil :a 5)" :expect 5)
+(case "map/get-on-list-by-index"
+  :src "(get (list 10 20 30) 1)" :expect 20)
+(case "map/get-on-string-is-type-error"
+  :src "(get \"abc\" 0)" :error type-error)
+(case "map/assoc-adds"
+  :src "(assoc {:a 1} :b 2)" :expect {:a 1 :b 2})
+(case "map/assoc-replaces-in-place"
+  :src "(assoc {:a 1 :b 2} :a 9)" :expect {:a 9 :b 2})
+(case "map/assoc-keeps-position"
+  :src "(keys (assoc {:a 1 :b 2} :a 9))" :expect (:a :b))
+(case "map/assoc-many"
+  :src "(assoc {} :a 1 :b 2)" :expect {:a 1 :b 2})
+(case "map/assoc-on-nil"
+  :src "(assoc nil :a 1)" :expect {:a 1})
+(case "map/assoc-does-not-mutate"
+  :src "(let ((?m {:a 1})) (assoc ?m :b 2) ?m)" :expect {:a 1})
+(case "map/assoc-on-list-is-type-error"
+  :src "(assoc (list 1) :a 1)" :error type-error)
+(case "map/assoc-odd-args"
+  :src "(assoc {} :a)" :error arity)
+(case "map/dissoc"
+  :src "(dissoc {:a 1 :b 2} :a)" :expect {:b 2})
+(case "map/dissoc-missing-key"
+  :src "(dissoc {:a 1} :z)" :expect {:a 1})
+(case "map/dissoc-many"
+  :src "(dissoc {:a 1 :b 2 :c 3} :a :c)" :expect {:b 2})
+(case "map/dissoc-on-nil"
+  :src "(dissoc nil :a)" :expect {})
+(case "map/keys"
+  :src "(keys {:a 1 :b 2})" :expect (:a :b))
+(case "map/keys-of-empty-map"
+  :src "(keys {})" :expect ())
+(case "map/keys-of-nil"
+  :src "(keys nil)" :expect ())
+(case "map/vals"
+  :src "(vals {:a 1 :b 2})" :expect (1 2))
+(case "map/vals-of-empty-map"
+  :src "(vals {})" :expect ())
+(case "map/keys-of-list-is-type-error"
+  :src "(keys (list 1 2))" :error type-error)
+(case "map/contains-true"
+  :src "(contains? {:a 1} :a)" :expect true)
+(case "map/contains-false"
+  :src "(contains? {:a 1} :z)" :expect false)
+(case "map/contains-nil-value"
+  :src "(contains? {:a nil} :a)" :expect true)
+(case "map/contains-on-nil"
+  :src "(contains? nil :a)" :expect false)
+(case "map/count"
+  :src "(count {:a 1 :b 2})" :expect 2)
+(case "map/count-empty"
+  :src "(count {})" :expect 0)
+(case "map/get-in"
+  :src "(get-in {:a {:b 1}} '(:a :b))" :expect 1)
+(case "map/get-in-missing-is-nil"
+  :src "(get-in {:a {:b 1}} '(:a :z))" :expect nil)
+(case "map/get-in-missing-default"
+  :src "(get-in {:a {:b 1}} '(:z :b) \"d\")" :expect "d")
+(case "map/get-in-empty-path-is-the-value"
+  :src "(get-in {:a 1} '())" :expect {:a 1})
+(case "map/get-in-through-list-index"
+  :src "(get-in {:a (list 10 20)} '(:a 1))" :expect 20)
+(case "map/get-in-through-a-scalar-is-type-error"
+  :src "(get-in {:a 1} '(:a :b))" :error type-error)
+(case "map/assoc-in"
+  :src "(assoc-in {:a {:b 1}} '(:a :b) 2)" :expect {:a {:b 2}})
+(case "map/assoc-in-creates-maps"
+  :src "(assoc-in {} '(:a :b :c) 1)" :expect {:a {:b {:c 1}}})
+(case "map/assoc-in-on-nil"
+  :src "(assoc-in nil '(:a) 1)" :expect {:a 1})
+(case "map/assoc-in-keeps-siblings"
+  :src "(assoc-in {:a {:x 1} :b 2} '(:a :y) 3)" :expect {:a {:x 1 :y 3} :b 2})
+(case "map/assoc-in-list-index"
+  :src "(assoc-in {:a (list 1 2)} '(:a 1) 9)" :expect {:a (1 9)})
+(case "map/assoc-in-empty-path-is-error"
+  :src "(assoc-in {} '() 1)" :error type-error)
+(case "map/assoc-in-through-scalar-is-type-error"
+  :src "(assoc-in {:a 1} '(:a :b) 2)" :error type-error)
+(case "map/nested-literal"
+  :src "{:a {:b (list 1 2)}}" :expect {:a {:b (1 2)}})
+(case "map/quoted-map-is-data"
+  :src "'{:a b}" :expect {:a b})
+(case "map/quasiquote-unquote"
+  :src "(let ((x 5)) `{:a ,x})" :expect {:a 5})
+(case "map/in-a-list"
+  :src "(list {:a 1} {})" :expect ({:a 1} {}))
+(case "map/map-over-keys"
+  :src "(map (fn (?k) (get {:a 1 :b 2} ?k)) (keys {:a 1 :b 2}))" :expect (1 2))
+(case "map/set-in-property"
+  :src "(let ((m {:a 1})) (get-in (assoc-in m '(:b :c) 2) '(:b :c)))" :expect 2)
+
+; --- printing maps (spec section 4) ---
+(case "map/str-is-readable-inside"
+  :src "(str {:a \"x\" :b nil})" :expect "{:a \"x\" :b nil}")
+(case "map/pr-str"
+  :src "(pr-str {:a 1})" :expect "{:a 1}")
+(case "map/pr-str-empty"
+  :src "(pr-str {})" :expect "{}")
+(case "map/pr-str-nested"
+  :src "(pr-str {:a {:b (list 1 \"c\")}})" :expect "{:a {:b (1 \"c\")}}")
 
 ; --- nothing evaluates to its own name (spec section 2) ---
 (case "name/unbound-all-caps-is-error"

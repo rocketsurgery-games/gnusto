@@ -151,8 +151,7 @@
       ; Death after 5 stages
       ((>= (:freeze-count @player) 5)
         (blocked :reason death
-                 :context ((death true)
-                           (description "You are suffused with a warm, blissful numbness. It is marred only by the knowledge that before you wake again, you will die."))))
+                 :context {:death true :description "You are suffused with a warm, blissful numbness. It is marred only by the knowledge that before you wake again, you will die."}))
       ; Advance freezing
       (true
         (let ((?new-count (+ (:freeze-count @player) 1)))

@@ -84,12 +84,15 @@ true false nil  ; boolean, boolean, nil (read case-insensitively)
 ; Keyword arguments (Clojure-style)
 (form :key1 value1 :key2 value2)
 
-; Keyword as function (Clojure-style)
-(:key obj)         ; lookup :key on obj (error if missing)
-(:key obj default) ; lookup :key, return default if missing
+; Map literal (immutable, insertion-ordered; keys are any value, usually keywords)
+{:a 1 :b "two"}    ; an odd number of forms is a read error
+{}                 ; the empty map (truthy, like every non-nil value)
 
-; Result/response maps
-(outcome :status blocked :reason locked)
+; Keyword as function (Clojure-style)
+(:key m)           ; lookup :key in map m (nil if absent)
+(:key m default)   ; lookup :key, return default if absent
+(:key @obj)        ; read property :key of an entity
+(:key '(:key 1))   ; type-error: a list is not a map
 ```
 
 ### String Syntax
@@ -443,12 +446,12 @@ an action targets the object (or references it via `:with`, etc.).
         (blocked :reason locked-from-outside))
 
       (true
-        (success :context ((note auto-closing)))))
+        (success :context {:note "auto-closing"})))
 
     :unlock (cond
       ((and (:outside (loc (player))) (= ?with @master-key))
         (blocked :reason wrong-key-type
-                 :context ((detail electronic-lock))))
+                 :context {:detail "electronic-lock"}))
 
       ((:outside (loc (player)))
         (blocked :reason locked-from-outside))
@@ -472,9 +475,9 @@ an action targets the object (or references it via `:with`, etc.).
 
 **Clause structure:**
 Each `cond` clause is `(CONDITION OUTCOME-FORM)` where OUTCOME-FORM is one of:
-- `(success :context (...))` - action succeeds with no state change
+- `(success :context {...})` - action succeeds with no state change
 - `'((effect ...) (success))` - action succeeds with effects (quoted list)
-- `(blocked :reason SYMBOL :context (...))` - action fails with semantic reason
+- `(blocked :reason SYMBOL :context {...})` - action fails with semantic reason
 - `(redirect :action EXPR)` - delegate to another action
 - `(default :action EXPR)` - fall through to default behavior
 
@@ -502,15 +505,15 @@ The `?topic` binding contains the topic being discussed.
   :behaviors (
     :ask-about (cond
       ((= ?topic @keys)
-        (success :context ((response "Keys? I've got the master key for the building."))))
+        (success :context {:response "Keys? I've got the master key for the building."}))
       ((= ?topic @food)
-        (success :context ((response "I'm starving. Got anything to eat?"))))
+        (success :context {:response "I'm starving. Got anything to eat?"}))
       (true
         (blocked :reason unknown-topic)))
 
     :tell-about (cond
       ((= ?topic @assignment)
-        (success :context ((response "I don't care about your homework."))))
+        (success :context {:response "I don't care about your homework."}))
       (true
         (blocked :reason not-interested)))))
 ```
@@ -544,12 +547,12 @@ The world model:
 ; Success
 (result :outcome success
         :effects-applied ("moved @key to @player")
-        :context ((first-time true)))
+        :context {:first-time true})
 
 ; Blocked
 (result :outcome blocked
         :reason locked
-        :context ((lock-type electronic)))
+        :context {:lock-type "electronic"})
 
 ; Error (unknown object, undeclared property write, uncaught exception, etc.)
 (result :outcome error
@@ -616,8 +619,7 @@ Events are commonly used to alter behavior based on ongoing situations:
       ; Hacker blocks turning off PC while helping
       ((queued? hacker-helps)
         (blocked :reason hacker-interference
-                 :context ((blocker @hacker)
-                           (message "You'll mung the bits, chomper!"))))
+                 :context {:blocker @hacker :message "You'll mung the bits, chomper!"}))
       (true
         '((set ?self :power false) (success))))))
 ```
@@ -633,16 +635,16 @@ to ZIL's interrupt routines (`I-HACKER-HELPS`, `I-FOOD-HINT`, etc.).
   :on-turn (cond
     ((= (:help-stage @hacker) 0)
       '((set @hacker :help-stage 1)
-        (success :context ((stage 1) (description "The hacker glances at your screen...")))))
+        (success :context {:stage 1 :description "The hacker glances at your screen..."})))
     ((= (:help-stage @hacker) 1)
       '((set @hacker :help-stage 2)
-        (success :context ((stage 2) (description "The hacker leans closer...")))))
+        (success :context {:stage 2 :description "The hacker leans closer..."})))
     ((= (:help-stage @hacker) 2)
       '((set @hacker :help-stage 3)
-        (success :context ((stage 3) (description "The hacker starts typing...")))))
+        (success :context {:stage 3 :description "The hacker starts typing..."})))
     (true
       '((dequeue hacker-helps) (move @hacker @terminal-room)
-        (success :context ((stage 4) (description "The hacker finishes and steps back.")))))))
+        (success :context {:stage 4 :description "The hacker finishes and steps back."})))))
 ```
 
 **Event structure:**
@@ -671,9 +673,9 @@ interrupts running every turn.
 ; Multi-stage cutscene (use object property for counter)
 (event cutscene
   :on-turn (cond
-    ((= (:stage @game) 0) '((set @game :stage 1) (success :context ((stage 1)))))
-    ((= (:stage @game) 1) '((set @game :stage 2) (success :context ((stage 2)))))
-    (true '((dequeue cutscene) (success :context ((complete true)))))))
+    ((= (:stage @game) 0) '((set @game :stage 1) (success :context {:stage 1})))
+    ((= (:stage @game) 1) '((set @game :stage 2) (success :context {:stage 2})))
+    (true '((dequeue cutscene) (success :context {:complete true})))))
 
 ; Delayed event (re-queues itself with countdown)
 (event reminder
@@ -681,14 +683,14 @@ interrupts running every turn.
     ((< (:hint-count @game) 3)
       '((set @game :hint-count (+ (:hint-count @game) 1))
         (queue reminder 5)
-        (success :context ((hint "Don't forget the key...")))))
+        (success :context {:hint "Don't forget the key..."})))
     (true
       '((dequeue reminder) (success)))))
 
 ; Location-gated event
 (event room-atmosphere
   :location @dark-cave
-  :on-turn (success :context ((ambience "Water drips in the darkness..."))))
+  :on-turn (success :context {:ambience "Water drips in the darkness..."}))
 ```
 
 ### Time and Turns
@@ -754,16 +756,16 @@ live from turn 1 without a game having to bootstrap it from a room `:on-enter`.
 (victory
   :when (and (>= (:score @player) 100)
              (:defeated-evil @player))
-  :context ((ending good)))
+  :context {:ending "good"})
 
 (defeat eaten-by-grue
   :when (:dead @player)                ; set by the grue-lurks hazard's (death true) context
-  :context ((death-type grue)))
+  :context {:death-type "grue"})
 
 (defeat fell-in-pit
   :when (and (= (loc @player) @dark-pit)
              (not (:tied @rope)))
-  :context ((death-type falling)))
+  :context {:death-type "falling"})
 ```
 
 ## LLM Integration
@@ -787,7 +789,7 @@ User: "Can I unlock it?"
 
 LLM tries: `(do :verb unlock :object @outside-door :with @key)`
 
-World returns: `(result :outcome blocked :reason wrong-key-type :context ((detail electronic-lock)))`
+World returns: `(result :outcome blocked :reason wrong-key-type :context {:detail "electronic-lock"})`
 
 LLM: "You try your key, but this appears to be an electronic lock - a physical key won't work."
 
@@ -940,7 +942,7 @@ Rooms can define special behaviors that intercept or respond to player actions:
       (cond
         ((= ?from-room @platform-room)
           '((queue hacker-helps)
-            (success :context ((nightmare-wake true)))))
+            (success :context {:nightmare-wake true})))
         (true (success))))
 
     ; Intercept actions - can block or allow them to proceed
@@ -1015,10 +1017,10 @@ room-global state (lights, flood, power), while an object selector keys only on
 its own state; per-object state is shown as separate floated panels, never baked
 into the room. See [`render.md`](render.md) for the full pipeline and design.
 
-#### `(victory :when EXPR :context (...))`
+#### `(victory :when EXPR :context {...})`
 Win condition. The `:when` expression is evaluated each turn.
 
-#### `(defeat NAME :when EXPR :context (...))`
+#### `(defeat NAME :when EXPR :context {...})`
 Lose condition. Named for narrative purposes.
 
 #### `(default VERB (cond ...))`
@@ -1184,7 +1186,7 @@ defines a scoped value visible only within that entity's behaviors.
   (def key-required @master-key)
 
   :behaviors (
-    :examine (fn () (success :context ((description door-desc))))))
+    :examine (fn () (success :context {:description door-desc}))))
 ```
 
 Entity-scoped `def` and `defn` can appear anywhere in the entity body (before
@@ -1321,9 +1323,9 @@ Conditional threading (last position). Like `cond->` but threads as LAST argumen
 #### Outcome Forms: `(success ...)`, `(blocked ...)`, `(redirect ...)`, `(default ...)`
 Outcome declarations within `cond` clauses. Can be returned directly or as part of
 a quoted effect list:
-- `(success :context (...))` - Action succeeds with no effects
+- `(success :context {...})` - Action succeeds with no effects
 - `'((effect ...) (success))` - Action succeeds with effects (quoted list)
-- `(blocked :reason SYMBOL :context (...))` - Action fails with semantic reason
+- `(blocked :reason SYMBOL :context {...})` - Action fails with semantic reason
 - `(redirect :action EXPR)` - Delegate to another action
 - `(default :action EXPR)` - Fall through to default, optionally with explicit action
 
@@ -1434,13 +1436,35 @@ Generate integer sequence (Clojure-style).
 
 #### `(:keyword OBJ [DEFAULT])` — Property Access
 Keyword as function (Clojure-style). **This is the preferred way to read properties.**
-Works for runtime properties and quoted keyword-value lists.
+Works on entities (runtime properties) and on maps. A list is not a map: looking
+a keyword up in a list is a `type-error`.
 ```scheme
 (:timer @microwave)                 ; => 0 (read property)
 (:heat @food)                       ; => 12 (read property)
 (:missing @obj "default")           ; => "default" (with fallback)
-(:foo '(:foo "bar" :baz "qux"))     ; => "bar" (quoted list lookup)
+(:foo {:foo "bar" :baz "qux"})      ; => "bar" (map lookup)
 ```
+
+#### Maps: `{:k v}`, `hash-map`, `get`, `assoc`, `dissoc`, `keys`, `vals`, `contains?`, `get-in`, `assoc-in`
+A map is immutable and keeps insertion order for printing and iteration;
+re-associating an existing key keeps its position. Keys compare with `=`, so
+`1` and `true` are different keys. `nil` counts as the empty map.
+```scheme
+{:a 1 :b 2}                         ; literal: keys and values are evaluated
+(hash-map :a 1 :b 2)                ; same map
+(get m :a)  (get m :z 0)            ; value, or the default (nil if none)
+(assoc m :c 3)                      ; => {:a 1 :b 2 :c 3} (m is unchanged)
+(dissoc m :a)                       ; => {:b 2}
+(keys m)  (vals m)                  ; => (:a :b)  (1 2)
+(contains? m :a)                    ; => true (even if the value is nil)
+(count m)                           ; => number of entries
+(get-in m '(:a :b))                 ; nested lookup; nil/default if any step is missing
+(assoc-in m '(:a :b) 1)             ; => {:a {:b 1} ...}, creating maps as needed
+(= {:a 1 :b 2} {:b 2 :a 1})         ; => true (order does not matter)
+```
+`(set-in @obj (:prop key ...) value)` is `assoc-in` on a property's value.
+Terminator `:context` takes a map whose keys are keywords:
+`(success :context {:description "..." :stage 2})`.
 
 For writing properties, use the `(set @obj :prop value)` effect in a quoted list:
 ```scheme

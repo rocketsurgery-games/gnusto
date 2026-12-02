@@ -14,10 +14,9 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (if (= (loc @maintenance-man) @floor-waxer)
+        {:description (if (= (loc @maintenance-man) @floor-waxer)
             "A maintenance man is here, riding a floor waxer."
-            "A disabled floor waxer looms nearby.")))))
+            "A disabled floor waxer looms nearby.")}))
 
     :examine (fn ()
       `((focus @floor-waxer
@@ -182,7 +181,7 @@
       (cond
         ((= (loc ?self) (loc @player))
           (success :context
-            ((description "The floor here is covered with slippery, messy floor wax."))))
+            {:description "The floor here is covered with slippery, messy floor wax."}))
         (true (success))))
 
     :examine (fn ()
@@ -231,10 +230,9 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "There is a "
+        {:description (str "There is a "
                (if (:rmung ?self) "formerly " "")
-               "glass-fronted emergency cabinet here.")))))
+               "glass-fronted emergency cabinet here.")}))
 
     :examine (fn ()
       `((focus @emergency-cabinet
@@ -437,7 +435,7 @@
             (if (>= ?new-count 3)
               `((set @maintenance-man :attack-count ,?new-count)
                 (narrate "The maintenance man grabs you by the throat and lifts you off the ground with one hand. The hand feels very cold. Just as you expire, you realize you have never seen him blink.")
-                (blocked :reason death :context ((death true))))
+                (blocked :reason death :context {:death true}))
               `((set @maintenance-man :attack-count ,?new-count)
                 (queue maint-attack)
                 (narrate "The maintenance man stares with maniacal intensity at your throat.")

@@ -220,8 +220,7 @@
         '((dequeue dam-flood) (set @player :flood-level 0) (success)))
       ((>= (:flood-level @player) 4)
         (blocked :reason death
-                 :context ((death true)
-                           (description "The water has risen over your head. I'm afraid you have drowned yourself."))))
+                 :context {:death true :description "The water has risen over your head. I'm afraid you have drowned yourself."}))
       (true
         (let ((?n (+ (:flood-level @player) 1)))
           `((set @player :flood-level ,?n)

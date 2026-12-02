@@ -26,12 +26,11 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "This corridor is lined with closed, dark offices. At the south end of the corridor
+        {:description (str "This corridor is lined with closed, dark offices. At the south end of the corridor
           is a door with a light shining behind it. "
             (if (:open @alchemy-door)
                 "The door is open."
-                "There is something written on the door."))))))
+                "There is something written on the door."))}))
 
     :on-enter (fn (?from-room)
       (cond
@@ -55,12 +54,11 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "This office is clinically clean, shiny, and modern. It looks like something out of a science fiction movie. "
+        {:description (str "This office is clinically clean, shiny, and modern. It looks like something out of a science fiction movie. "
                (if (:open @alchemy-door)
                  "An open"
                  "A closed")
-               " door to the north leads back into the corridor and an archway opens to the south.")))))
+               " door to the north leads back into the corridor and an archway opens to the south.")}))
 
     :on-enter (fn (?from-room)
       (cond
@@ -85,13 +83,12 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str (if (not (:dead @professor))
+        {:description (str (if (not (:dead @professor))
                  "The lab is an ultramodern, fully equipped chemistry lab. Unfortunately, or perhaps fortunately, you aren't a chemistry major, so the equipment might as well be magical."
                  "The lab is a shambles. It looks like something red and sticky has been spread over the walls, ceiling, and floor. Much of the equipment, particularly that near the center of the room, has been destroyed.")
                (if (:moved @lab-bench)
                  (str " There is " (if (:open @alchemy-trap-door) "an open " "a closed ") "metal plate in the floor.")
-                 ""))))))
+                 ""))}))
 
     ; Start the ritual when entering with the professor
     :on-enter (fn (?from)
@@ -125,10 +122,9 @@
   :behaviors (
     :describe (fn ()
       (success :context
-        ((description
-          (str "This is a tunnel whose walls are cinderblock, with a concrete floor and ceiling. A metal ladder leads up to "
+        {:description (str "This is a tunnel whose walls are cinderblock, with a concrete floor and ceiling. A metal ladder leads up to "
                (if (:open @alchemy-trap-door) "an open " "a closed ")
-               "metal plate in the ceiling, and the tunnel continues north, where the cinderblock walls become brick.")))))))
+               "metal plate in the ceiling, and the tunnel continues north, where the cinderblock walls become brick.")}))))
 
 ; === Exit Barriers ===
 
@@ -588,7 +584,7 @@
         ((= ?tool @knife)
           '((set ?self :rmung true)
             (narrate "You cut the outer lines of the pentagram. It no longer completely encloses you.")
-            (success :context ((prof-reacts true)))))
+            (success :context {:prof-reacts true})))
         ((or (:weapon ?tool) (:tool ?tool))
           `((narrate ,(str "The " (desc ?tool) " passes over the chalk line, but doesn't have any effect on it.")) (success)))
         (true
@@ -807,13 +803,12 @@
     :describe (fn ()
       (cond
         ((:dead @professor)
-          (success :context ((description nil))))  ; Don't describe dead professor
+          (success :context {:description nil}))  ; Don't describe dead professor
         (true
           (success :context
-            ((description
-              (str "The professor is "
+            {:description (str "The professor is "
                    (if (> (:ritual-stage @professor) 2) "performing a strange ritual " "")
-                   "here.")))))))
+                   "here.")}))))
 
     :examine (fn ()
       (cond
@@ -1197,7 +1192,7 @@
               `((dequeue professor-ritual)
                 (narrate ,stage8-death)
                 (blocked :reason death :render :stage8-death
-                         :context ((death true)))))
+                         :context {:death true})))
 
             ; Player escaped = survive
             (true

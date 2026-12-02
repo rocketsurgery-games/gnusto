@@ -40,7 +40,7 @@ from typing import Any, Callable
 
 from grue import GrueWorld
 from grue.runtime import GrueRuntime, GameState
-from grue.sexpr import SList
+from grue.sexpr import SList, SMap
 
 
 # A canonical concrete state: the frozenset of (variable-key, value) pairs over
@@ -64,7 +64,7 @@ def _hashable(v: Any) -> Any:
         return tuple(_hashable(x) for x in v)
     if isinstance(v, dict):
         return tuple(sorted((k, _hashable(x)) for k, x in v.items()))
-    return v
+    return v  # GrueMap is immutable and hashable
 
 
 def fingerprint(
@@ -122,7 +122,7 @@ def _literal_args(body: Any) -> list[Any]:
     seen: set[tuple] = set()
 
     def walk(e: Any) -> None:
-        if isinstance(e, SList):
+        if isinstance(e, (SList, SMap)):
             for item in e.items:
                 walk(item)
             return

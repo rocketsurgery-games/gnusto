@@ -364,7 +364,7 @@ class ReplEvaluator:
         room = self.runtime.get_player_room()  # Use room, not immediate location
         desc = self._base_eval.eval(parse("(room-description)"))
         visible = self.runtime.get_room_level_objects()
-        exits = self._base_eval.eval(parse("(exits)"))
+        exits = dict(self._base_eval.eval(parse("(exits)")).items())
         vehicle = self.runtime.get_player_vehicle()
         return LocationResult(
             room=room, description=desc, visible=visible, exits=exits, vehicle=vehicle
@@ -385,7 +385,7 @@ class ReplEvaluator:
         return InventoryResult(items=self._base_eval.eval(parse("(inventory)")))
 
     def _cmd_exits(self, expr: SList) -> ExitsResult:
-        return ExitsResult(exits=self._base_eval.eval(parse("(exits)")))
+        return ExitsResult(exits=dict(self._base_eval.eval(parse("(exits)")).items()))
 
     def _cmd_state(self, expr: SList) -> StateResult:
         return StateResult(runtime=self.runtime)
@@ -804,7 +804,7 @@ def main():
             print("\n*** VICTORY! ***")
             if world.victory and world.victory.context:
                 for key, val in world.victory.context:
-                    print(f"  {key}: {val}")
+                    print(f"  {key}: {readable(val)}")
 
         defeat = runtime.check_defeat()
         if defeat:

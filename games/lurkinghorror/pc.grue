@@ -58,7 +58,7 @@
       (cond
         ((queued? hacker-helps)
           (redirect :action (do @pc :unplug)
-                    :context ((hacker-blocks true))))
+                    :context {:hacker-blocks true}))
         ((prop ?self unplugged)
           (default))  ; Normal take when already unplugged
         ((:powered ?self)
@@ -109,7 +109,7 @@
       (cond
         ((queued? hacker-helps)
           (blocked :reason hacker-interference
-                   :context ((blocker @hacker))
+                   :context {:blocker @hacker}
                    :message "The hacker stops you. \"You'll mung the bits, chomper!\""))
         ((not (:powered ?self))
           (blocked :reason already-off :message "It's already off."))
@@ -140,7 +140,7 @@
           (blocked :reason already-unplugged :message "It's already unplugged."))
         ((queued? hacker-helps)
           (blocked :reason hacker-interference
-                   :context ((blocker @hacker))
+                   :context {:blocker @hacker}
                    :message "The hacker stops you. \"You'll mung the bits, chomper!\""))
         ((:powered ?self)
           ; Unplug while on: turn off first, reset login state

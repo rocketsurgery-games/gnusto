@@ -11,7 +11,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
-from .sexpr import parse, SList, Symbol, Keyword, SExpr, Entity, entity
+from .gmap import GrueMap
+from .sexpr import parse, SList, SMap, Symbol, Keyword, SExpr, Entity, entity
 
 if TYPE_CHECKING:
     from .runtime import GrueRuntime
@@ -67,6 +68,11 @@ def _format_value(value: Any) -> str:
         return str(value)
     elif isinstance(value, Symbol):
         return f"'{value.name}"
+    elif isinstance(value, Keyword):
+        return f":{value.name}"
+    elif isinstance(value, GrueMap):
+        pairs = " ".join(f"{_format_value(k)} {_format_value(v)}" for k, v in value.items())
+        return "{" + pairs + "}"
     elif isinstance(value, str):
         return f'"{_escape_string(value)}"'
     elif isinstance(value, list):
@@ -188,6 +194,8 @@ def _parse_value(expr: SExpr) -> Any:
         return expr
     elif isinstance(expr, (int, float)):
         return expr
+    elif isinstance(expr, SMap):
+        return GrueMap([(_parse_value(k), _parse_value(v)) for k, v in expr.pairs()])
     elif isinstance(expr, SList):
         # 'name is a symbol value
         if (

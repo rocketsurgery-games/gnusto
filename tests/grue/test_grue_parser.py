@@ -222,8 +222,7 @@ class TestBehaviorParsing:
           :behaviors (
             :open (fn ()
               (cond
-                (true (success :context ((mechanism push-bar)
-                                         (note auto-closing))))))))
+                (true (success :context {:mechanism "push-bar" :note "auto-closing"}))))))
         """
         world = parse_grue(source)
 
@@ -260,7 +259,7 @@ class TestVictoryDefeat:
         source = """
         (victory
           :when (= (loc @PLAYER) @ENDROOM)
-          :context ((ending good)))
+          :context {:ending "good"})
         """
         world = parse_grue(source)
 
@@ -274,7 +273,7 @@ class TestVictoryDefeat:
         (defeat EATEN-BY-GRUE
           :when (and (not (room-has-flag? "lit"))
                      (not (held? @LAMP)))
-          :context ((death-type grue)))
+          :context {:death-type "grue"})
         """
         world = parse_grue(source)
 
@@ -365,7 +364,7 @@ class TestErrors:
 
     def test_missing_victory_when(self):
         """Victory without :when raises error."""
-        source = "(victory :context ((ending good)))"
+        source = '(victory :context {:ending "good"})'
         with pytest.raises(GrueParseError) as exc:
             parse_grue(source)
         assert "requires :when" in str(exc.value)

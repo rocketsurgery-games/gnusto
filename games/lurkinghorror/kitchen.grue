@@ -297,12 +297,12 @@
             (dequeue microwave-running)
             ,@(heat-microwave-contents-effects)
             (narrate "The microwave stops.")
-            (success :context ((timer-display "0:00"))))
+            (success :context {:timer-display "0:00"}))
           `((set @microwave :timer ,new-timer)
             ,@(heat-microwave-contents-effects)
-            (success :context ((timer-display ,(str (/ new-timer 60) ":"
+            (success :context {:timer-display ,(str (/ new-timer 60) ":"
                                                     (if (< (mod new-timer 60) 10) "0" "")
-                                                    (mod new-timer 60)))))))))
+                                                    (mod new-timer 60))})))))
 
 ; === Cooling Event ===
 ; Items with a :heat property cool down over time when not being heated.
