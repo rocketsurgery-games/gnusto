@@ -12,6 +12,7 @@ depends_on:
 - gnusto-a0d0
 - gnusto-0c74
 - gnusto-7602
+- gnusto-01b9
 tags:
 - rust
 ---
