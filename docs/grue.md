@@ -1805,6 +1805,14 @@ works in `(assert ...)` via the evaluator fallback.
 
 Setup can use any standard effect: `move`, `set`, `inc`, `queue`, `dequeue`, `take`, `expose`.
 
+### Golden traces (`grue-test --trace`)
+
+`grue-test games/ --trace DIR` also writes a deterministic per-step JSONL trace
+(action, outcome, output, effects, and a sha256 digest of the full game state
+after every step) for each test file; `--trace-full-state` inlines the state
+dump. The traces are the conformance oracle for the Rust port. The format is
+specified in [conformance.md](conformance.md).
+
 ## Open Questions
 
 1. **NPC modeling** - Are NPCs just objects with PERSON flag and behaviors for

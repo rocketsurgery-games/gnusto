@@ -1,0 +1,12 @@
+; Conformance fixture: a world whose top level defines functions, to check that
+; world-level `defn`s are callable from eval (and from each other).
+
+(world :name "Conformance world defns" :player @player)
+
+(defn is-equal? (a b) (= a b))
+(defn inner () 42)
+(defn outer () (inner))
+
+(room @lobby :description "A lobby")
+
+(object @player :location @lobby :properties (:person true))

@@ -61,6 +61,12 @@ assert around it; intended refusals are `blocked`, not `error`. (yak gnusto-160b
 **Setup effects** run as real mutations: `move`, `set`, `inc`, `queue`,
 `dequeue`, `take`. Use them to reconstruct precise state deterministically.
 
+**Golden traces.** `grue-test games/ --trace DIR` writes one deterministic
+`.jsonl` per test file (every step's result, output, and a full-state sha256;
+`--trace-full-state` inlines the dump). Run it before and after an engine
+change and `diff -r` the directories to see exactly what drifted beyond what the
+assertions check. Format: `docs/conformance.md`.
+
 ## Multi-turn: use `(until PRED (wait))`, not fixed wait counts
 
 Timed mechanics have fragile turn counts (elevator scan, cook timers, cutscene

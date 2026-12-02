@@ -78,6 +78,7 @@ from ..expr import EffectExecutor, EvalError, ExprEvaluator, is_truthy
 from ..parser import GrueWorld, load_grue
 from ..runtime import ActionResult, GrueRuntime
 from ..sexpr import Keyword, SExpr, SList, Symbol, parse, parse_all, to_string
+from .trace import TraceWriter, encode_result
 
 
 @dataclass
@@ -122,8 +123,15 @@ class TestRunner:
     Each test gets a fresh copy of the world state.
     """
 
-    def __init__(self, world: GrueWorld):
+    def __init__(self, world: GrueWorld, tracer: TraceWriter | None = None):
         self.world = world
+        # Optional per-step trace sink (grue-test --trace). Tracing only
+        # observes: it never changes what runs or how a test is judged.
+        self.tracer = tracer
+        # Per-turn event results of the last (wait)/(advance), and the number of
+        # loop iterations of the last (until ...), both only read by the trace.
+        self._wait_turns: list[list[ActionResult]] = []
+        self._until_iterations = 0
         # Shared function definitions across tests
         self._functions: dict[str, tuple[list[str], SExpr]] = {}
         # Global definitions (def name value) for action lists etc.
@@ -131,7 +139,7 @@ class TestRunner:
         # Last action result (for result predicates in assert)
         self._last_result: ActionResult | None = None
 
-    def run_test(self, test_form: SList) -> TestResult:
+    def run_test(self, test_form: SList, trace_name: str | None = None) -> TestResult:
         """
         Run a (test ...) form.
 
@@ -158,7 +166,13 @@ class TestRunner:
         else:
             test_name = to_string(name)
 
-        return self._run_test_impl(test_form, test_name)
+        tracer = self.tracer
+        if tracer is None:
+            return self._run_test_impl(test_form, test_name)
+        tracer.begin_test(trace_name or test_name)
+        result = self._run_test_impl(test_form, test_name)
+        tracer.end_test(result.passed, result.failures, result.error)
+        return result
 
     def _run_test_impl(self, test_form: SList, test_name: str) -> TestResult:
         """Run sequential test: (test NAME :setup S (do ...) (assert ...) ...)"""
@@ -200,11 +214,27 @@ class TestRunner:
         all_failures: list[str] = []
         self._last_result = None  # Reset for this test
 
+        tracer = self.tracer
+        if tracer is not None:
+            tracer.attach(runtime)
+            tracer.record("start")
+
         try:
-            for effect in setup_effects:
-                executor.execute(effect)
+            for setup_idx, effect in enumerate(setup_effects, 1):
+                if tracer is not None:
+                    tracer.at = f"setup.{setup_idx}"
+                try:
+                    executor.execute(effect)
+                except Exception as e:
+                    if tracer is not None:
+                        tracer.record("setup", effect, error=str(e))
+                    raise
+                if tracer is not None:
+                    tracer.record("setup", effect, error=None)
 
             for form_idx, form in enumerate(forms, 1):
+                if tracer is not None:
+                    tracer.at = str(form_idx)
                 failures = self._run_form(runtime, executor, form, form_idx)
                 all_failures.extend(failures)
 
@@ -231,9 +261,22 @@ class TestRunner:
         if form_type == "do":
             return self._run_do(runtime, form, form_idx)
         elif form_type == "assert":
-            return self._run_assert(runtime, form, form_idx)
+            failures = self._run_assert(runtime, form, form_idx)
+            if self.tracer is not None:
+                self.tracer.record(
+                    "assert", form, passed=not failures, failures=list(failures)
+                )
+            return failures
         elif form_type == "until":
-            return self._run_until(runtime, form, form_idx)
+            failures = self._run_until(runtime, form, form_idx)
+            if self.tracer is not None:
+                self.tracer.at = str(form_idx)
+                self.tracer.iter = None
+                self.tracer.record(
+                    "until", form, iterations=self._until_iterations,
+                    passed=not failures, failures=list(failures),
+                )
+            return failures
         elif form_type in ("wait", "advance"):
             try:
                 self._last_result = self._execute_action(runtime, form)
@@ -255,7 +298,14 @@ class TestRunner:
                 from ..runtime import EffectExecutor
 
                 executor = EffectExecutor(runtime)
-                executor.execute(form)
+                try:
+                    executor.execute(form)
+                except Exception as e:
+                    if self.tracer is not None:
+                        self.tracer.record("effect", form, error=str(e))
+                    raise
+                if self.tracer is not None:
+                    self.tracer.record("effect", form, error=None)
                 return []
             except Exception as e:
                 return [f"Form {form_idx}: Setup error - {e}"]
@@ -329,6 +379,8 @@ class TestRunner:
             if not isinstance(action, SList):
                 failures.append(f"Run {form_idx}.{i}: Invalid action (not a list)")
                 continue
+            if self.tracer is not None:
+                self.tracer.at = f"{form_idx}.{i}"
             try:
                 self._last_result = self._execute_action(runtime, action)
                 failures.extend(self._fail_on_engine_error(f"{form_idx}.{i}"))
@@ -439,6 +491,7 @@ class TestRunner:
 
         evaluator = ExprEvaluator(runtime, self._functions)
 
+        self._until_iterations = 0
         for iteration in range(max_iterations):
             # Check if condition is met
             try:
@@ -449,7 +502,11 @@ class TestRunner:
                 return failures
 
             # Execute all actions in the loop body
+            self._until_iterations = iteration + 1
             for i, action in enumerate(actions, 1):
+                if self.tracer is not None:
+                    self.tracer.at = f"{until_idx}.{i}"
+                    self.tracer.iter = iteration + 1
                 if not isinstance(action, SList):
                     failures.append(f"Until {until_idx}.{i}: Invalid action")
                     continue
@@ -467,6 +524,28 @@ class TestRunner:
         return failures
 
     def _execute_action(self, runtime: GrueRuntime, action: SExpr) -> ActionResult:
+        """Execute an action form and return the result (recording a trace step)."""
+        tracer = self.tracer
+        if tracer is None:
+            return self._execute_action_impl(runtime, action)
+        kind = "action"
+        if isinstance(action, SList) and len(action) > 0 and isinstance(action[0], Symbol):
+            kind = action[0].name
+        self._wait_turns = []
+        try:
+            result = self._execute_action_impl(runtime, action)
+        except Exception as e:
+            tracer.record(kind, action, result=None, error=str(e))
+            raise
+        fields: dict[str, Any] = {"result": encode_result(result), "error": None}
+        if kind in ("wait", "advance"):
+            fields["turns"] = [
+                [encode_result(r) for r in turn] for turn in self._wait_turns
+            ]
+        tracer.record(kind, action, **fields)
+        return result
+
+    def _execute_action_impl(self, runtime: GrueRuntime, action: SExpr) -> ActionResult:
         """Execute an action form and return the result."""
         if not isinstance(action, SList) or len(action) == 0:
             raise EvalError(f"Invalid action: {action}")
@@ -529,6 +608,7 @@ class TestRunner:
             last: ActionResult | None = None
             for _ in range(count):
                 results = runtime.process_events()
+                self._wait_turns.append(results)
                 for r in results:
                     # Surface the FIRST event error across all turns so a fired
                     # event that throws can't be silently swallowed (gnusto-160b).
@@ -962,7 +1042,7 @@ class TestRunner:
 
             # Create new test form and run it
             merged_test = SList(new_items)
-            result = self.run_test(merged_test)
+            result = self.run_test(merged_test, trace_name=full_name)
 
             # Update the name to include group prefix
             result.name = full_name
@@ -1026,7 +1106,9 @@ class _DummyState:
 
 
 def run_tests(
-    world_path: str | Path, test_path: str | Path | None = None
+    world_path: str | Path,
+    test_path: str | Path | None = None,
+    tracer: TraceWriter | None = None,
 ) -> TestSuiteResult:
     """
     Run tests against a world.
@@ -1054,7 +1136,7 @@ def run_tests(
 
     test_source = test_path.read_text()
 
-    runner = TestRunner(world)
+    runner = TestRunner(world, tracer=tracer)
     results = runner.run_suite(test_source)
 
     return TestSuiteResult(

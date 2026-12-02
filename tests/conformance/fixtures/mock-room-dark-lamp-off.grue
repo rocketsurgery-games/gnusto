@@ -1,0 +1,16 @@
+; Conformance fixture: mock-room, but the terminal room is dark.
+; The flashlight (carried by the player) is OFF. Used by the light-check cases.
+
+(world :name "Conformance mock room, dark, lamp off" :player @player)
+
+(room @terminal-room
+  :description "A dark terminal room."
+  :properties (:lit false))
+
+(object @player
+  :location @terminal-room
+  :properties (:score 0 :moves 0))
+
+(object @flashlight
+  :location @player
+  :properties (:takeable true :light true :on false))
