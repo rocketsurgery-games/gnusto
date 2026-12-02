@@ -9,6 +9,7 @@ parent: gnusto-aef4
 tags:
 - rust
 - lang
+needs: human
 ---
 
 Python's type model leaks into Grue equality and arithmetic:
@@ -17,3 +18,25 @@ Python's type model leaks into Grue equality and arithmetic:
 - Quoted symbols, strings and entity refs are all `str`: `(= 'foo "foo")` is true, an entity is any string starting with `@`, and unknown `@x` or ALL-CAPS symbols evaluate to themselves (`expr.py:65-85`, `1166-1169`).
 
 Decide the intended semantics (lean: Clojure-like, `true` ≠ `1`, arithmetic on bools is an error, entity is its own value type, symbol ≠ string, unknown bare symbols are an error except `@entity`), make the Python runtime follow them, and fix the games. Needs a design discussion before implementing.
+
+#### 2026-12-02T03:21:40Z
+
+*rust-port-planner · kind: ask · needs: human*
+
+asked: needs human
+
+Which value semantics should Grue have? Today they're CPython's:
+
+- `(= 1 true)` is true and `(+ true 1)` is 2.
+- `(= 'foo "foo")` is true.
+- An entity is any string starting with `@`.
+- An unknown bare `FOO` or `@foo` symbol evaluates to itself.
+
+Lean (Clojure-like):
+
+- `true` ≠ `1`, and arithmetic on bools is an error.
+- An entity is its own value type, equal only to the same entity.
+- A symbol ≠ a string.
+- An unknown bare symbol is an unbound-symbol error. `@entity` literals stay self-evaluating.
+
+Before changing anything I'd grep the games for code that relies on the current behaviour, ALL-CAPS self-evaluation in converted ZIL especially. Which of these do you want, and is the self-evaluating ALL-CAPS fallback something converted games still need?
