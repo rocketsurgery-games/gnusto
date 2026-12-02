@@ -163,7 +163,9 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   -- -D warnings` and `cargo test --workspace`. It must pass before committing. The
   Python-vs-Rust conformance diff gets added to it later. It first runs
   `scripts/sexpr_fixtures.py` (via `uv`), which regenerates the gitignored
-  `crates/grue-syntax/tests/fixtures/` that the `grue-syntax` round-trip test compares against.
+  `crates/grue-syntax/tests/fixtures/` that the `grue-syntax` round-trip test compares against. It then runs `scripts/dump_world.py`, which writes the gitignored
+  `crates/grue/tests/fixtures/<game>.json` (Python's loaded world) that the `grue` `world_dump` test
+  compares against.
 - **Crates** (`crates/`):
   - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
   - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)

@@ -7,6 +7,9 @@ cd "$(dirname "$0")/.."
 # Python reader output for every game file; the grue-syntax round-trip test diffs against it.
 uv run python scripts/sexpr_fixtures.py
 
+# Python world dumps for every game; the `grue` world_dump test diffs against them.
+uv run python scripts/dump_world.py
+
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
