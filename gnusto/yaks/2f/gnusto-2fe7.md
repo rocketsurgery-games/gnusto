@@ -40,3 +40,13 @@ Claim: worker `engine-1` on `main`, landing 2fe7 then ab9e, one commit each. Evi
 *engine-1*
 
 Start: Wed Dec  2 09:40:28 UTC 2026; toplevel: /Users/joel/Library/Application Support/delta/worktrees/1xh776pqs384/gnusto; base cdb3e2f
+
+#### 2026-12-02T09:54:41Z
+
+*engine-1*
+
+Summary: one mutation path. Deleted `EffectExecutor`, `execute_effect`, `allow_mutations` (ExprEvaluator, runtime x2, dsl) and the REPL's second engine. Test `:setup`, inline test setup forms and REPL effect commands now evaluate the form as an ordinary constructor call and hand the result to `GrueRuntime.apply_setup`, which runs `EffectInterpreter.interpret_setup` -> the same `_apply_mutation` as behavior results (no outcome; outcomes/output in setup = bad-effect). The DSL surface syntax is unchanged except events are entities: `(queue @evt 2)` (34 sites in *.test.grue, tests, grue-testing skill). `inc`/`dec` on non-integer (nil, false, string) = type-error; a stored 0 works. Inline setup forms widened to the full mutation set (dec, set-in, expose too).
+Evidence: pytest 1235 passed, 6 skipped (base 1226; +9 in tests/grue/test_one_engine.py, deleted 2 EffectExecutor tests); grue-test . 720; frotz lint clean on lurkinghorror, zork1, testgame; tests/frotz/test_effects_completeness.py 3 passed. Trace diff vs baseline-cdb3e2f: 6587 steps, 49 differ, all only in the `form` text of setup/effect steps `(queue x)` -> `(queue @x)` (state, outcome, output, error digests identical).
+Decision: `apply_setup` runs the destination's `:on-enter` whenever setup moves the player into a room (even if already there), because the old EffectExecutor did exactly that (traces showed a `moves` change otherwise). Behavior effect lists keep the location-changed rule.
+Decision: `queue`/`dequeue` in test files take `@event` (constructors require entities, per 70f5); `queued?` in tests still accepts a bare symbol.
+Decision: removed `execute_effect` from the public API; test_expr.py uses a local helper.
