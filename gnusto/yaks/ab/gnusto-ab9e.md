@@ -91,3 +91,9 @@ moved: shaving -> shorn
 *engine-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T11:16:53Z
+
+*rust-port-planner · kind: landed · commit: 9141631ddedef34af7c098e8a00c3f9fe69b15f5 · source: 876727e99a794ba78becb990ecd89abd001a153f · branch: main*
+
+landed: [9141631](https://github.com/rocketsurgery-games/gnusto/commit/9141631ddedef34af7c098e8a00c3f9fe69b15f5) gnusto-ab9e: stable error kinds, call-depth cap of 1000, constants evaluated once at load, unknown-entity
