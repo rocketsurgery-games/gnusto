@@ -1,7 +1,7 @@
 ---
 id: gnusto-5026
 title: Define str/print formatting of non-string values (Clojure-style)
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:25Z'
@@ -50,3 +50,15 @@ Done (commit follows). Evidence, final tree:
 - Table: the six `:str-uses-python` quirk cases flipped (and the tag retired); 25 new `str/` `join/` `pr-str/` cases (nil, bools, ints, keywords, symbols, entities, nested lists, escaping, function, no-args).
 - Trace diff vs baseline (full-state), differences added by THIS yak on top of gnusto-8e81's: only `effects_applied` descriptions, 354 result entries + 112 per-turn entries: `set @x locked = False` -> `= false` (and `True` -> `true`). Cause: those strings interpolated the value with Python formatting; they now use the readable printer. Nothing else moved: no output text, outcome, context or state difference. The 40 `str` calls in the games are all on integers/strings (confirmed by the trace: zero output-text diffs). No test or consumer matches on the `= True`/`= False` text.
 Spec: dropped the `(pending: gnusto-5026)` marker and added the str/pr-str sentence in docs/grue-semantics.md section 4. docs/grue.md: new "Printing" section with the display-vs-readable table, `str`/`pr-str`/`join` rows.
+
+#### 2026-12-02T06:57:36Z
+
+*values-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI21mpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T06:57:36Z
+
+*values-1 · kind: change · section: none*
+
+No user-facing change.
