@@ -48,3 +48,21 @@ Decision: world cache: Python reloads the world per test file; Rust loads each w
 Decision: directory discovery is sorted (Python's glob order is the filesystem's) and skips `target/`, `.git/`, `.venv/`, `node_modules/`; trace output is per file so order never shows in `diff -r`.
 Decision: failure message text for malformed tests is kept where it is a plain string, but Python reprs of odd forms are not reproduced; every one of the 720 real tests passes, so failure lists are empty in the traces.
 Gate: `scripts/trace_conformance.sh` (Python `uv run grue-test games/ --trace A` vs Rust `grue-test games/ --trace B`, `diff -r A B`), wired into `scripts/check` after `cargo test`.
+
+#### 2026-12-02T17:32:11Z
+
+*runtime-1*
+
+Summary (ecb4 done). Evidence at commit time:
+- `scripts/check` exit 0; its last step is the new `scripts/trace_conformance.sh`.
+- Rust `grue-test . -q`: `✓ All 720 tests passed` (`grue-test games/ -q` too). Python gives the same.
+- Trace diff: `uv run grue-test games/ --trace A` vs `grue-test games/ --trace B`, `diff -r A B`: empty. 36 trace files, 6,587 steps, 2,354,875 bytes, byte-identical (also checked by a checksum over every file).
+- Edge-case world (`crates/grue-test/tests/fixtures/edge/`, 52 tests, 40 fail on purpose; 621 trace steps): byte-identical traces and identical printed output and exit status. It covers failing assertions of every predicate, usage errors, setup errors, rollback of actions and events, redirects and loops, vehicles, darkness, CLOCKER countdowns, requeue ordering, unicode, odd `test`/`test-group`/`run`/`until`/`wait` shapes. The gate runs it as a second group.
+- Timing (Apple arm64, `grue-test games/ -q`, warm, 720 tests): Python 5.9 s (3 runs: 5.95/5.88/5.94) vs Rust 0.07-0.08 s (release; 0.21 s the first run): about 75x. With `--trace`: Python 7.9 s vs Rust 1.06 s (state dump + SHA-256 after every step). Rust debug builds are slower; the gate builds `--release`.
+What landed: `crates/grue-test` (lib `grue_test` + bin `grue-test`): `dsl.rs` (port of dsl.py: `Runner`, every body form and predicate, groups, `defn`/`def`), `trace.rs` (port of trace.py), `cli.rs` (port of cli.py; clap CLI with the same options), 3 CLI tests, `scripts/trace_conformance.sh`.
+Decision: new crate `crates/grue-test` rather than a bin in `grue` (clap and sha2 stay out of the embeddable crate); `Runtime::with_names` lets each test's runtime read the test file's interner.
+Decision: discovery is sorted and skips `target`, `.git`, `.venv`, `node_modules`, `__pycache__` and `fixtures` directories (the grue-syntax fixtures dir holds copies of every game's tests and made Python's `grue-test .` report 1,440; a directory named `fixtures` is skipped, name it explicitly to run it).
+Decision: the conformance script compares the printed output as a set of per-suite blocks, because Python walks the directory in filesystem order and Rust in sorted order (traces are per file and are compared as bytes, `diff -r`). Nothing is filtered in the trace diff.
+Decision: the edge world's tests avoid two Python behaviours recorded below (so the diff can run), and `prop?`/`context?` with a list or map form compare as never-equal (Python compares an unevaluated SList to a value).
+Decision: message text of malformed-test failures that embeds Python reprs (`Symbol(quote)`, `[Symbol(a), ...]`) is not reproduced; those messages only appear in failure lists of tests that fail, and every real test passes. Messages that embed text the runtime owns were matched anyway (declared-property list, setup message).
+Python bugs found while diffing (asks on this yak): (1) a bare `(test)` nested in a `test-group` crashes the whole file with a host `IndexError` (`dsl.py:1023`), Rust reports the nested test as an error and continues; (2) a `:describe` behavior is evaluated through `_evaluate_behavior`, which applies its effect list: `get_room_description` on a room with `:describe` increments the player's `moves` (a query that mutates; Rust evaluates it purely); (3) `:on-enter` success counts a move in `_process_effect_list` and again in `_do_go`: one `go` into a room with a succeeding `:on-enter` adds 4 moves in Python (go 1, on-enter 1, plus two more through the room's `:describe`/effects path above: measured 4); Rust matches the first two (2 moves) and not the `:describe` one.
