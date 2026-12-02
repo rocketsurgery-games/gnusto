@@ -278,7 +278,10 @@ class GrueWorld:
     )  # verb -> default behavior
     constants: dict[str, Any] = field(
         default_factory=dict
-    )  # immutable constants from (def name value)
+    )  # unevaluated value expressions of the top-level (def name value) forms
+    definitions: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # top-level ("def" | "defn", name) in definition order (docs/grue-semantics.md section 2)
     events: dict[str, GrueEvent] = field(
         default_factory=dict
     )  # name -> turn-based event handler
@@ -1000,14 +1003,16 @@ def _parse_defn(expr: SList, world: GrueWorld) -> None:
         body = SList([Symbol("do")] + body_exprs)
 
     world.functions[name] = GrueFunction(name=name, params=params, body=body)
+    world.definitions.append(("defn", name))
 
 
 @form("def")
 def _parse_def(expr: SList, world: GrueWorld) -> None:
     """Parse (def name value) and store in world.constants.
 
-    Constants are immutable and defined at load time. The value is stored
-    as an unevaluated S-expression to be evaluated when first accessed.
+    The value is stored here as an unevaluated S-expression. The runtime
+    evaluates each constant exactly once, at load, in definition order (see
+    ``world.definitions`` and ``GrueRuntime._init_definitions``).
     """
     if len(expr) != 3:
         raise FormParseError(
@@ -1021,6 +1026,7 @@ def _parse_def(expr: SList, world: GrueWorld) -> None:
 
     value = expr[2]
     world.constants[name] = value
+    world.definitions.append(("def", name))
 
 
 # === Form Dispatcher ===

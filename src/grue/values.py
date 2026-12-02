@@ -32,6 +32,10 @@ from typing import Any
 
 from .sexpr import Entity, Keyword, Symbol, entity  # noqa: F401  (re-exported)
 
+# Entities the engine itself defines, which no world declares. ``@movement`` is
+# the target of a movement redirect, ``(redirect @movement :go "north")``.
+ENGINE_ENTITIES = frozenset({"@movement"})
+
 I64_MIN = -(2**63)
 I64_MAX = 2**63 - 1
 

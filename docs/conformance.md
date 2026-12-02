@@ -61,13 +61,13 @@ Plus, depending on `kind`:
 | `kind` | extra fields |
 |--------|--------------|
 | `start` | none. State is the fresh world, before setup. (Absent for a test rejected before it runs, e.g. no body forms; then that test has only an `end` line, with `state_sha256: null`.) |
-| `setup` | `form`, `error` (`null`, or the exception message). One per `:setup` effect, group setup first. Setup forms are constructor calls applied by the one effect engine. |
-| `effect` | `form`, `error`. A bare `move`/`set`/`inc`/`queue`/`dequeue`/`take` form in the test body. |
+| `setup` | `form`, `error` (`null`, or the error's kind). One per `:setup` effect, group setup first. Setup forms are constructor calls applied by the one effect engine. |
+| `effect` | `form`, `error` (`null`, or the error's kind). A bare `move`/`set`/`inc`/`queue`/`dequeue`/`take` form in the test body. |
 | `do`, `go` | `form`, `result`, `error` |
 | `wait`, `advance` | `form`, `result`, `error`, `turns` |
 | `assert` | `form`, `passed` (bool), `failures` (list of messages) |
 | `until` | `form`, `iterations` (loop bodies run), `passed`, `failures`. Emitted *after* its body steps. |
-| `end` | `passed`, `failures` (all failure messages of the test), `error` (a test-level exception, else `null`) |
+| `end` | `passed`, `failures` (all failure messages of the test), `error` (the kind of a test-level exception, else `null`) |
 
 `form` is the form evaluated, printed as Grue text (`to_string`), e.g.
 `"(do @door :unlock @key)"`.
@@ -77,8 +77,12 @@ itself emits no line. `until` body steps come first (with `iter`), then one
 `until` line.
 
 If an action raises a runtime exception (e.g. an unknown action type), the
-line has `result: null` and `error` set; otherwise `error` is `null`. Engine
-errors that the runtime *returns* (`outcome: "error"`) are in `result`.
+line has `result: null` and `error` set to the error's kind; otherwise `error`
+is `null`. Engine errors that the runtime *returns* (`outcome: "error"`) are in
+`result`. The kinds are the closed set of `docs/grue-semantics.md` section 8,
+plus `usage` (a malformed test form or REPL command, which no Grue program can
+raise) and `internal` (a host exception reaching the harness: always a runtime
+bug).
 
 ### `result` (an `ActionResult`)
 
@@ -92,7 +96,11 @@ errors that the runtime *returns* (`outcome: "error"`) are in `result`.
 ```
 
 - `outcome`: `success` / `blocked` / `redirect` / `default` / `error`.
-- `reason`, `error`: string or `null`.
+- `reason`: string or `null`.
+- `error`: the **kind** of the error (`docs/grue-semantics.md` section 8, e.g.
+  `"undeclared-property"`) when `outcome` is `error`, else `null`. Messages are
+  runtime-owned free text and are not traced, so the Rust port needs only the
+  same kinds, not the same wording.
 - `context`: **ordered** list of `[key, value]` pairs (keys may repeat;
   values encoded as below).
 - `output`: the ordered output effects `{type, entity, text}`; `entity` is a

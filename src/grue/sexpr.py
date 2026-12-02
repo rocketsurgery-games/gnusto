@@ -58,7 +58,9 @@ class Token:
 
 
 class SExprError(Exception):
-    """Error during S-expression parsing."""
+    """Error during S-expression parsing (kind ``parse-error``)."""
+
+    kind = "parse-error"
 
     def __init__(self, message: str, line: int = 0, col: int = 0):
         self.line = line

@@ -90,6 +90,9 @@ class _Bare:
     def get_global(self, name):
         raise KeyError(name)
 
+    def has_entity(self, name):
+        return False
+
 
 def ev(src):
     return ExprEvaluator(_Bare()).eval(parse(src))

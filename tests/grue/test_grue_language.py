@@ -29,6 +29,9 @@ class MinimalState:
     def get_global(self, name: str):
         raise KeyError(f"Unknown symbol: {name}")
 
+    def has_entity(self, name: str) -> bool:
+        return False
+
 
 # === Tests for (fn ...) anonymous functions ===
 

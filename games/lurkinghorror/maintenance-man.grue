@@ -308,8 +308,7 @@
                   (success))
                 ; No wax - he blocks
                 (true
-                  (effects (queue @maint-descend)
-                           (narrate "The maintenance man, growling foul-sounding imprecations, descends from the floor waxer and blocks your way.")
+                  (effects (narrate "The maintenance man, growling foul-sounding imprecations, descends from the floor waxer and blocks your way.")
                            (success)))))
             ; Cord not severed - waxer blocks
             (true

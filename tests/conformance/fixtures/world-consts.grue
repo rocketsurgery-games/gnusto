@@ -1,0 +1,17 @@
+; Conformance fixture: top-level `def` constants (spec section 2).
+;
+; Constants are evaluated once, at load, in definition order. A constant may use
+; only constants and functions defined before it.
+
+(world :name "Conformance world constants" :player @player)
+
+(def base 10)
+(def doubled (* base 2))
+(defn add-base (n) (+ n base))
+(def via-fn (add-base 5))
+(def names '("a" "b"))
+(def entities '(@lobby @player))
+
+(room @lobby :description "A lobby")
+
+(object @player :location @lobby :properties (:person true))

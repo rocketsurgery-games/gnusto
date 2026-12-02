@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Callable, ClassVar, Iterable
 
-from .errors import BadEffectError, EvalError, GrueTypeError
+from .errors import ArityError, BadEffectError, GrueTypeError
 from .gmap import GrueMap
 from .sexpr import Entity, Keyword, Symbol
 from .values import is_int, type_name
@@ -348,7 +348,7 @@ def _arity(name: str, args: list, lo: int, hi: int | None = None) -> None:
     if lo <= len(args) <= hi:
         return
     want = str(lo) if lo == hi else f"{lo}-{hi}"
-    raise EvalError(f"'{name}' expects {want} arguments, got {len(args)}")
+    raise ArityError(f"'{name}' expects {want} arguments, got {len(args)}")
 
 
 def _want(name: str, what: str, v: Any, ok: bool) -> Any:
@@ -401,7 +401,9 @@ def _options(name: str, args: list) -> GrueMap:
         return GrueMap()
     if len(args) == 2 and args[0] == Keyword("context"):
         return _context(name, args[1])
-    raise EvalError(f"'{name}' takes [message] [:context {{...}}], got {len(args)} extra arguments")
+    raise ArityError(
+        f"'{name}' takes [message] [:context {{...}}], got {len(args)} extra arguments"
+    )
 
 
 # --- Constructors ----------------------------------------------------------------
@@ -500,12 +502,12 @@ def _c_default(args: list) -> Default:
 
 def _c_redirect(args: list) -> Outcome:
     if not args:
-        raise EvalError("'redirect' expects a target and a verb, or :to ROOM")
+        raise ArityError("'redirect' expects a target and a verb, or :to ROOM")
     if args[0] == Keyword("to"):
         _arity("redirect", args, 2)
         return RedirectTo(_entity("redirect", args[1]))
     if len(args) < 2:
-        raise EvalError("'redirect' expects at least 2 arguments (target :verb ...)")
+        raise ArityError("'redirect' expects at least 2 arguments (target :verb ...)")
     verb = _want("redirect", "a keyword verb", args[1], isinstance(args[1], Keyword))
     return Redirect(_entity("redirect", args[0]), verb, tuple(args[2:]))
 

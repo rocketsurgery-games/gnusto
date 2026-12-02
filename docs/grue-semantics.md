@@ -9,7 +9,8 @@ is the executable form of this document.
 
 Status: **target**. The Python runtime is being brought into line by the
 port-prep yaks; each rule below names the yak that lands it while it is still
-pending. When a rule lands, drop its `(pending: ...)` marker.
+pending. When a rule lands, drop its `(pending: ...)` marker. Only the saves
+rule (section 9) is still pending.
 
 The guiding rule: Grue is a small, pure, Clojure-flavoured Lisp. When this
 document is silent, do what Clojure does, unless Clojure relies on syntax or
@@ -80,7 +81,9 @@ gone.
 
 `@name` is not a symbol: it is an entity literal and evaluates to that entity.
 Referring to an entity the world does not define is an `unknown-entity` error
-at load time (lint) and at runtime.
+at runtime and is reported statically by `frotz lint`. The entities a world
+defines are its rooms, objects and events, plus the engine's own (`@movement`,
+the target of a movement redirect).
 
 ### The `?` prefix
 
@@ -102,8 +105,8 @@ other symbol.
 level or directly inside a room, object or event body (entity scope). A
 top-level `def` is a constant: its value expression is evaluated **once**, at
 load, in file and definition order, may refer only to constants and functions
-defined before it, and must be pure. (pending: `gnusto-ab9e` for
-evaluate-once; the old runtime re-evaluated constants on every read.)
+defined before it, and must be pure. A forward reference is an `unbound` error
+at load, and reading the constant later returns the stored value.
 
 Functions defined with `defn` see globals and their parameters; `fn` closes
 over its lexical environment.
@@ -269,8 +272,17 @@ Every runtime error has one of these kinds, and a message the runtime owns:
 | `recursion-limit` | call depth over 1000 |
 | `index` | `nth` out of range without a default |
 
-Tests and the conformance suite match on the kind, never on message text.
-(pending: `gnusto-ab9e`)
+Tests and the conformance suite match on the kind, never on message text. The
+reader's errors (an unbalanced list, an integer literal out of range) have the
+kind `parse-error`. No host-language exception is ever a Grue error: an
+operation checks its inputs and raises one of these kinds.
+
+An action or event that raises reports the kind with its `error` outcome
+(`ActionResult.error_kind`), and a trace records the kind, not the message.
+
+**Call depth.** A call made while 1000 function calls are already active is a
+`recursion-limit` error, whatever the host's own stack allows. A redirect chain
+that loops or runs past its limit is `recursion-limit` too.
 
 ## 9. Saves
 

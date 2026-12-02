@@ -63,7 +63,8 @@ from pathlib import Path
 from typing import Any
 
 from . import GrueRuntime, load_grue
-from .expr import EvalError, ExprEvaluator
+from .errors import EvalError, UsageError
+from .expr import ExprEvaluator
 from .save import list_saves, load_game, save_game
 from .sexpr import Keyword, SExpr, SExprError, SList, Symbol, parse, to_string
 from .values import display, readable
@@ -297,7 +298,7 @@ class ReplEvaluator:
     def eval(self, expr: SExpr) -> Any:
         """Evaluate an expression and return a result."""
         if not isinstance(expr, SList) or len(expr) == 0:
-            raise EvalError("Expected S-expression list")
+            raise UsageError("Expected S-expression list")
 
         head = expr[0]
 
@@ -307,7 +308,7 @@ class ReplEvaluator:
             return QueryValue(value=result)
 
         if not isinstance(head, Symbol):
-            raise EvalError(f"Expected command name, got {head}")
+            raise UsageError(f"Expected command name, got {head}")
 
         cmd = head.name.lower()
 
@@ -340,9 +341,9 @@ class ReplEvaluator:
                     kwargs[key] = items[i + 1]
                     i += 2
                 else:
-                    raise EvalError(f"Keyword :{key} has no value")
+                    raise UsageError(f"Keyword :{key} has no value")
             else:
-                raise EvalError(f"Expected keyword, got: {items[i]}")
+                raise UsageError(f"Expected keyword, got: {items[i]}")
         return kwargs
 
     def _to_string(self, expr: SExpr) -> str:
@@ -405,7 +406,7 @@ class ReplEvaluator:
         if len(expr) >= 2:
             raw = expr[1]
             if not isinstance(raw, int) or raw < 1:
-                raise EvalError("(wait N): N must be a positive integer")
+                raise UsageError("(wait N): N must be a positive integer")
             turns = raw
         return WaitResult(turns=turns)
 
@@ -430,7 +431,7 @@ class ReplEvaluator:
         try:
             _history, _summaries, warnings = load_game(self.runtime, slot)
         except FileNotFoundError:
-            raise EvalError(f"No save found for slot '{slot}'")
+            raise UsageError(f"No save found for slot '{slot}'")
         return LoadResult(warnings=warnings, location=self._make_location_result())
 
     def _cmd_saves(self, expr: SList) -> "SavesResult":

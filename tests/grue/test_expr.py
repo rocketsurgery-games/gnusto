@@ -89,6 +89,11 @@ class MockWorldState:
 
         # Rooms set
         self.rooms = {"@terminal-room", "@hallway", "@maintenance-closet"}
+        # Names the effect tests mention that are not objects or rooms
+        self.known_names = {
+            "@alarm", "@lovecraft", "@students", "@idol", "@a", "@b", "@c", "@p",
+            "@hall", "@photo", "@d",
+        }
 
     def get_object_location(self, obj: str) -> str | None:
         loc = self.locations.get(obj)
@@ -130,6 +135,14 @@ class MockWorldState:
 
     def is_room(self, loc: str) -> bool:
         return loc in self.rooms
+
+    def has_entity(self, name: str) -> bool:
+        return (
+            name in self.locations
+            or name in self.properties
+            or name in self.rooms
+            or name in self.known_names
+        )
 
     def get_contents(self, container: str) -> list[str]:
         return [obj for obj, loc in self.locations.items() if loc == container]

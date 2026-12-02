@@ -143,7 +143,7 @@ def encode_result(result: ActionResult) -> dict[str, Any]:
     return {
         "outcome": result.outcome,
         "reason": result.reason,
-        "error": result.error,
+        "error": result.error_kind,
         "context": [[k, encode_value(v)] for k, v in result.context],
         "output": [
             {"type": t, "entity": e, "text": text} for (t, e, text) in result.output
@@ -222,6 +222,7 @@ class TraceWriter:
         self._fp.write(canonical_json(line) + "\n")
 
     def end_test(self, passed: bool, failures: list[str], error: str | None) -> None:
+        """``error`` is the kind of a test-level exception, else None."""
         self.at = None
         self.iter = None
         self.record("end", passed=passed, failures=list(failures), error=error)

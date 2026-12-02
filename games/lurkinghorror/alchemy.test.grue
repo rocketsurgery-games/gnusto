@@ -58,8 +58,8 @@
     (assert (outcome? success)))
 
   (test "wrong key doesn't work"
-    :setup ((move @player @chemistry-bldg) (move @key-1 @player))
-    (do @alchemy-door :unlock @key-1)
+    :setup ((move @player @chemistry-bldg) (move @keyring @player))
+    (do @alchemy-door :unlock @keyring)
     (assert (outcome? blocked)))
 )
 

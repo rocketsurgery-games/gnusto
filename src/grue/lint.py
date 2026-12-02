@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any, Iterator
 
 from .sexpr import Keyword, SExpr, SList, SMap, Symbol
+from .values import ENGINE_ENTITIES
 
 
 @dataclass(frozen=True)
@@ -399,10 +400,75 @@ def lint_property_reads(world: Any) -> list[LintError]:
     return errors
 
 
+def _entity_refs(node: SExpr | None, quoted: bool = False) -> Iterator[tuple[str, bool]]:
+    """Yield ``(@name, quoted)`` for every entity literal under ``node``.
+
+    ``quoted`` is true under ``quote``/``quasiquote``: there the entity is data,
+    not an evaluated reference.
+    """
+    if node is None:
+        return
+    if isinstance(node, Symbol):
+        if node.name.startswith("@"):
+            yield node.name, quoted
+    elif isinstance(node, (SList, SMap)):
+        in_quote = quoted or _head(node) in ("quote", "quasiquote")
+        for item in node.items:
+            yield from _entity_refs(item, in_quote)
+
+
+def lint_entity_refs(world: Any) -> list[LintError]:
+    """Flag ``@name`` references to an entity the world does not define.
+
+    An evaluated ``@name`` the world lacks is an ``unknown-entity`` error at
+    runtime (docs/grue-semantics.md section 2), but only when that path runs.
+    This reports them all statically: an error where the reference is
+    evaluated, a warning where it sits in quoted data (an entity list that
+    code may use later). The known entities are the world's rooms, objects and
+    events plus the engine's own (``@movement``).
+    """
+    known = (
+        {str(n) for n in getattr(world, "rooms", {})}
+        | {str(n) for n in getattr(world, "objects", {})}
+        | {"@" + n for n in getattr(world, "events", {})}
+        | set(ENGINE_ENTITIES)
+    )
+    bodies: list[tuple[str, SExpr]] = [
+        (owner or "<world>", body) for owner, body in _bodies_with_owner(world)
+    ]
+    bodies += [
+        (f"def {name}", expr)
+        for name, expr in getattr(world, "constants", {}).items()
+    ]
+    errors: list[LintError] = []
+    seen: set[tuple[str, str]] = set()
+    for owner, body in bodies:
+        for name, quoted in _entity_refs(body):
+            if name in known or (owner, name) in seen:
+                continue
+            seen.add((owner, name))
+            where = "quoted data" if quoted else "an evaluated reference"
+            errors.append(
+                LintError(
+                    owner,
+                    f"refers to unknown entity {name} ({where}); "
+                    + (
+                        "define it, or fix the name."
+                        if quoted
+                        else "this raises 'unknown-entity' at runtime whenever "
+                        "that path executes. Define it, or fix the name."
+                    ),
+                    severity="warning" if quoted else "error",
+                )
+            )
+    return errors
+
+
 def lint_world(world: Any) -> list[LintError]:
     """Run all game-logic lints. (Render specs: see render.lint_render.)"""
     return (
         list(lint_events(world))
         + list(lint_property_writes(world))
         + list(lint_property_reads(world))
+        + list(lint_entity_refs(world))
     )

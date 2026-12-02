@@ -237,6 +237,18 @@ Current checks:
    `?actor` or a computed target are skipped. Fix by declaring the property
    (with a default value) or removing the stray write.
 
+3. **Undeclared property read** (error) — the same check for `(:prop @entity)`
+   reads without a default (an `undeclared-property` error at runtime).
+
+4. **Unknown entity reference** (error; warning in quoted data) — flags an
+   `@name` that the world does not define as a room, object or event (nor one
+   of the engine's own, such as `@movement`). An evaluated `@name` the world
+   lacks raises `unknown-entity` at runtime, again only when its path runs. A
+   reference inside `'(...)` data (an entity list kept in a `def`) is a warning,
+   since the code that reads it decides whether it is ever evaluated. `frotz
+   map` reports the related *structural* dangling references (exits, `:via`,
+   `:location`); this lint covers the ones in code.
+
 Exits non-zero on any error, and on warnings under `--strict`. The lint lives in
 `grue.lint` (`lint_world`) and is also asserted lint-clean for The Lurking
 Horror in the pytest suite, so a re-introduced dropped chain fails CI.

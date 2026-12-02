@@ -610,6 +610,9 @@ class MockState:
     def get_global(self, name: str):
         raise KeyError(f"Unknown symbol: {name}")
 
+    def has_entity(self, name: str) -> bool:
+        return False
+
     def get_player_location(self) -> str:
         return "@player-room"
 

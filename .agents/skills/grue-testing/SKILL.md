@@ -35,6 +35,13 @@ cold-path bugs the tests never exercised.
 (you'll see `engine error: …`), and its effects **roll back atomically** (no
 partial state). `error` is a bug, never an intended outcome — fix it, don't
 assert around it; intended refusals are `blocked`, not `error`. (yak gnusto-160b)
+Every error has a **kind** from a closed set (`unbound`, `unknown-entity`,
+`type-error`, `arity`, `undeclared-property`, `bad-effect`, `div-by-zero`,
+`overflow`, `recursion-limit`, `index`): `ActionResult.error_kind`, and the
+`error` field of a `--trace` step. Match on the kind, never on the message. An
+`@name` the world does not define is an `unknown-entity` error, so setup like
+`(move @flashlight @player)` fails the test if `@flashlight` does not exist;
+`frotz lint` reports such names statically.
 
 ## grue-test DSL
 

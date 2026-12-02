@@ -492,6 +492,7 @@ class TestEventQueue:
                   (effects (dequeue @ALARM) (success :context {:result (quote alarm-off)})))
                 (true
                   (effects (queue @ALARM) (success :context {:result (quote alarm-on)})))))))
+        (event ALARM :on-turn (effects (success)))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -523,6 +524,8 @@ class TestEventQueue:
                   (blocked :context {:blocker @HACKER}))
                 (true
                   (success))))))
+        (object @HACKER :location @LOBBY)
+        (event HACKER-HELPS :on-turn (effects (success)))
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -923,6 +926,7 @@ class TestRoomBehaviors:
           :location @LOBBY
           :behaviors (
             :examine (fn () (cond (true (success "A brass key."))))))
+        (object @LAMP :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)
@@ -1225,6 +1229,8 @@ class TestGeneralizedFn:
               (if (= ?item @FOOD)
                   (success "Thanks for the food!")
                   (blocked "I don't want that.")))))
+        (object @FOOD :location @LOBBY)
+        (object @ROCK :location @LOBBY)
         """
         world = parse_grue(source)
         runtime = GrueRuntime(world)

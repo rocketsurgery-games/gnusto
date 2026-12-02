@@ -245,8 +245,6 @@
                    (queue @answer-door 3)
                    (narrate "You try the master key in the lock...")
                    (success)))
-        ((or (= ?tool @key-1) (= ?tool @key-2) (= ?tool @key-3) (= ?tool @key-4))
-          (blocked "It doesn't even fit the lock."))
         (true
           (blocked "You'll need a key."))))
 
