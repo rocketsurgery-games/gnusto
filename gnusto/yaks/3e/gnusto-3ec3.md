@@ -38,3 +38,7 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: `rust-port-planner` (coordinator) does the audit itself and brings each design choice to Joel as an ask.
+
+[semantics-draft](gnusto-3ec3/semantics-draft.md)
+
+[semantics-quirks-probe](gnusto-3ec3/semantics-quirks-probe.py)
