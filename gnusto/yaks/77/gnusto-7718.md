@@ -62,3 +62,12 @@ Decision: :quirk goes first in :tags, then a family tag (:symbols-are-strings, :
 Decision: tests that need Python shapes stay in pytest: EffectInterpreter/EffectExecutor (all of TestEffects*, TestExposeEffect), GrueFn.params/param_types, parse_param_list, Tokenizer, Keyword hashing, world.functions, shared registry, test_define_function_directly, test_invalid_effect_name (execute_effect API).
 Decision: walkthrough port goes in a NEW file games/lurkinghorror/walkthrough-steps.test.grue (walkthrough.test.grue already exists and is the end-to-end path). All 27 steps expressible; none stay in pytest. Differences (prof-dead binding was a no-op, retry loops became `until`, etc.) are in tests/conformance/README.md "Walkthrough port".
 Mutation checks: table: 4 deliberate wrong expectations failed 4 tests; walkthrough: 4 mutated asserts failed 4 tests; both restored.
+
+#### 2026-12-02T05:26:59Z
+
+*golden-1*
+
+Evidence. Before: `uv run pytest -q` 889 passed, 6 skipped; `uv run grue-test . -q` 693 passed.
+After: `uv run pytest -q` 970 passed, 6 skipped (889 - 165 moved - 27 walkthrough + 273 conformance [272 cases + 1 hygiene test]); `uv run grue-test . -q` "All 720 tests passed" (693 + 27 walkthrough steps).
+Moved from pytest (tests deleted / still in file): test_expr.py 83 moved, 56 kept (of 139); test_grue_language.py 46 moved, 7 kept (of 53); test_sexpr.py 36 moved, 16 kept (of 52); test_walkthrough.py 27 -> deleted, ported to grue-test.
+Table: 272 cases, 39 tagged :quirk. By origin (grep -cE '^\(case "prefix/'): expr-derived 126, language-derived 55, sexpr-derived 38, new pins 53 (quirk/truthy/edge). Multi-assertion pytests became several cases, so case counts exceed moved-test counts.
