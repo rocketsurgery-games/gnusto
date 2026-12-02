@@ -55,3 +55,9 @@ moved: shaving -> shorn
 *syntax-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T04:56:22Z
+
+*rust-port-planner*
+
+Landed: commit:1a144bd on `rust-port` (see the landing note on [gnusto-91f3](/gnusto/yaks/91/gnusto-91f3.md)).
