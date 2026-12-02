@@ -9,7 +9,7 @@ parent: gnusto-aef4
 tags:
 - rust
 - lang
-needs: human
+needs: agent
 ---
 
 Python's type model leaks into Grue equality and arithmetic:
@@ -40,3 +40,9 @@ Lean (Clojure-like):
 - An unknown bare symbol is an unbound-symbol error. `@entity` literals stay self-evaluating.
 
 Before changing anything I'd grep the games for code that relies on the current behaviour, ALL-CAPS self-evaluation in converted ZIL especially. Which of these do you want, and is the self-evaluating ALL-CAPS fallback something converted games still need?
+
+#### 2026-12-02T03:43:32Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+Oh yes, please. That was one of the things driving me nuts about the python code. It's far too easy to let one VM rely implicitly on another's quirks. Let's use this opportunity to shore up the language and runtime semantics into something more sound and coherent.
