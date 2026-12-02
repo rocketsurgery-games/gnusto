@@ -22,3 +22,14 @@ Leave the tests that assert Python object shapes as they are; they get rewritten
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T04:33:57Z
+
+*rust-port-planner*
+
+Claim: worker `golden-1` (Delta subthread), coordinated by `rust-port-planner`.
+
+- **Scope:** a language-neutral golden table under `tests/conformance/`, driven by a thin pytest. It holds the eval-level cases moved out of `tests/grue/test_expr.py`, `test_grue_language.py` and `test_sexpr.py`. Also `tests/test_walkthrough.py` turned into a `.test.grue` under `games/lurkinghorror/`. Python only, on `main`.
+- **Out of scope:** changing any expected value. Record current behaviour, Python-isms included: the semantics yaks change the table later, and that diff is the point.
+- **Evidence:** `uv run pytest -q` passes with the same or higher count, and `grue-test . -q` passes with the walkthrough included.
+- **Judge:** the coordinator re-runs both at landing.
