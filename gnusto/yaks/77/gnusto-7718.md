@@ -1,7 +1,7 @@
 ---
 id: gnusto-7718
 title: Extract eval-level pytest cases into a shared golden table
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:25Z'
@@ -16,3 +16,9 @@ tags:
 Also convert `tests/test_walkthrough.py` (27 LH walkthrough steps through the Python API) into a `.test.grue` so it runs under both implementations.
 
 Leave the tests that assert Python object shapes as they are; they get rewritten as Rust unit tests.
+
+#### 2026-12-02T04:33:34Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
