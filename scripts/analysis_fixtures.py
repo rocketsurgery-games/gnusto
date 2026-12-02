@@ -28,6 +28,15 @@ map (``fixtures/map/``)
     more) and ``games.json`` (every game directory): the exact stdout and exit
     status of ``frotz map`` plain, ``--rooms``, ``--dot`` (to stdout),
     ``--strict`` and ``--strict-refs`` through ``frotz.cli.main``.
+
+render (``fixtures/render/``)
+    ``cases.json``: render sources (the cases of ``tests/grue/test_render.py``
+    plus more) with the asset files they sit beside, and for each the exact
+    stdout and exit status of ``frotz render`` plain, ``--briefs``, ``--json``,
+    ``--strict``, ``-q`` and ``-v``, the assembled style/brief/aspect per kind,
+    and ``resolve_asset_key`` for every selector. ``games.json``: the same for
+    every game directory. The scratch directory a case runs in is written
+    ``<DIR>`` in the recorded text.
 """
 
 import contextlib
@@ -639,12 +648,275 @@ def gen_map(dirs: list[Path]) -> str:
     return f"map: {len(cases)} cases, {len(games)} games x {len(MAP_RUNS)} runs"
 
 
+# --- render -----------------------------------------------------------------
+
+_RENDER_STYLE = (
+    '(world :name "Styled" :player @player\n'
+    '  :visual-style (:prompt "Color graphic-novel horror." :palette "dark blues"\n'
+    '                 :aspect-ratio "16:9" :swatches (:bg "#080d10")\n'
+    '                 :kinds (:room (:aspect-ratio "2:1" :prompt "Wide stage.")\n'
+    '                         :object (:prompt "On black."))))\n'
+    "(object @player :description \"you\")\n"
+)
+
+# (name, source, asset files). Sources are bare worlds (no builtins merged by
+# `parse_grue`, but `load_grue` merges them for the frotz run).
+RENDER_CASES: list[tuple[str, str, list[str]]] = [
+    ("empty world", '(world :name "E" :player @player)\n(object @player)', []),
+    (
+        "microwave pipeline",
+        _RENDER_STYLE
+        + """
+(object @microwave
+  :description "microwave oven"
+  :properties (:open false :nodesc true)
+  :render (fn () (cond ((:open ?self) :open) ((queued? @cooking) :running) (true :closed)))
+  :rdesc (:open "A microwave, door open, above a counter."
+          :closed "A microwave, door closed, above a counter."
+          :running "A microwave, humming."))
+(event cooking :on-turn (success))
+(room @kitchen :description "Kitchen" :rdesc "A dingy kitchen." :properties (:lit true))
+""",
+        ["microwave-open.jpg", "microwave-closed.PNG", "kitchen.webp", "old-art.jpg", "notes.txt", "README", "a.b.png"],
+    ),
+    (
+        "shared alias key deduped",
+        """
+(world :name "T" :player @player)
+(object @player :description "you")
+(room @elevator :description "Elevator" :rdesc "An elevator interior.")
+(object @elevator-door :render "elevator")
+(object @panel :render "elevator" :rdesc "never used")
+""",
+        ["elevator.jpeg"],
+    ),
+    (
+        "description fallback and literal keyword render",
+        """
+(world :player @player)
+(object @player :description "you")
+(object @key :description "a brass key" :render "key.png")
+(object @lamp :description (fn () "dynamic") :render "lamp")
+(object @gate :description "a gate" :render :open)
+(object @plain :description "no art")
+""",
+        ["key.png"],
+    ),
+    (
+        "locality violations and unbounded selectors",
+        """
+(world :name "Loc" :player @player)
+(object @player :description "you")
+(object @fridge :description "fridge" :properties (:open false))
+(object @magnet
+  :render (fn () (if (:open @fridge) :on :off))
+  :rdesc (:on "on" :off "off"))
+(object @sleeper
+  :render (fn () (str "variant-" (:n ?self)))
+  :properties (:n 1)
+  :rdesc (:a "a"))
+(object @ghost :render (fn () (if (held? @fridge) :x :y)) :rdesc (:x "x" :y "y"))
+(room @kitchen :description "Kitchen"
+  :render (fn () (if (:open @fridge) :open :closed))
+  :rdesc (:open "k open" :closed "k closed"))
+(room @hall :description "Hall"
+  :render (fn () (cond ((in-room? @fridge) :a) ((queued? tick) :b) (true :c)))
+  :rdesc (:a "h" :b "hb"))
+""",
+        [],
+    ),
+    (
+        "selector shapes: when, unless, do, nil, strings, nested",
+        """
+(world :name "Shapes" :player @player)
+(object @player :description "you")
+(object @a :render (fn () (when (:on ?self) :lit)) :properties (:on true) :rdesc (:lit "lit"))
+(object @b :render (fn () (unless (:on ?self) :dark)) :properties (:on true) :rdesc (:dark "dark"))
+(object @c :render (fn () (do (:on ?self) (if (:on ?self) "verbatim" nil))) :properties (:on true) :rdesc (:x "x"))
+(object @d :render (fn () (if (:on ?self) :p (if (:off ?self) :q :r))) :properties (:on true :off false) :rdesc (:p "p" :q "q" :r "r"))
+(object @e :render (fn () (if (:on ?self))) :properties (:on true) :rdesc (:p "p"))
+(object @f :render (fn () (cond (true) (false :a))) :rdesc (:a "a"))
+(object @g :render (fn () (when)) :rdesc (:a "a"))
+""",
+        [],
+    ),
+    (
+        "event beats",
+        """
+(world :name "Beats" :player @player)
+(object @player :description "you")
+(event ritual
+  :on-turn (cond ((= a 0) (success "m" :context {:render :a}))
+                 (true (effects (blocked :context {:render :c :death true}) (victory :context {:render :b}))))
+  :rdesc (:a "beat a" :b "beat b" :never "beat n"))
+(event bad
+  :on-turn (success :context {:render some-var})
+  :rdesc (:z "beat z"))
+(event emitter :on-turn (success :context {:render :q}))
+(event quiet :on-turn (success))
+(event catalog-only :on-turn (success) :rdesc "just one brief")
+""",
+        [],
+    ),
+    (
+        "unicode and escapes in briefs",
+        """
+(world :name "Café — Ünï" :player @player
+  :visual-style (:prompt "Pâle \\"quoted\\" style" :palette "rose \\\\ gold"))
+(object @player :description "you")
+(object @fig :rdesc "A figure 🙂 with \\ttabs and a \\"quote\\".\\nSecond line.")
+(object @quoted :rdesc (:it "it's a \\"test\\"" :other "o'k"))
+""",
+        [],
+    ),
+    (
+        "style hooks: falsy and odd values",
+        """
+(world :name "Odd" :player @player
+  :visual-style (:prompt "" :palette nil :aspect-ratio 2
+                 :kinds (:room (:prompt "R only" :aspect-ratio false) :object (:aspect-ratio "3:2"))))
+(object @player :description "you")
+(room @r :rdesc "A room.")
+(object @o :rdesc "An object.")
+(event e :on-turn (success :context {:render :t}) :rdesc (:t "A beat."))
+""",
+        [],
+    ),
+    (
+        "only orphans and missing",
+        """
+(world :player @player)
+(object @player :description "you")
+(object @shown :rdesc "shown")
+(object @hidden :rdesc "hidden")
+""",
+        ["shown.jpg", "stray.png", "stray2.JPEG", "Shown.png", "x.gif"],
+    ),
+]
+
+RENDER_RUNS = {
+    "plain": [],
+    "briefs": ["--briefs"],
+    "json": ["--json"],
+    "strict": ["--strict"],
+    "quiet": ["-q"],
+    "verbose": ["-v"],
+    "verbose_briefs_strict": ["-v", "--briefs", "--strict"],
+}
+
+
+def run_frotz_render(target: str, *flags: str, scrub: str = "") -> dict:
+    from frotz.cli import main as frotz_main
+
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        status = frotz_main(["render", target, *flags])
+    assert err.getvalue() == "", err.getvalue()
+    text = out.getvalue()
+    if scrub:
+        text = text.replace(scrub, "<DIR>")
+    return {"stdout": text, "status": status}
+
+
+def render_api(world, rt) -> dict:
+    """Python's results for the render functions the CLI does not print."""
+    from grue.render import (
+        _iter_renderable,
+        assemble_brief,
+        assemble_style,
+        build_render_manifest,
+        render_aspect,
+        resolve_asset_key,
+    )
+
+    vs = world.visual_style
+    kinds = [None, "room", "object", "event", "other"]
+    entries = build_render_manifest(world)
+    out = {
+        "style": {str(k): assemble_style(vs, k) for k in kinds},
+        "aspect": {str(k): render_aspect(vs, k) for k in kinds},
+        "assembled": [
+            [e.key, assemble_brief(vs, e.brief, e.kind), render_aspect(vs, e.kind)]
+            for e in entries
+        ],
+    }
+    # resolve_asset_key for every entity that has a selector, run against the
+    # initial state of a real runtime with every world function visible.
+    keys = []
+    if rt is not None:
+        for name, entity, kind in _iter_renderable(world):
+            if kind == "event" or entity.render is None:
+                continue
+            try:
+                keys.append([name, {"ok": resolve_asset_key(name, entity.render, rt, rt._functions)}])
+            except Exception as e:  # noqa: BLE001
+                keys.append([name, {"error": getattr(e, "kind", "render-error")}])
+    out["keys"] = keys
+    out["runtime"] = rt is not None
+    return out
+
+
+def gen_render(dirs: list[Path]) -> str:
+    from grue.runtime import GrueRuntime
+
+    cases = []
+    for name, source, files in RENDER_CASES:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = str(Path(tmp))
+            Path(tmp, "case.grue").write_text(source, encoding="utf-8")
+            if files:
+                Path(tmp, "assets").mkdir()
+                for f in files:
+                    Path(tmp, "assets", f).write_text("", encoding="utf-8")
+            target = str(Path(tmp, "case.grue"))
+            runs = {
+                k: run_frotz_render(target, *f, scrub=tmp) for k, f in RENDER_RUNS.items()
+            }
+            world = load_grue(target)
+            try:
+                rt = GrueRuntime(world)
+            except Exception:  # noqa: BLE001  (a case without a valid player)
+                rt = None
+        cases.append(
+            {
+                "name": name,
+                "source": source,
+                "files": files,
+                "runs": runs,
+                "api": render_api(world, rt),
+            }
+        )
+    write_json(OUT / "render" / "cases.json", cases)
+
+    games = {}
+    with chdir(ROOT):
+        for d in dirs:
+            rel = f"games/{d.name}"
+            world = load_grue(rel)
+            try:
+                rt = GrueRuntime(world)
+            except Exception:  # noqa: BLE001
+                rt = None
+            games[d.name] = {
+                "runs": {k: run_frotz_render(rel, *f) for k, f in RENDER_RUNS.items()},
+                "api": render_api(world, rt),
+            }
+    write_json(OUT / "render" / "games.json", games)
+    n_keys = sum(len(c["api"]["keys"]) for c in cases) + sum(
+        len(g["api"]["keys"]) for g in games.values()
+    )
+    return (
+        f"render: {len(cases)} cases, {len(games)} games x {len(RENDER_RUNS)} runs, "
+        f"{n_keys} selector resolutions"
+    )
+
+
 def main() -> int:
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     dirs = game_dirs()
-    for line in [gen_reduce(dirs), gen_lint(dirs), gen_map(dirs)]:
+    for line in [gen_reduce(dirs), gen_lint(dirs), gen_map(dirs), gen_render(dirs)]:
         print(line)
     return 0
 

@@ -215,6 +215,8 @@ dependencies = [
  "grue-syntax",
  "serde_json",
  "stacker",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]

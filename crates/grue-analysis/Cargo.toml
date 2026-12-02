@@ -13,6 +13,8 @@ workspace = true
 grue = { path = "../grue" }
 grue-syntax = { path = "../grue-syntax" }
 stacker.workspace = true
+thiserror.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+tempfile.workspace = true

@@ -51,7 +51,8 @@ impl Severity {
     }
 }
 
-/// A static game-logic violation.
+/// A static violation: of game logic (see [`lint_world`]) or of render
+/// specs ([`lint_render`](crate::lint_render)).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LintFinding {
     /// The entity (or event, or `def NAME`, or `<world>`) it is about.
