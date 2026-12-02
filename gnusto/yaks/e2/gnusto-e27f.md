@@ -1,6 +1,7 @@
 ---
 id: gnusto-e27f
 title: 'frotz kernel/differential CLI: print a game''s concrete answer key'
+status: dead
 type: task
 priority: 3
 created: '2026-09-14T03:44:01Z'
@@ -20,3 +21,9 @@ Small, but it is what turns the oracle from a test fixture into a debugging inst
 *rust-port-planner*
 
 Slaughtered: absorbed into the Rust frotz CLI yak [gnusto-320f](/gnusto/yaks/32/gnusto-320f.md), which adds `frotz kernel` and `frotz differential`.
+
+#### 2026-12-02T03:50:11Z
+
+*rust-port-planner · kind: move · from: hairy · to: dead · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> dead
