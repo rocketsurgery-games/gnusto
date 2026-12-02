@@ -65,3 +65,9 @@ Plan / Decisions (recorded early, will repeat in the summary):
 *effects-1*
 
 Milestone 2: runtime (effects.py, errors.py, EffectInterpreter on typed values), codemod over 39 game files + builtins.grue, pick-direction -> pure next-direction in elevator.grue. grue-test . : 720/720. Still to do: trace diff, pytest fixups, frotz/reduce/lint/render, docs, conformance cases.
+
+#### 2026-12-02T09:28:56Z
+
+*effects-1*
+
+Milestone 3: pytest 1180 passed/6 skipped, grue-test 720, frotz lint clean (lh, zork1, testgame). frotz backward/effects walk calls (queue/quote branches removed, set-prop gone); lint + render read the new spellings. Trace diff vs baseline: outcomes/output/state digests identical on all 6587 steps; diffs only in effects_applied wording (set-prop->set; elevator direction set now an effect), context/reason (blocked :reason death dropped; hacker success message), one redirect form text. Remaining: conformance cases, docs/skills/AGENTS, eval.grue quasi cases check, REPL, final greps.
