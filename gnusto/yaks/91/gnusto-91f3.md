@@ -8,7 +8,6 @@ created: '2026-12-02T03:20:29Z'
 parent: gnusto-6d07
 depends_on:
 - gnusto-4cef
-- gnusto-7718
 tags:
 - rust
 ---
