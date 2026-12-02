@@ -20,6 +20,13 @@ tags:
 - rust
 ---
 
-Port the evaluator core of `src/grue/expr.py`: the `Value` enum, the environment chain (with the `x`/`?x` double binding, `expr.py:2196-2201`), lookup order (lexical → runtime globals → constants), `defn`/`fn` closures, special forms (`if`, `cond`, `let`, `and`/`or` returning the deciding operand, `->`/`->>`, quote/quasiquote), and the call-depth limit.
+Port the evaluator core of `src/grue/expr.py` to the `grue` crate, implementing [docs/grue-semantics.md](code:docs/grue-semantics.md) exactly (§1–§5, §8). The spec is normative; Python on `main` is the reference implementation of it.
 
-Driven by the golden eval table.
+- **`Value` enum:** nil, bool, `i64`, string, keyword, symbol, entity, list, map (insertion-ordered), function (closure or builtin), effect and outcome values. Immutable, cheap to clone (`Rc`), and interned names.
+- **Equality and printing:** type-strict `=`, and the display and readable printers (§4).
+- **Environments:** lexical chain, then entity scope, then action bindings (the nine `?` names, which read `nil` when unset), then globals. `?x` ≠ `x`.
+- **Constants:** evaluated once at load, in order.
+- **Special forms:** `fn`/`defn`, `if`, `when`, `cond`, `let`, `match`, `condp`, `and`/`or` (returning the deciding operand), `not`, `do`, `->`/`->>`/`cond->`/`cond->>`, `quote`/`quasiquote`, `for`/`doseq`.
+- **Errors:** the closed set of kinds (§8) and a call-depth cap of 1000, with no Rust stack overflow.
+
+Acceptance: every `:op eval` / `:op read` case in `tests/conformance/eval.grue` that doesn't need builtins or a world passes under a Rust driver for the table.
