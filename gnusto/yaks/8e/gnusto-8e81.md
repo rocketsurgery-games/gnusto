@@ -1,7 +1,7 @@
 ---
 id: gnusto-8e81
 title: 'Distinct value types: bool vs int, symbol vs string vs entity'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:26Z'
@@ -111,3 +111,15 @@ Done (commit follows). Evidence, on the final tree:
 - Conformance table: flipped every `:bool-is-int`, `:symbols-are-strings`, `:python-type-error`, `:bigint` case and dropped those tags; added cases for variadic `=`/`not=`/ordering, type errors, `i64` overflow (add/sub/mul/negate/div, read-time literal range), `?x` vs `x`, unset action bindings. Kept `:str-uses-python` (gnusto-5026) and `:self-evaluating-names` for the `@unknown` cases only (gnusto-ab9e: unknown-entity).
 Spec: dropped the five `(pending: gnusto-8e81)` markers in docs/grue-semantics.md. Docs: docs/grue.md, docs/conformance.md, tests/conformance/README.md and the translate-zil skill (new "Value types" section).
 Follow-ups (not done, other yaks): `@unknown` entities still evaluate to themselves (gnusto-ab9e); EffectInterpreter still does the in-quote `?var` substitution/evaluation (gnusto-70f5), adapted to Symbol/Entity but not removed; `str`/`join` still use Python formatting (gnusto-5026, next).
+
+#### 2026-12-02T06:52:20Z
+
+*values-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI21mpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T06:52:20Z
+
+*values-1 · kind: change · section: none*
+
+No user-facing change.
