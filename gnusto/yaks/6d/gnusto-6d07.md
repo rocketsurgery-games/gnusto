@@ -180,3 +180,9 @@ Batch 6:
 
 - `runtime-1`: [gnusto-190e](/gnusto/yaks/19/gnusto-190e.md) → [gnusto-6600](/gnusto/yaks/66/gnusto-6600.md) → [gnusto-ecb4](/gnusto/yaks/ec/gnusto-ecb4.md); the gate is a byte-identical trace diff over all 720 tests
 - `analysis-1`: [gnusto-94d6](/gnusto/yaks/94/gnusto-94d6.md) → [gnusto-d020](/gnusto/yaks/d0/gnusto-d020.md) → [gnusto-5759](/gnusto/yaks/57/gnusto-5759.md) → [gnusto-a920](/gnusto/yaks/a9/gnusto-a920.md)
+
+#### 2026-12-02T17:36:30Z
+
+*rust-port-planner*
+
+Batch 6 landed on `rust-port` (fast-forward to e45c131): runtime-1's runtime (f902c9b), saves (88ff135) and Rust grue-test with a byte-identical trace gate (e45c131); analysis-1's four analysis modules (fc3caac). The full gate passes on the branch. Open asks: the three Python-behaviour questions on gnusto-ecb4 (a bare `(test)` in a group; `:describe` applying effects; the `moves` counting rule).
