@@ -1,0 +1,19 @@
+---
+id: gnusto-ecb4
+title: grue-test runner and Python-vs-Rust conformance diff
+status: hairy
+type: task
+priority: 1
+created: '2026-12-02T03:20:32Z'
+parent: gnusto-f4f4
+depends_on:
+- gnusto-190e
+tags:
+- rust
+---
+
+Port the `grue-test` DSL, harness and CLI (`src/grue/test/`, ~1.8k lines) to a `grue-test` binary that emits the same `--trace` JSONL as Python, plus a script that runs both on every game and diffs the traces (the gate for every later merge of `main` into `rust-port`).
+
+## Acceptance
+
+All 693 tests pass under Rust and the traces are identical to Python's. Runtime is measured against Python's 5.2 s.
