@@ -6,6 +6,8 @@ type: feature
 priority: 4
 created: '2026-06-21T01:40:00Z'
 parent: gnusto-4ac5
+depends_on:
+- gnusto-54d5
 ---
 
 Follow-on/refinement from [gnusto-4ac5.2](/gnusto/yaks/4a/gnusto-4ac5.2.md). The live frame currently presents exits
