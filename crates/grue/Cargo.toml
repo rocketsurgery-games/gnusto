@@ -12,5 +12,7 @@ workspace = true
 [dependencies]
 grue-syntax = { path = "../grue-syntax" }
 indexmap.workspace = true
+rustc-hash.workspace = true
 serde_json.workspace = true
+stacker.workspace = true
 thiserror.workspace = true

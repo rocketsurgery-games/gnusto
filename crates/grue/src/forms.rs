@@ -14,8 +14,9 @@ use grue_syntax::{Expr, ExprKind, Span, to_string};
 use indexmap::IndexMap;
 
 use crate::world::{
-    Context, ExitTarget, GrueBehavior, GrueDefeat, GrueEvent, GrueExit, GrueFunction, GrueObject,
-    GrueRoom, GrueVictory, GrueWorld, Param, ParamType, Properties, Rdesc, ScopedForm, VisualStyle,
+    Context, DefKind, ExitTarget, GrueBehavior, GrueDefeat, GrueEvent, GrueExit, GrueFunction,
+    GrueObject, GrueRoom, GrueVictory, GrueWorld, Param, ParamType, Properties, Rdesc, ScopedForm,
+    VisualStyle,
 };
 
 /// A form that could not be interpreted: what is wrong and where.
@@ -87,11 +88,13 @@ impl Builder<'_> {
             "default" => self.default_form(items, form.span),
             "defn" => {
                 let f = self.defn(form, items)?;
+                self.w.definitions.push((DefKind::Defn, f.name.clone()));
                 self.w.functions.insert(f.name.clone(), f);
                 Ok(())
             }
             "def" => {
                 let (name, value) = self.def(form, items)?;
+                self.w.definitions.push((DefKind::Def, name.clone()));
                 self.w.constants.insert(name, value);
                 Ok(())
             }

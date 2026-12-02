@@ -55,6 +55,11 @@ pub struct GrueWorld {
     pub defaults: IndexMap<String, GrueBehavior>,
     /// Top-level constants (`(def name value)`), as unevaluated expressions.
     pub constants: IndexMap<String, Expr>,
+    /// Every top-level `def` and `defn` of the game's own files, in definition
+    /// order (a name defined twice appears twice). Constants are evaluated in
+    /// this order, each seeing only the constants and functions before it
+    /// (spec section 2). The built-in functions are not listed.
+    pub definitions: Vec<(DefKind, String)>,
     /// Top-level functions (`defn`), including the built-in ones merged from
     /// `builtins.grue`.
     pub functions: IndexMap<String, GrueFunction>,
@@ -84,12 +89,22 @@ impl Default for GrueWorld {
             defeat: IndexMap::new(),
             defaults: IndexMap::new(),
             constants: IndexMap::new(),
+            definitions: Vec::new(),
             functions: IndexMap::new(),
             names: Interner::new(),
             sources: SourceMap::default(),
             warnings: Vec::new(),
         }
     }
+}
+
+/// Which top-level form a [`GrueWorld::definitions`] entry came from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DefKind {
+    /// `(def name value)`
+    Def,
+    /// `(defn name (params) body)`
+    Defn,
 }
 
 /// `:visual-style` of the `world` form: static render hooks such as `:prompt`,
