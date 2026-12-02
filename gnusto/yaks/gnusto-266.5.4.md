@@ -6,6 +6,8 @@ type: task
 priority: 3
 created: '2026-07-31T03:45:50Z'
 parent: gnusto-266.5
+depends_on:
+- gnusto-43a5
 tags:
 - tooling
 ---
