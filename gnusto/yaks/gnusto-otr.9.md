@@ -8,7 +8,6 @@ created: '2026-01-25T12:05:08.995484-05:00'
 parent: gnusto-otr
 depends_on:
 - gnusto-otr.14
-- gnusto-otr.15
 ---
 
 Compare two states to understand what changed - useful for debugging.
