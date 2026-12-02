@@ -106,3 +106,21 @@ Batch 2:
 - `world-1`: [gnusto-4ef2](/gnusto/yaks/4e/gnusto-4ef2.md) on `rust-port`
 
 Models: the worker profile default.
+
+#### 2026-12-02T07:36:07Z
+
+*rust-port-planner*
+
+Batch 2 landed:
+
+- `values-1`: fast-forwarded to commit:55d398b (four commits)
+- `world-1`: merged on `rust-port` as d83256e
+
+`rust-port` is merged with `main` at 31b4f64. The world dump then failed against the new value model, which is expected; it's filed as [gnusto-383b](/gnusto/yaks/38/gnusto-383b.md).
+
+Batch 3:
+
+- `effects-1`: [gnusto-70f5](/gnusto/yaks/70/gnusto-70f5.md) on `main`
+- `world-2`: [gnusto-383b](/gnusto/yaks/38/gnusto-383b.md) on `rust-port`
+
+Trace baseline: `~/.local/share/gnusto-traces/baseline-55d398b`.
