@@ -89,3 +89,9 @@ No user-facing change.
 *rust-port-planner · kind: landed · commit: 585a54ace0fb53f6df08fb8cad814804361e0cee · source: b0c29212e51b784da9900e3f53e166f60faf9c85 · branch: main*
 
 landed: [585a54a](https://github.com/rocketsurgery-games/gnusto/commit/585a54ace0fb53f6df08fb8cad814804361e0cee) gnusto-7718: extract eval-level cases into tests/conformance golden table; port walkthrough to grue-test
+
+#### 2026-12-02T05:28:02Z
+
+*rust-port-planner*
+
+Verified at landing (coordinator): landed as commit:585a54a. pytest: 970 passed, 6 skipped. grue-test: 720 passed. The table has 272 cases, 46 lines tagged `:quirk`. New trace baseline (including the walkthrough) at `~/.local/share/gnusto-traces/baseline-585a54a`.
