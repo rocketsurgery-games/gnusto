@@ -170,3 +170,71 @@ fn missing_directory_is_an_io_error() {
         Err(LoadError::Io { .. })
     ));
 }
+
+#[test]
+fn context_is_a_keyword_map() {
+    let w = load_sources(&[(
+        "t.grue",
+        "(victory :when true :context {:ending \"won\" :n 2})",
+    )])
+    .unwrap();
+    let keys: Vec<_> = w
+        .victory
+        .unwrap()
+        .context
+        .into_iter()
+        .map(|(k, _)| k)
+        .collect();
+    assert_eq!(keys, ["ending", "n"]);
+
+    // The old `((key value))` list form and non-keyword keys are errors.
+    assert!(
+        err("(victory :when true :context ((ending \"won\")))").contains("Expected a context map")
+    );
+    assert!(
+        err("(victory :when true :context {ending \"won\"})")
+            .contains("Context keys must be keywords")
+    );
+    assert!(err("(defeat @d :when true :context {1 2})").contains("Context keys must be keywords"));
+}
+
+#[test]
+fn property_values_dump_one_shape_per_type() {
+    let w = load_sources(&[(
+        "t.grue",
+        "(object @o :properties (:m {:a 1 :b @x :a 3} :e @x :s foo :k :bar :n nil :l (1 \"s\")))",
+    )])
+    .unwrap();
+    let dump = w.to_json();
+    let props = &dump["objects"][0][1]["properties"];
+    let get = |key: &str| {
+        props
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p[0] == key)
+            .unwrap()[1]
+            .clone()
+    };
+    // A repeated map key keeps its first position and its last value.
+    assert_eq!(
+        get("m"),
+        serde_json::json!({"map": [[{"kw": "a"}, 3], [{"kw": "b"}, {"entity": "@x"}]]})
+    );
+    assert_eq!(get("e"), serde_json::json!({"entity": "@x"}));
+    assert_eq!(get("s"), serde_json::json!({"sym": "foo"}));
+    assert_eq!(get("k"), serde_json::json!({"kw": "bar"}));
+    assert_eq!(get("n"), serde_json::Value::Null);
+    assert_eq!(get("l"), serde_json::json!([1, "s"]));
+}
+
+#[test]
+fn params_keep_their_question_mark() {
+    let w = load_sources(&[("t.grue", "(defn f (?x ?y) ?x)")]).unwrap();
+    let names: Vec<_> = w.functions["f"]
+        .params
+        .iter()
+        .map(|p| p.name.as_str())
+        .collect();
+    assert_eq!(names, ["?x", "?y"]);
+}

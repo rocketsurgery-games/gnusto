@@ -9,14 +9,17 @@
 //! - Code (behavior bodies, conditions, descriptions, `def` values) appears as
 //!   its `to_string` text.
 //! - Data values (property values, `:context`, `:rdesc` maps, `:visual-style`)
-//!   appear as JSON, lowered the way Python's `sexpr_to_value` does: a symbol
-//!   becomes a string (so `foo` and `"foo"` coincide, as they do in Python's
-//!   world), a keyword is `{"kw": "name"}`, a list is an array.
+//!   appear as JSON, lowered the way Python's `sexpr_to_value` does, with one
+//!   JSON shape per Grue type: `nil` is `null`, a string, integer or boolean is
+//!   itself, a keyword is `{"kw": "name"}`, an entity is `{"entity": "@name"}`,
+//!   any other symbol is `{"sym": "name"}`, a list is an array, and a map is
+//!   `{"map": [[key, value], ...]}`. A map's keys are compared with Grue's `=`,
+//!   so a repeated key keeps its first position and its last value.
 //! - Insertion-ordered tables (rooms, properties, ...) are arrays of
 //!   `[key, value]` pairs, because their order is part of the world; structs
 //!   are objects (whose keys the comparison does not order).
-//! - Parameter names have one leading `?` removed, because Python's loader
-//!   does. Spans and warnings are not dumped.
+//! - Parameter names are kept as written, `?` included. Spans and warnings are
+//!   not dumped.
 
 use grue_syntax::{Expr, ExprKind, Interner, to_string};
 use indexmap::IndexMap;
@@ -79,15 +82,32 @@ impl Dump<'_> {
     /// A data value, lowered like Python's `sexpr_to_value`.
     fn value(&self, e: &Expr) -> Value {
         match &e.kind {
-            ExprKind::Symbol(n) => Value::String(self.names.resolve(*n).to_owned()),
+            ExprKind::Symbol(n) => {
+                let name = self.names.resolve(*n);
+                if name.eq_ignore_ascii_case("nil") {
+                    Value::Null
+                } else if name.starts_with('@') {
+                    json!({"entity": name})
+                } else {
+                    json!({"sym": name})
+                }
+            }
             ExprKind::Keyword(n) => json!({"kw": self.names.resolve(*n)}),
             ExprKind::Str(s) => Value::String(s.clone()),
             ExprKind::Int(i) => json!(i),
             ExprKind::Bool(b) => json!(b),
             ExprKind::List(items) => Value::Array(items.iter().map(|i| self.value(i)).collect()),
-            ExprKind::Map(kvs) => json!({
-                "map": kvs.iter().map(|(k, v)| json!([self.value(k), self.value(v)])).collect::<Vec<_>>()
-            }),
+            ExprKind::Map(kvs) => {
+                let mut entries: Vec<(Value, Value)> = Vec::new();
+                for (k, v) in kvs {
+                    let (k, v) = (self.value(k), self.value(v));
+                    match entries.iter_mut().find(|(seen, _)| *seen == k) {
+                        Some(entry) => entry.1 = v,
+                        None => entries.push((k, v)),
+                    }
+                }
+                json!({"map": entries.into_iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>()})
+            }
         }
     }
 
@@ -108,10 +128,7 @@ impl Dump<'_> {
     }
 
     fn param(p: &Param) -> Value {
-        json!({
-            "name": p.name.strip_prefix('?').unwrap_or(&p.name),
-            "type": p.ty.map(ParamType::as_str),
-        })
+        json!({"name": p.name, "type": p.ty.map(ParamType::as_str)})
     }
 
     fn behavior(&self, b: &GrueBehavior) -> Value {
@@ -125,7 +142,7 @@ impl Dump<'_> {
     fn function(&self, f: &GrueFunction) -> Value {
         json!({
             "name": f.name,
-            "params": f.params.iter().map(|p| Self::param(p)["name"].clone()).collect::<Vec<_>>(),
+            "params": f.params.iter().map(|p| &p.name).collect::<Vec<_>>(),
             "body": self.code(&f.body),
         })
     }

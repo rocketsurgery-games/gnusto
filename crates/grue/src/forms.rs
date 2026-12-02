@@ -317,35 +317,33 @@ impl Builder<'_> {
         }
     }
 
+    /// `{:mechanism "push-bar" :note "auto-closing"}`: a map literal with
+    /// keyword keys. Values are literal data, kept unevaluated.
     fn context(&self, e: &Expr) -> Res<Context> {
-        let items = self.expect_list(e, "context")?;
-        let mut out = Vec::new();
-        for item in items {
-            let ExprKind::List(parts) = &item.kind else {
-                return fail(
-                    item.span,
-                    format!("Expected (key value) context, got {}", self.show(item)),
-                );
-            };
-            if parts.len() < 2 {
-                return fail(
-                    item.span,
-                    format!("Expected (key value) context, got {}", self.show(item)),
-                );
-            }
-            let key = self.expect_symbol(&parts[0], "context key")?;
-            let value = if parts.len() == 2 {
-                parts[1].clone()
-            } else {
-                let rest = &parts[1..];
-                Expr {
-                    kind: ExprKind::List(rest.to_vec()),
-                    span: rest[0].span.cover(rest[rest.len() - 1].span),
-                }
-            };
-            out.push((key, value));
-        }
-        Ok(out)
+        let ExprKind::Map(pairs) = &e.kind else {
+            return fail(
+                e.span,
+                format!(
+                    "Expected a context map {{:key value ...}}, got {}",
+                    self.show(e)
+                ),
+            );
+        };
+        pairs
+            .iter()
+            .map(|(k, v)| {
+                let key = self.keyword(k).map_or_else(
+                    || {
+                        fail(
+                            k.span,
+                            format!("Context keys must be keywords, got {}", self.show(k)),
+                        )
+                    },
+                    Ok,
+                )?;
+                Ok((key, v.clone()))
+            })
+            .collect()
     }
 
     fn exits(&mut self, e: &Expr) -> Res<Vec<GrueExit>> {

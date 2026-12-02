@@ -17,8 +17,10 @@ use crate::source::{Diagnostic, SourceMap};
 
 /// Property values in definition order, as written: `(:capacity 20 :open true)`.
 ///
-/// Values are the unevaluated source expressions. (Python lowers symbols to
-/// strings here; the model keeps the distinction for the value layer.)
+/// Values are the unevaluated source expressions, so `@lamp` stays a symbol
+/// expression, `{:a 1}` stays an [`ExprKind::Map`](grue_syntax::ExprKind::Map)
+/// and a quoted list stays `(quote ...)`. Python lowers these to values at load
+/// time; here that is left to the evaluator.
 pub type Properties = IndexMap<String, Expr>;
 
 /// A complete loaded game: the `world` metadata plus every definition.
@@ -226,7 +228,7 @@ pub struct GrueBehavior {
 /// A parameter of a behavior or function.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Param {
-    /// The name exactly as written, including any leading `?`.
+    /// The name exactly as written, including the leading `?`.
     pub name: String,
     /// The type annotation (`?x :number`), if any.
     pub ty: Option<ParamType>,
@@ -294,7 +296,7 @@ pub enum ScopedForm {
 pub struct GrueVictory {
     /// The condition.
     pub when: Expr,
-    /// `:context`, as `(key value)` pairs; see [`Context`].
+    /// `:context`, a map literal of keyword keys; see [`Context`].
     pub context: Context,
 }
 
@@ -305,11 +307,11 @@ pub struct GrueDefeat {
     pub name: String,
     /// The condition.
     pub when: Expr,
-    /// `:context`, as `(key value)` pairs; see [`Context`].
+    /// `:context`, a map literal of keyword keys; see [`Context`].
     pub context: Context,
 }
 
-/// A `:context` list: `((mechanism push-bar) (note "auto-closing"))`, as
-/// `(key, value)` pairs in order. An entry written `(key a b)` with several
-/// values has a list value `(a b)`, the same as `(key (a b))`.
+/// A `:context` map literal: `{:mechanism "push-bar" :note "auto-closing"}`, as
+/// `(key, value)` pairs in source order. Keys are keyword names, without the
+/// colon; values are unevaluated expressions.
 pub type Context = Vec<(String, Expr)>;

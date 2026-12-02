@@ -10,8 +10,10 @@ The dump is a test artifact, not an API; its conventions are documented in
 
 - code (bodies, conditions, descriptions, ``def`` values) is ``to_string`` text;
 - data values (properties, ``:context``, ``:rdesc`` maps, ``:visual-style``) are
-  JSON lowered like ``sexpr_to_value``: symbols and strings are both strings, a
-  keyword is ``{"kw": name}``, a list is an array;
+  JSON lowered like ``sexpr_to_value``, one shape per Grue type: nil is null,
+  strings, integers and booleans are themselves, a keyword is ``{"kw": name}``,
+  an entity ``{"entity": "@name"}``, any other symbol ``{"sym": name}``, a list
+  an array and a map ``{"map": [[key, value], ...]}``;
 - insertion-ordered tables are arrays of ``[key, value]`` pairs;
 - entity-scoped ``def``/``defn`` forms are read with the same handlers as
   top-level ones.
@@ -29,7 +31,8 @@ from typing import Any
 
 from grue import load_grue
 from grue.forms import GrueWorld, _parse_def, _parse_defn
-from grue.sexpr import Keyword, SList, Symbol, to_string
+from grue.gmap import GrueMap
+from grue.sexpr import Entity, Keyword, SList, Symbol, to_string
 
 ROOT = Path(__file__).resolve().parent.parent
 GAMES = ROOT / "games"
@@ -42,17 +45,19 @@ def code(e: Any) -> str | None:
 
 def value(v: Any) -> Any:
     """A value produced by ``sexpr_to_value`` (or a raw SExpr inside one) as JSON."""
+    if isinstance(v, Entity):  # a str subclass: test before str
+        return {"entity": str(v)}
     if isinstance(v, Keyword):
         return {"kw": v.name}
     if isinstance(v, Symbol):
-        return v.name
-    if isinstance(v, SList):
-        return [value(x) for x in v.items]
-    if isinstance(v, list):
-        return [value(x) for x in v]
+        return {"sym": v.name}
+    if isinstance(v, GrueMap):
+        return {"map": [[value(k), value(x)] for k, x in v.items()]}
+    if isinstance(v, (list, SList)):
+        return [value(x) for x in (v.items if isinstance(v, SList) else v)]
     if isinstance(v, dict):
         return pairs(v, value)
-    return v  # str, int, bool
+    return v  # None, str, int, bool
 
 
 def pairs(d: dict, f=lambda x: x) -> list:
