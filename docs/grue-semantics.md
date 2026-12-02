@@ -150,13 +150,14 @@ Collections always print their elements in readable form, as Clojure does.
 Lists and maps are immutable; every "update" returns a new value.
 
 - A **map** is written `{:k v ...}` and built with `(hash-map :k v ...)`.
+  (pending: `gnusto-024c`)
   Maps keep insertion order for printing and iteration; re-associating an
   existing key keeps its position.
 - `(:k m)` and `(:k m default)` look a key up in a map; `get`, `get-in`,
   `assoc`, `assoc-in`, `dissoc`, `keys`, `vals`, `contains?` work as in
   Clojure.
-- A list is not a map: `(:k '(:k 1))` is a `type-error`. (pending: `gnusto-3ec3`
-  follow-up; nothing in the games uses keyword lists as maps.)
+- A list is not a map: `(:k '(:k 1))` is a `type-error`. (pending: `gnusto-024c`;
+  nothing in the games uses keyword lists as maps.)
 - Sequence functions (`first`, `rest`, `count`, `empty?`, `map`, `filter`,
   `reduce`, ...) accept lists, and `nil` as the empty sequence. Strings are not
   sequences; use string functions.
@@ -167,7 +168,7 @@ Lists and maps are immutable; every "update" returns a new value.
 entity (or by its kind); reading an undeclared property is an
 `undeclared-property` error unless a default is given: `(:p @obj default)`
 returns `default` when `:p` is undeclared. Writing an undeclared property is
-always an error. (pending: `gnusto-3ec3` follow-up for the read side)
+always an error. (pending: `gnusto-3e7e` for the read side)
 
 ## 6. Effects and outcomes
 
