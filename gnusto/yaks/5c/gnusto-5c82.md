@@ -1,7 +1,7 @@
 ---
 id: gnusto-5c82
 title: 'Implement abstraction layer 4.1 cone-of-influence projection: drop vars no guard/goal transitively reads, differential-tested vs kernel'
-status: hairy
+status: dead
 type: task
 priority: 2
 created: '2026-09-28T16:34:56Z'
@@ -23,3 +23,9 @@ Scoping (not started). Layer 4.1 of the abstraction stack (docs/design/state-gra
 *rust-port-planner*
 
 Slaughtered: duplicate of [gnusto-de89](/gnusto/yaks/de/gnusto-de89.md) (both are layer 4.1, cone-of-influence). de89 has the acceptance criteria.
+
+#### 2026-12-02T03:50:11Z
+
+*rust-port-planner · kind: move · from: hairy · to: dead · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> dead
