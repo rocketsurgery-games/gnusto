@@ -29,3 +29,9 @@ PROGRESS. Children .1 (oracle-honesty) and .2 (differential harness + corpus) ar
 *Joel Webber · kind: move · from: shaving · to: hairy*
 
 moved: shaving -> hairy
+
+#### 2026-12-02T03:49:47Z
+
+*rust-port-planner*
+
+Port note: the kernel restart moves to Rust ([gnusto-43a5](/gnusto/yaks/43/gnusto-43a5.md)). Its remaining layers (de89, .3, .4) depend on that, and explorer.py/deferred/ are retired at the port rather than at parity. The duplicate layer-4.1 yak 5c82 is slaughtered in favour of de89, and e27f is absorbed into [gnusto-320f](/gnusto/yaks/32/gnusto-320f.md).
