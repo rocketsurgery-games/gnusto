@@ -1,7 +1,7 @@
 ---
 id: gnusto-024c
 title: Real map literal {:k v}; keyword lists stop acting as maps
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T04:54:15Z'
@@ -20,3 +20,9 @@ Per [docs/grue-semantics.md](code:docs/grue-semantics.md) §5 (decided on [gnust
 - frotz/lint/reduce/render walkers handle the map node
 
 Update `docs/grue.md` and drop the `(pending: ...)` markers in the spec.
+
+#### 2026-12-02T05:28:36Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
