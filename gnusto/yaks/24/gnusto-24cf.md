@@ -1,7 +1,7 @@
 ---
 id: gnusto-24cf
 title: Lossless save round-trip
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:28Z'
@@ -54,3 +54,15 @@ Friction: I ran `git stash; git stash apply` once by mistake; verified the workt
 *save-1*
 
 Summary: save → load is now the identity on game state (Grue `=`, and byte-identical re-save). Evidence: `uv run pytest -q` 1272 passed, 6 skipped (base 1226); `uv run grue-test . -q` 720 passed. New tests: tests/grue/test_save.py::{test_value_zoo_round_trips_exactly, test_value_zoo_types_survive_not_just_equality, test_save_load_save_is_byte_identical_for_the_zoo, test_queue_order_and_countdowns_round_trip, test_agent_history_and_summaries_round_trip, test_played_state_round_trips_byte_identically[mini|testgame|zork1|lurkinghorror], ...}; tests/gnusto/test_save_harness.py. Not done: no real-LLM gnusto session was run; the harness paths were exercised via handle_command and the web socket.
+
+#### 2026-12-02T10:35:30Z
+
+*save-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI7XGJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T10:35:30Z
+
+*save-1 · kind: change · section: none*
+
+No user-facing change.
