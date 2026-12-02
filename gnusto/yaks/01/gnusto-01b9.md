@@ -59,3 +59,13 @@ Claim: worker `zilch-1` on `rust-port`, in a new `crates/zilch` crate only. Evid
 *zilch-1*
 
 Start: 2026-12-02T11:20Z (date -u: Wed Dec 2 11:20:41 UTC 2026). Toplevel: /Users/joel/Library/Application Support/delta/worktrees/4tjga7cj3apb/gnusto. Branch rust-port fetched from sibling worktree mwkp8p0245db, HEAD bcd7b2a.
+
+#### 2026-12-02T12:48:03Z
+
+*zilch-1*
+
+Milestone (2026-12-02 ~12:55Z): crates/zilch builds and passes clippy -D warnings. Tokenizer, parser, extractor, loader, converter and the clap CLI are ported. scripts/zilch_fixtures.py writes 72 gitignored fixtures: 4 game trees (amfv, enchanter, lurkinghorror, zork1), their 57 single .zil files, and 11 hand-written trees in crates/zilch/tests/trees/. The conformance test is byte-identical on all of them, with `-d` also compared on 15 trees. I checked it can fail by corrupting one fixture.
+
+Decision: exit order. Python's `DIRECTION_PROPERTIES` is a `set`, so the order of a room's exits changes with PYTHONHASHSEED (two runs on amfv differed). Rust emits the literal's order (north south east west ne nw se sw up down in out). scripts/zilch_fixtures.py pins Python to the same order by replacing the set with a list at runtime, without touching src/.
+Decision: current syntax. Python's barrier objects emit `:through (cond (true (success)))`, which no longer loads (`Expected 'fn' or symbol after :through`). Rust emits `:through (fn () (success))`. This is the only old Grue syntax in converter.py. It emits no quoted effect lists, `:reason` or `((k v))` contexts. The conformance test rewrites that line in Python's expected output, and I loaded the converted Lurking Horror in Python's load_grue to check it parses.
+Decision: Python hangs forever on stray `>` or `)` and on an unterminated `;<...` comment. Rust returns a parse error. Python's own behaviour is unchanged.
