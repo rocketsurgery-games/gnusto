@@ -9,6 +9,7 @@ parent: gnusto-f4f4
 depends_on:
 - gnusto-4ef2
 - gnusto-7718
+- gnusto-8e81
 tags:
 - rust
 ---
