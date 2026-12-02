@@ -32,3 +32,9 @@ Each design choice is a discussion with Joel before implementing, per AGENTS.md.
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T04:34:00Z
+
+*rust-port-planner*
+
+Claim: `rust-port-planner` (coordinator) does the audit itself and brings each design choice to Joel as an ask.
