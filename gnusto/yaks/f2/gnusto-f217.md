@@ -1,7 +1,7 @@
 ---
 id: gnusto-f217
 title: 'grue: values, environments, special forms'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:30Z'
@@ -30,3 +30,9 @@ Port the evaluator core of `src/grue/expr.py` to the `grue` crate, implementing 
 - **Errors:** the closed set of kinds (§8) and a call-depth cap of 1000, with no Rust stack overflow.
 
 Acceptance: every `:op eval` / `:op read` case in `tests/conformance/eval.grue` that doesn't need builtins or a world passes under a Rust driver for the table.
+
+#### 2026-12-02T11:18:40Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
