@@ -97,3 +97,9 @@ No user-facing change.
 *rust-port-planner · kind: landed · commit: 9141631ddedef34af7c098e8a00c3f9fe69b15f5 · source: 876727e99a794ba78becb990ecd89abd001a153f · branch: main*
 
 landed: [9141631](https://github.com/rocketsurgery-games/gnusto/commit/9141631ddedef34af7c098e8a00c3f9fe69b15f5) gnusto-ab9e: stable error kinds, call-depth cap of 1000, constants evaluated once at load, unknown-entity
+
+#### 2026-12-02T11:17:55Z
+
+*rust-port-planner*
+
+Landed (coordinator) as commit:9141631. Re-verified on main: pytest 1364 passed / 6 skipped, grue-test 720, frotz lint clean on all 4 games. Merged into rust-port (bcd7b2a), gate green. New baseline: `~/.local/share/gnusto-traces/baseline-9141631`.
