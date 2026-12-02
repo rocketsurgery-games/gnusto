@@ -1,7 +1,7 @@
 ---
 id: gnusto-8e81
 title: 'Distinct value types: bool vs int, symbol vs string vs entity'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:26Z'
@@ -66,3 +66,9 @@ First step when picked up: grep the games for code that relies on the old behavi
 *rust-port-planner*
 
 Scope, per [docs/grue-semantics.md](code:docs/grue-semantics.md) §1-§3: distinct types in `=`; integer-only arithmetic and ordering; variadic `=`/`<`/...; `not=`; no ALL-CAPS self-evaluation (0 game hits); `?x` distinct from `x`, with only the action bindings defaulting to `nil`; `i64` overflow as an error. Two expected game touch-points: `(= ?level 'warm)` in `lurkinghorror/kitchen.grue` (the `:symbol` param must arrive as a symbol), and `(= ?verb "go")` in LH (check what type `?verb` carries). Drop the pending markers in the spec as each lands.
+
+#### 2026-12-02T05:28:18Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
