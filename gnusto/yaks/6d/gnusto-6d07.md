@@ -7,7 +7,7 @@ priority: 2
 created: '2026-12-02T03:20:24Z'
 tags:
 - rust
-needs: human
+needs: agent
 ---
 
 Port the grue language and runtime, frotz, the gnusto harness, filfre and zilch from Python to Rust, so gnusto shares one language with the other Rust projects and the grue runtime can be embedded as a crate.
@@ -50,3 +50,10 @@ Two decisions before work starts. They shape how the other open yaks are schedul
    Lean: **A**. The big open analysis work (cone-of-influence layer, `requires`/`deadends` tools, the macro system) gets much cheaper on the Rust kernel, and doing it twice is waste. Harness and render features are small, so they can still land in Python until the harness port starts. Once you pick, I'll add the matching `depends_on` edges to the affected yaks (they only have notes for now).
 
 2. **What does the other Rust project need from the embedded runtime?** Is it native only, or also `wasm32`? Sync or async host? Does it load games from disk or from in-memory sources? Does it need snapshot/restore? This decides how the `grue` crate's public API is cut ([embedding yak](/gnusto/yaks/f2/gnusto-f27b.md)), and whether it should come before the conformance work.
+
+#### 2026-12-02T03:41:10Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+1. Definitely. In fact, I promise not to actually implement anything else while we're porting :)
+2. Not really determined yet; we can worry about the interface later, but it will likely be very similar to gnusto -- just a different sort of game interface.
