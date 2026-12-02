@@ -22,3 +22,9 @@ Mechanism per requirement shape:
 - style only              -> existing :visual-style preamble
 
 Children break this into the manifest/lint plumbing, the filfre generation modes, and the three applications, plus wording fixes. [gnusto-a07e.7](/gnusto/yaks/a0/gnusto-a07e.7.md) (event :rdescs reference room/objects) is the beats application and depends on .1/.2.
+
+#### 2026-12-02T03:50:09Z
+
+*rust-port-planner*
+
+Port note: the manifest and lint plumbing (.1) is built on the Rust render manifest [gnusto-a920](/gnusto/yaks/a9/gnusto-a920.md), and ordered generation (.2) on Rust filfre [gnusto-0c74](/gnusto/yaks/0c/gnusto-0c74.md). The applications follow through their existing deps. .6 is wording in the game files and the docs, held by the freeze.
