@@ -33,3 +33,11 @@ Claim: worker `golden-1` (Delta subthread), coordinated by `rust-port-planner`.
 - **Out of scope:** changing any expected value. Record current behaviour, Python-isms included: the semantics yaks change the table later, and that diff is the point.
 - **Evidence:** `uv run pytest -q` passes with the same or higher count, and `grue-test . -q` passes with the walkthrough included.
 - **Judge:** the coordinator re-runs both at landing.
+
+#### 2026-12-02T04:36:18Z
+
+*golden-1*
+
+Started. date -u: Wed Dec  2 04:36:12 UTC 2026
+yaks path: /Users/joel/.local/share/yaks/farms/gnusto-1c3711bf/gnusto/yaks/77/gnusto-7718.md
+git toplevel: /Users/joel/Library/Application Support/delta/worktrees/81779mqm4e1s/gnusto (branch main)
