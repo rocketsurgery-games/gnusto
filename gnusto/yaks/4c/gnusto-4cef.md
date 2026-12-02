@@ -25,3 +25,12 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `syntax-1` owns this yak and [gnusto-91f3](/gnusto/yaks/91/gnusto-91f3.md), one after the other, on branch `rust-port`. Coordinated by `rust-port-planner`. Evidence: `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` and `cargo test --workspace` are green, and `scripts/check` runs them.
+
+#### 2026-12-02T04:39:14Z
+
+*syntax-1*
+
+Starting yak 1 as syntax-1. date -u: Wed Dec  2 04:39:13 UTC 2026
+yaks path: /Users/joel/.local/share/yaks/farms/gnusto-1c3711bf/gnusto/yaks/4c/gnusto-4cef.md
+toplevel: /Users/joel/Library/Application Support/delta/worktrees/861snvv88d6v/gnusto
+Branch rust-port (cut from main d6e32c2). Plan: Cargo.toml workspace (resolver 3, edition 2024), rust-toolchain.toml, .gitignore, scripts/check (fmt, clippy, test; conformance diff and sexpr fixtures added later), AGENTS.md "Rust port" section.
