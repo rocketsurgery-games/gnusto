@@ -19,3 +19,9 @@ Include: `rust-toolchain.toml`, workspace lints (clippy pedantic where sensible)
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T04:33:58Z
+
+*rust-port-planner*
+
+Claim: worker `syntax-1` owns this yak and [gnusto-91f3](/gnusto/yaks/91/gnusto-91f3.md), one after the other, on branch `rust-port`. Coordinated by `rust-port-planner`. Evidence: `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` and `cargo test --workspace` are green, and `scripts/check` runs them.
