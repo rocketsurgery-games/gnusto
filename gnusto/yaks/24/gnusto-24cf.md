@@ -18,3 +18,9 @@ tags:
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T09:38:09Z
+
+*rust-port-planner*
+
+Claim: worker `save-1` on `main`. Evidence: a round-trip property test (save → load → save is byte-identical, and the state after load equals the state before, by Grue `=`) over a played state of every game plus a value-zoo fixture. Suites green. Judge: coordinator.
