@@ -1,6 +1,6 @@
 ---
 id: gnusto-70f5
-title: 'Effect arguments: replace the string-headed-list heuristic'
+title: 'Effects as constructor calls: (effects (move ...) (success)), no quoted effect lists'
 status: hairy
 type: task
 priority: 2
@@ -11,4 +11,20 @@ tags:
 - lang
 ---
 
-`EffectInterpreter._resolve_arg` treats any argument list whose first element is a string as an expression, rebuilds an `SList` and evaluates it (`src/grue/expr.py:388-403`). A data list such as `'("a" "b")` therefore gets evaluated. Give effect arguments an unambiguous rule (already-evaluated data, or explicit unquote in the quasiquoted effect list) and document it.
+Per [docs/grue-semantics.md](code:docs/grue-semantics.md) §6, decided on [gnusto-3ec3](/gnusto/yaks/3e/gnusto-3ec3.md) (option B): **effects become constructor calls**.
+
+`move`, `take`, `set`, `set-in`, `inc`, `dec`, `queue`, `dequeue`, `expose`, the output effects (`narrate`, `say`, `focus`, `reveal`, `emphasize`, `splash`, `sfx`) and the outcomes (`success`, `blocked`, `redirect`, `default`, `victory`) become pure functions that return typed effect and outcome values. `(effects E ...)` builds an effect list: it splices nested effect lists, drops `nil`, and checks there is exactly one outcome. Arguments are ordinary evaluated expressions.
+
+## Work
+
+- Runtime: add the effect and outcome value types and constructors, and `effects`. `EffectInterpreter` consumes typed values; delete `_resolve_arg`, `_list_to_slist` and the in-quote substitution.
+- Rewrite every game: about 751 `'((...))` lists and 164 backquoted ones become `(effects ...)`. Remove the `,` unquotes, and keep `?var`s as they are, since they're plain variable references now. Write a throwaway codemod script (keep it out of the repo, or under `scripts/` until done), then hand-check the cases it can't do.
+- Outcome argument forms: there are three spellings of `blocked` today (`(blocked :reason r ...)` ×325, `(blocked :message ...)` ×78, positional ×14). Pick one canonical signature with keyword options, record it as a `Decision:`, and rewrite to it.
+- frotz (`effects.py`, `backward.py`), `reduce.py`, `lint.py` and `render.py` walk effect *calls* instead of quoted lists. `tests/frotz/test_effects_completeness.py` must still pass.
+- Docs: `docs/grue.md` (all effect examples), the `translate-zil` and `grue-testing` skills, and AGENTS.md examples.
+
+## Evidence
+
+- `grue-test . -q` passes everywhere, and pytest passes.
+- `frotz lint` is clean on every game.
+- The trace diff ([gnusto-cb68](/gnusto/yaks/cb/gnusto-cb68.md)) before and after shows outcomes, output and state unchanged on every step; only the internal effect encoding differs.
