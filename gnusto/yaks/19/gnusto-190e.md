@@ -72,3 +72,9 @@ moved: shaving -> shorn
 *runtime-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T17:36:28Z
+
+*rust-port-planner*
+
+Landed (coordinator): `rust-port` fast-forwarded to commit:e45c131 (carries f902c9b, 88ff135, e45c131). Re-ran `scripts/check` on that tree: exit 0, Rust grue-test reports 720 passed, and the Python-vs-Rust trace gate reports `trace_conformance: ok`.
