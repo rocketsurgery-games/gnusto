@@ -1,7 +1,7 @@
 ---
 id: gnusto-5026
 title: Define str/print formatting of non-string values (Clojure-style)
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:25Z'
@@ -18,3 +18,9 @@ tags:
 *rust-port-planner*
 
 Spec §4 defines the two printed forms (display and readable) with a table. Implement one printer with both modes, used by `str`/`join`/output effects (display), and by the REPL, traces and error messages (readable). The 40 `str` calls in the games are all on integers, so nothing changes for them.
+
+#### 2026-12-02T05:28:36Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
