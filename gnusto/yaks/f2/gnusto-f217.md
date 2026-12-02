@@ -63,3 +63,21 @@ Decision: `GrueWorld.definitions: Vec<(DefKind, String)>` added to the loader (P
 Decision: threading forms, `condp` and `cond->` do not build quoted forms like Python; they bind the value(s) to hidden variables (names containing a space, so no source text can spell them) and evaluate a synthesized call form. Same semantics, no `quote` wrapping of symbols/nil.
 Decision: closure bodies are `Rc<Expr>` (cloned out of the tree when `fn` is evaluated); the AST stays owned and un-Rc'd.
 Spec-vs-Python gaps I resolve toward the spec (to be raised with `yaks ask`): (1) `nil` is the empty sequence for map/filter/remove/keep/reduce/some/every?/for/doseq/rest/nth/list-set (Python raises type-error); (2) bare names of builtins and global functions are values (`(reduce + 0 xs)`, `(map first xs)`; Python: unbound); a lexical variable bound to a function shadows a builtin or global of the same name in head position (Python: the global wins); (3) a `nil` pattern in `match` matches nil (Python: never matched); (4) `(fn (x) a b)` wraps several body forms in `do` (Python silently drops all but the first); (5) bare `score`/`moves` do not read player properties (not in the spec). Strings: kept as Python/the table have them for `count`/`nth`/`rest` (the table pins `(nth "ab" 2)` as `index`).
+
+#### 2026-12-02T12:48:57Z
+
+*core-1*
+
+Summary (f217 done). Evidence at commit time:
+- `scripts/check` exit 0 (fmt, clippy -D warnings, all tests).
+- Conformance driver (`cargo test -p grue --test conformance -- --nocapture`): `conformance: 530 cases: 353 passed, 0 failed, 177 skipped`. (The table has 530 cases; "531" counts the header's example line, and pytest's 531 is 530 + its table-hygiene test.)
+- All 177 skips are in the explicit `PENDING` list in `crates/grue/tests/conformance.rs` with one reason ("gnusto-e662: needs a builtin or world query that is not ported yet"). A pending case is still run and must fail; one that starts passing fails the test as STALE, so the list can only shrink. They are all `unbound` today (builtin/world functions that are not ported).
+- Extra tests: `crates/grue/tests/eval.rs` (8: recursion cap and deep values on a 256 KiB thread, spans, kinds, checked arithmetic, printers, constants-in-order), `load.rs` (definitions order), doctest.
+
+What landed: `Value` (+ `Map`, `List`, `Function`), Grue `=` as `PartialEq`/`Hash`, display/readable printers, `ErrorKind` (spec 8 + parse-error + usage), `GrueError` with spans (innermost form wins), `Env` chain, `Interp` with every special form of expr.py (fn defn if when cond let match condp and or not do -> ->> cond-> cond->> quote quasiquote for doseq), constants evaluated once in order via `GrueWorld.definitions`, `WorldState` trait + `MemoryWorld` + `EmptyWorld`, native `+ - * / mod = not= < > <= >= nil? list str pr-str`.
+
+Decision: the evaluator never recurses on the native stack unguarded: `stacker::maybe_grow` in `eval`, and in the recursive Eq/Hash/printer/from_datum; `Drop` for List/Map/Binding is iterative. Tested on a 256 KiB stack with a 200,000-deep value. (The reader, grue-syntax, still needs ~1 MiB in debug for its 400-level cap; not mine to change.)
+Decision: `Interp` takes `&dyn WorldState` (not a generic) so builtins are plain `fn` pointers (`BuiltinFn`) and the table is a `const` slice.
+Decision: the head of a call resolves like any variable (lexical, bindings, constants, functions, natives), so `(f 3)` with a lexical `f` works and shadows a global; special forms are not shadowable. Bare builtin/function names are values.
+Decision: `MemoryWorld` lowers `:properties` values with `Value::from_datum` (quote semantics, `@x` entity, `nil`), flags become `true` properties, `:openable/:wearable/:lightable true` imply `:open/:worn/:lit false`, every entity declares `description` and `location`, as `runtime.py` does.
+Decision: errors raised by a symbol or call head carry that span; an error raised inside a nested form keeps the innermost span (`GrueError::at` only fills an empty span).
