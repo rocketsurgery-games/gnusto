@@ -1,7 +1,7 @@
 ---
 id: gnusto-0183
 title: 'grue: effect interpreter and the Mutation enum'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:31Z'
@@ -58,3 +58,15 @@ Decision: `EffectList` has private fields plus a stored outcome index, so no cod
 Decision: `Outcome::args` needs the interner to print `:context` and `:to` keywords; `Interp::new` interns `context` and `to` up front so that printing never fails.
 Decision: `Map` got its own `PartialEq`/`Eq`/`Hash` (order-independent, previously inlined in `Value`) so effects can derive them.
 Decision: `set-in` validates that the first path element is a keyword (the property) at construction; Python only failed later, at application (`_key_name`).
+
+#### 2026-12-02T13:04:04Z
+
+*core-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI9d_JIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T13:04:04Z
+
+*core-1 · kind: change · section: none*
+
+No user-facing change.
