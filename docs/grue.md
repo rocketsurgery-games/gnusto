@@ -1,5 +1,8 @@
 # GRUE - Game Rules and Universe Expressions
 
+> Evaluation rules (values, equality, binding, effects, errors) are defined normatively in
+> [`grue-semantics.md`](grue-semantics.md). Where this reference disagrees, that document wins.
+
 ## Overview
 
 GRUE is a declarative language for defining interactive fiction game worlds, designed to be:
