@@ -1,7 +1,7 @@
 ---
 id: gnusto-d020
 title: 'grue-analysis: lint'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:34Z'
@@ -35,3 +35,15 @@ Decision: lint output shape is LintFinding { entity, message, severity: Severity
 Decision: Python's nested_forms (whole def/defn forms) are walked here as the def value / defn body; same nodes except the def name and the params list, which no lint inspects.
 Decision: capability flags implied properties use Python truthiness of the lowered property value (non-empty list, map truthy), matching GrueRuntime.IMPLIED_PROPERTIES mirror in lint.py.
 Evidence: scripts/analysis_fixtures.py now also writes fixtures/lint: 24 cases (3 + 3 from test_lint.py, plus every rule: negative/computed countdown, victory-only queue, counter-not-advanced, implied flags, scoped def/defn, exit :when, quoted vs evaluated refs, mixed) comparing findings and the exact frotz lint stdout+status with and without --strict, and `frotz lint` on 4 game dirs with .grue files (amfv/enchanter/bureaucracy have no loadable .grue; fixtures cover dirs holding .grue files only). All identical. The 13 Rust tests include ports of every test in test_lint.py. scripts/check green.
+
+#### 2026-12-02T14:18:38Z
+
+*analysis-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI-2cJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T14:18:38Z
+
+*analysis-1 · kind: change · section: none*
+
+No user-facing change.
