@@ -86,3 +86,23 @@ Batch 1 (coordinator `rust-port-planner`; base commit:d6e32c2 on `main`). The `r
 - coordinator: [gnusto-3ec3](/gnusto/yaks/3e/gnusto-3ec3.md), semantics audit
 
 Models: the profile default (worker). `lm` work ([gnusto-748d](/gnusto/yaks/74/gnusto-748d.md)) waits until somation is attached to a thread.
+
+#### 2026-12-02T05:29:27Z
+
+*rust-port-planner*
+
+Batch 1 landed (coordinator `rust-port-planner`):
+
+- `syntax-1`: [gnusto-4cef](/gnusto/yaks/4c/gnusto-4cef.md) commit:1a144bd and [gnusto-91f3](/gnusto/yaks/91/gnusto-91f3.md) commit:3fd38c4 on `rust-port`
+- `oracle-1`: [gnusto-cb68](/gnusto/yaks/cb/gnusto-cb68.md), landed as commit:8a9d24a on `main`
+- `golden-1`: [gnusto-7718](/gnusto/yaks/77/gnusto-7718.md), landed as commit:585a54a on `main`
+- coordinator: [gnusto-dddd](/gnusto/yaks/dd/gnusto-dddd.md) commit:d6e32c2, and [gnusto-3ec3](/gnusto/yaks/3e/gnusto-3ec3.md) (spec, commit:02a1a16)
+
+`rust-port` is merged with `main` at b3d7450. Trace baseline: `~/.local/share/gnusto-traces/baseline-585a54a`.
+
+Batch 2:
+
+- `values-1`: [gnusto-8e81](/gnusto/yaks/8e/gnusto-8e81.md) → [gnusto-5026](/gnusto/yaks/50/gnusto-5026.md) → [gnusto-024c](/gnusto/yaks/02/gnusto-024c.md) → [gnusto-3e7e](/gnusto/yaks/3e/gnusto-3e7e.md) on `main`
+- `world-1`: [gnusto-4ef2](/gnusto/yaks/4e/gnusto-4ef2.md) on `rust-port`
+
+Models: the worker profile default.
