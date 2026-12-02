@@ -22,3 +22,6 @@ g.dot
 g.pdf
 g.png
 .env
+
+# Rust
+target/

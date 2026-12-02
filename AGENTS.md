@@ -151,6 +151,32 @@ Always track language & runtime improvements and fixes as yaks (label them `lang
 - `docs/gnusto.md` - Game runtime and LLM interface
 
 
+# Rust port
+
+The `rust-port` branch holds a Cargo workspace (`Cargo.toml`, `crates/*`) that ports the
+Python implementation to Rust. The Python code in `src/` stays in place and keeps working
+until cutover; the Rust crates are built one at a time and diffed against Python.
+
+- **Branch:** work on `rust-port`, never `main`. The branch merges `main` regularly so the
+  Python oracle and the games stay in step.
+- **Gate:** `scripts/check` runs `cargo fmt --check`, `cargo clippy --workspace --all-targets
+  -- -D warnings` and `cargo test --workspace`. It must pass before committing. The
+  Python-vs-Rust conformance diff gets added to it later.
+- **Crates** (`crates/`):
+  - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
+  - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)
+  - `grue-analysis`: partial evaluator, lint, mapgraph, render manifest
+  - `grue-test`: test DSL runner, trace writer, `grue-test` bin
+  - `grue-repl`: the REPL
+  - `frotz`: kernel, differential, effects, backward reachability, CLI
+  - `gnusto`: agent loop, state, blocks, knowledge, TUI, web
+  - `filfre`: brief/fill/generate over `grue-analysis`
+  - `zilch`: ZIL reader and converter
+- **Effects:** the effect vocabulary (`EffectInterpreter.MUTATIONS`) becomes one Rust enum in
+  `grue`, matched without a `_` arm by both the runtime and `frotz`'s effect analysis, so a
+  new effect head is a compile error in the analyzer.
+- Lints live in `[workspace.lints]`; each crate opts in with `[lints] workspace = true`.
+
 ## Task tracking
 
 This project uses Yaks to track its own work. Every piece of work must be bracketed: shave a yak before coding, shear it right after committing. Follow the **`yak`** skill for the full workflow.
