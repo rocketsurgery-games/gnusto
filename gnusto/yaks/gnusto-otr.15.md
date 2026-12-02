@@ -1,7 +1,7 @@
 ---
 id: gnusto-otr.15
 title: 'Explorer defect C: snapshot/restore runtime state (replace O(depth) path replay)'
-status: hairy
+status: dead
 type: task
 priority: 2
 created: '2026-07-14T20:52:07Z'
@@ -25,3 +25,9 @@ SUPERSESSION NOTE (cross-ref [gnusto-266.5](/gnusto/yaks/gnusto-266.5.md)). This
 *rust-port-planner*
 
 Slaughtered: moot. The kernel already snapshots with GameState.copy(), and the old explorer is not being ported ([gnusto-320f](/gnusto/yaks/32/gnusto-320f.md)). In Rust, snapshots are O(1) clones of persistent maps ([gnusto-f4f4](/gnusto/yaks/f4/gnusto-f4f4.md)).
+
+#### 2026-12-02T03:50:10Z
+
+*rust-port-planner · kind: move · from: hairy · to: dead · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> dead
