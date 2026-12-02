@@ -1,7 +1,7 @@
 ---
 id: gnusto-024c
 title: Real map literal {:k v}; keyword lists stop acting as maps
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T04:54:15Z'
@@ -53,3 +53,15 @@ Done (commit follows). Evidence, final tree:
 - Trace diff vs baseline (full state): NO new differences from this yak. Everything is what the earlier two yaks produced (last-pointed-room nil, `True`->`true` in death/victory context, readable `effects_applied`). Context contents, outcomes, output text and state are byte-identical, which is the point: the 84 conversions are pure syntax.
 - Walkers taught the SMap node: lint `_walk`, reduce (`_reduce` and quasiquote), render selector walkers (x2), frotz effects `_walk_expr`, kernel `_literal_args`, backward `_walk_for_effects` / `_walk_for_blockers`; trace encoder emits `{"map": [[k,v],...]}` in insertion order (the old order-sorted `map` tag became `dict` for raw Python dicts, which never occur as Grue values); save writes/reads `{...}` and keywords (a map or keyword property now round-trips; the full lossless-save yak gnusto-24cf is still open).
 - Conformance table: 93 new `map/` cases (literal, empty, order, equality, type-strict keys, lookup/get/assoc/dissoc/keys/vals/contains?/get-in/assoc-in, list-as-map type errors, read errors, roundtrip, printing). The two keyword-list-as-map spec lines are no longer pending in docs/grue-semantics.md; docs/grue.md has a Maps section and the `:context {...}` syntax throughout.
+
+#### 2026-12-02T07:23:14Z
+
+*values-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI21mpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T07:23:14Z
+
+*values-1 · kind: change · section: none*
+
+No user-facing change.
