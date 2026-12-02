@@ -8,6 +8,7 @@ created: '2026-07-14T20:52:06Z'
 parent: gnusto-otr
 depends_on:
 - gnusto-otr.13
+- gnusto-6602
 tags:
 - tooling
 needs: human
