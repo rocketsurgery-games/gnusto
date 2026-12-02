@@ -9,7 +9,7 @@ parent: gnusto-aef4
 tags:
 - rust
 - lang
-needs: human
+needs: agent
 ---
 
 The value-semantics answer on [gnusto-8e81](/gnusto/yaks/8e/gnusto-8e81.md) widened the goal: use the port to make Grue's semantics sound and coherent on their own terms, so neither VM's quirks define the language.
@@ -81,3 +81,12 @@ Four decisions need you:
    Lean: **A.** Also, only the action bindings read as `nil` when unset; any other unbound `?foo` is an error.
 3. **Maps.** Add a real `{:k v}` map literal and drop keyword lists as maps (nothing uses them). Lean: **yes**. It's also what effect `:context` and `set-in` want.
 4. **Undeclared property reads.** `(:nonexistent @player)` returns `nil` silently today, but reading `score` raises. Should an undeclared read always be an error, unless a default is given (`(:p @obj default)`)? Lean: **yes**, as AGENTS.md already says.
+
+#### 2026-12-02T04:50:57Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+1. B SGTM.
+2. agreed.
+3. Yup.
+4. Yup.
