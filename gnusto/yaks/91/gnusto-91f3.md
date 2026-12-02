@@ -24,3 +24,9 @@ Port `src/grue/sexpr.py` as a hand-written reader (not `lexpr`: tokens are custo
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T04:33:59Z
+
+*rust-port-planner*
+
+Claim: worker `syntax-1` (after [gnusto-4cef](/gnusto/yaks/4c/gnusto-4cef.md)). Evidence: a `grue-syntax` round-trip test proving `print(parse(f)) == python to_string(parse(f))` for every `games/**/*.grue`, with Python output captured by a script into fixture files, or run live if `uv` is available. The `test_sexpr.py` reader cases are ported as Rust tests.
