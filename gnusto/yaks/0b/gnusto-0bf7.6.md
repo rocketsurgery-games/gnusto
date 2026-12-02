@@ -6,6 +6,8 @@ type: task
 priority: 2
 created: '2026-07-13T03:21:50Z'
 parent: gnusto-0bf7
+depends_on:
+- gnusto-f8c3
 tags:
 - harness
 ---
