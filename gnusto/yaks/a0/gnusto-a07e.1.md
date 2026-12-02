@@ -6,6 +6,8 @@ type: feature
 priority: 2
 created: '2026-06-21T20:29:38Z'
 parent: gnusto-a07e
+depends_on:
+- gnusto-a920
 tags:
 - render
 ---
