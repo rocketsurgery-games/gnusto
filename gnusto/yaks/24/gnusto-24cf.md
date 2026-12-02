@@ -66,3 +66,9 @@ moved: shaving -> shorn
 *save-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T10:36:22Z
+
+*rust-port-planner*
+
+Landed (coordinator): fast-forwarded `main` to commit:88ab31d. Re-verified: pytest 1272 passed / 6 skipped, grue-test 720, save tests and harness save tests green.
