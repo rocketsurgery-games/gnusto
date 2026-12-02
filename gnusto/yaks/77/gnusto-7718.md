@@ -48,3 +48,17 @@ git toplevel: /Users/joel/Library/Application Support/delta/worktrees/81779mqm4e
 
 Baseline before any change: `uv run pytest -q` -> 889 passed, 6 skipped; `uv run grue-test . -q` -> All 693 tests passed.
 Plan: table = tests/conformance/eval.grue (Grue s-exprs, one (case ...) per case), fixtures under tests/conformance/fixtures/*.grue (real Grue worlds, so Rust can load them), driver test_eval_table.py with its own printer + class->kind map. Tests that use EffectExecutor/EffectInterpreter/GrueFn shapes/Tokenizer/parse_param_list/world.functions stay in pytest.
+
+#### 2026-12-02T05:26:58Z
+
+*golden-1*
+
+Decision: format = Grue s-expression table `tests/conformance/eval.grue`, one `(case "id" :src ... :setup ... :op ... :tags ... :expect|:error ...)` per case. Rust can read it with its own Grue reader; the Python driver reuses `grue.sexpr.parse_all`. Rejected JSONL (needs a second reader, and escaping source text is ugly).
+Decision: :expect is a Grue datum, compared by printing both sides in one canonical text defined in the file header (nil/true/false/ints/"strings"/:kw/@entity/(lists)/{maps}/<fn/N>). Independent of Python repr. Python limit: no entity type, so a str starting with "@" prints as an entity (noted, one :quirk case).
+Decision: error kinds = parse-error, unbound, arity, type-error, div-zero, syntax-error, undeclared-property, eval-error. EvalError is a single Python class, so the driver splits it by message regex (_EVAL_ERROR_KINDS); a Rust driver maps its error enum directly. An unmapped exception class fails the driver instead of guessing.
+Decision: setups are real Grue worlds in tests/conformance/fixtures/ (mock-room = Grue form of the old MockWorldState; mock-room-dark[-lamp-off]; world-defns). Rust can load them. nil = bare evaluator.
+Decision: the old pytest used eval_predicate, which coerced to bool, so falsy property reads were False. The table records the raw value: `(:takeable @door)` is nil, not false.
+Decision: :quirk goes first in :tags, then a family tag (:symbols-are-strings, :bool-is-int, :str-uses-python, :self-evaluating-names, :python-type-error, :bigint). 39 cases carry it. grep ':quirk'. Quirk expectations hold what Python does today; no runtime code and no existing expected value changed.
+Decision: tests that need Python shapes stay in pytest: EffectInterpreter/EffectExecutor (all of TestEffects*, TestExposeEffect), GrueFn.params/param_types, parse_param_list, Tokenizer, Keyword hashing, world.functions, shared registry, test_define_function_directly, test_invalid_effect_name (execute_effect API).
+Decision: walkthrough port goes in a NEW file games/lurkinghorror/walkthrough-steps.test.grue (walkthrough.test.grue already exists and is the end-to-end path). All 27 steps expressible; none stay in pytest. Differences (prof-dead binding was a no-op, retry loops became `until`, etc.) are in tests/conformance/README.md "Walkthrough port".
+Mutation checks: table: 4 deliberate wrong expectations failed 4 tests; walkthrough: 4 mutated asserts failed 4 tests; both restored.
