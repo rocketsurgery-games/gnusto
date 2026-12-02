@@ -1,7 +1,7 @@
 ---
 id: gnusto-70f5
 title: 'Effects as constructor calls: (effects (move ...) (success)), no quoted effect lists'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:26Z'
@@ -94,3 +94,15 @@ Decision: events are entities in effects: (queue @dam-flood 2), (dequeue @x); qu
 Decision: set-prop deleted (alias of set). `set`/`inc`/`dec` require a keyword property; set-in a '(...) path list; object/destination/speaker args must be entities, text a string, amounts integers; mismatches are type-error/arity at the constructor call.
 Decision: victory is its own outcome class (success + context victory true), :render tags live under :context {:render :tag} and render.event_render_tags reads them there.
 Decision: pick-direction (elevator.grue, belongs to gnusto-2fe7) had to change now: with pure constructors an inline (set ...) is a silent no-op. It is now pure (next-direction) with callers writing :direction via effects. Also removed 4 unused inline-mutating helpers (set-*-button!, clear-all-buttons-at!). allow_mutations / EffectExecutor / test :setup / REPL left for gnusto-2fe7.
+
+#### 2026-12-02T09:36:09Z
+
+*effects-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI5WP5IBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T09:36:09Z
+
+*effects-1 · kind: change · section: none*
+
+No user-facing change.
