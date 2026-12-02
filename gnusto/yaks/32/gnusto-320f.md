@@ -14,6 +14,19 @@ depends_on:
 - gnusto-a920
 tags:
 - rust
+needs: human
 ---
 
 A `clap` CLI with the current subcommands. `map`, `lint`, `render` and `requires` keep their output (golden-tested). `reach` and `analyze` are rebuilt on the kernel instead of porting the old explorer, so their output changes; they are checked against the kernel answer keys rather than the old Python output. Add `frotz kernel` / `frotz differential` (the answer-key CLI).
+
+#### 2026-12-02T03:21:41Z
+
+*rust-port-planner · kind: ask · needs: human*
+
+asked: needs human
+
+Today `frotz reach` and `frotz analyze` run on the old `explorer.py`, which has known soundness defects ([otr.12](/gnusto/yaks/gnusto-otr.12.md), [otr.14](/gnusto/yaks/gnusto-otr.14.md)). The plan rebuilds them on the kernel instead of porting the explorer, so their output will change, and there's no Python output to golden-test them against. They'd be checked against the kernel answer keys instead.
+
+Is it OK that they won't match the current output? The alternative is to re-root them on the kernel in Python first, which is extra work that gets thrown away.
+
+Lean: yes, rebuild them in Rust only.
