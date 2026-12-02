@@ -25,3 +25,9 @@ Features:
 - Show critical path in different color
 - Highlight parallel opportunities (independent subgraphs)
 - Object-centric view: what does this object enable/require?
+
+#### 2026-12-02T03:49:39Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Build it in Rust on the ported backward analyzer [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md).
