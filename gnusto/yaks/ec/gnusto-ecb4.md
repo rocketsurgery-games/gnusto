@@ -96,3 +96,9 @@ No user-facing change.
 *runtime-1*
 
 Correction to item 3 of the ask above (I had measured it sloppily). `moves` is incremented by EVERY behavior effect list that ends in `success` (`_process_effect_list`), not just the movement: one `go north` in the edge world counts 3 moves in Python (the hall's succeeding `:before-action`, the move itself in `_do_go`, and the attic's succeeding `:on-enter`), and one `go south` through a `:through` barrier also counts 3 (`:before-action`, the barrier's success, the move). Rust gives the same numbers (the edge traces are byte-identical and pin them; checked: `(= moves 3)` passes in both for both). So this is not a Python-vs-Rust difference, it is a language-rule question: lean that `moves` counts player actions (one per `do`), not behavior successes; flipping it means changing `_process_effect_list`/`_do_go` in Python first. Item 2's `moves` increment through `room-description` is the same mechanism (1 move per `:describe` evaluation).
+
+#### 2026-12-02T17:36:29Z
+
+*rust-port-planner*
+
+Landed (coordinator): `rust-port` fast-forwarded to commit:e45c131 (carries f902c9b, 88ff135, e45c131). Re-ran `scripts/check` on that tree: exit 0, Rust grue-test reports 720 passed, and the Python-vs-Rust trace gate reports `trace_conformance: ok`.
