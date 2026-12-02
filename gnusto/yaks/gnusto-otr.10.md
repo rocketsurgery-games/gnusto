@@ -8,7 +8,6 @@ created: '2026-01-25T12:05:16.133109-05:00'
 parent: gnusto-otr
 depends_on:
 - gnusto-otr.14
-- gnusto-otr.15
 ---
 
 Hypothetical design exploration - what if we change something?
