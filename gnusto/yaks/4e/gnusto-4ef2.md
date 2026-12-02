@@ -23,3 +23,9 @@ Add a `--dump-world` JSON emitter on the Python side and diff the Rust dump agai
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T05:28:41Z
+
+*rust-port-planner*
+
+Claim: worker `world-1` on `rust-port`. Evidence: a Python `--dump-world` JSON emitter (in `scripts/`, not `src/`) and a Rust test whose dump is identical for every game, plus `scripts/check` green. Judge: coordinator.
