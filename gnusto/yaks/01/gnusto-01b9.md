@@ -10,7 +10,6 @@ depends_on:
 - gnusto-91f3
 tags:
 - rust
-needs: agent
 ---
 
 Port `src/zil/*` and `src/grue/converter.py` (independent of the evaluator); `tests/zil` (86) and `test_grue_converter.py` become golden pairs. Whether to port it at all is an open question (see its ask).
@@ -34,3 +33,11 @@ Lean: **C**, unless you still run it on new games. If you do, B.
 *Joel Webber · kind: answer · needs: agent*
 
 I'd actually like to port it. It may be quite some time before we've done all the ports we want to. And a future version might want to rely on Rust constructs from the VM or parser.
+
+#### 2026-12-02T03:46:50Z
+
+*rust-port-planner · kind: pickup*
+
+picked up
+
+Decision: port zilch. Ports will carry on long after cutover, and a future zilch may reuse the Rust reader and VM. It stays in Python until this yak lands, and cutover now depends on it.
