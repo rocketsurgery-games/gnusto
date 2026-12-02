@@ -10,6 +10,7 @@ depends_on:
 - gnusto-4ef2
 - gnusto-7718
 - gnusto-8e81
+- gnusto-ab9e
 tags:
 - rust
 ---
