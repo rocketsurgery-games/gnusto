@@ -6,6 +6,8 @@ type: task
 priority: 2
 created: '2026-12-02T03:20:27Z'
 parent: gnusto-aef4
+depends_on:
+- gnusto-70f5
 tags:
 - rust
 - runtime
