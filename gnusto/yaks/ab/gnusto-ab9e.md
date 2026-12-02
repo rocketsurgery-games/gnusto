@@ -12,3 +12,9 @@ tags:
 ---
 
 Engine errors are a mix of `EvalError`, `ValueError` and arbitrary Python exceptions whose text ends up in results; deep recursion surfaces as a caught `RecursionError` (`src/grue/runtime.py:1070`). Give errors a small closed set of kinds (undeclared property, type error, arity, unbound symbol, recursion limit, ...) with messages the runtime owns, and an explicit call-depth limit. The Rust port matches the kinds rather than CPython's exception text, and the golden table records kinds.
+
+#### 2026-12-02T04:55:06Z
+
+*rust-port-planner*
+
+Also owns evaluate-once constants (spec §2): top-level `def` evaluated once at load, in order, instead of on every read (80 reads in the test run). Error kinds are listed in spec §8.
