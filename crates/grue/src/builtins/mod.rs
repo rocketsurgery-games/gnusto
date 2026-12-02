@@ -12,6 +12,7 @@
 
 mod collections;
 mod core;
+mod effects;
 mod hof;
 mod world;
 
@@ -27,7 +28,13 @@ pub(crate) use world::{sf_prop, sf_queued};
 
 /// Every native builtin, by name.
 pub(crate) fn natives(names: &mut Interner) -> FxHashMap<Name, Value> {
-    let tables: [&[Builtin]; 4] = [core::TABLE, collections::TABLE, hof::TABLE, world::TABLE];
+    let tables: [&[Builtin]; 5] = [
+        core::TABLE,
+        collections::TABLE,
+        hof::TABLE,
+        world::TABLE,
+        effects::TABLE,
+    ];
     let mut table = FxHashMap::default();
     for b in tables.into_iter().flatten() {
         table.insert(

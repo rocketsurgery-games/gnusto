@@ -39,6 +39,7 @@
 
 mod builtins;
 mod dump;
+mod effects;
 mod env;
 mod error;
 mod eval;
@@ -50,6 +51,10 @@ mod state;
 mod value;
 mod world;
 
+pub use effects::{
+    CONSTRUCTORS, Effect, EffectList, Mutation, MutationKind, Outcome, Output, as_effect_list,
+    build_effects, construct, flatten_effects,
+};
 pub use env::Env;
 pub use error::{ErrorKind, GrueError, MAX_CALL_DEPTH, Result};
 pub use eval::{ACTION_BINDINGS, Interp};

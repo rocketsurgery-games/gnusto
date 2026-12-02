@@ -24,57 +24,7 @@ use grue::{ErrorKind, Function, Interp, MemoryWorld, Value, load_sources, quote_
 use grue_syntax::{Expr, ExprKind, Interner, parse_all};
 
 /// Cases the port cannot pass yet: `(id or id prefix ending in '/', reason)`.
-/// Pending until yak gnusto-0183 adds the effect constructors and `(effects ...)`.
-const PORT_0183: &str = "gnusto-0183: needs the effect and outcome constructors";
-
-const PENDING: &[(&str, &str)] = &[
-    ("effects/mutation-prints-as-call", PORT_0183),
-    ("effects/arguments-are-evaluated", PORT_0183),
-    ("effects/variable-argument", PORT_0183),
-    ("effects/inc-default-amount", PORT_0183),
-    ("effects/inc-explicit-amount", PORT_0183),
-    ("effects/queue-countdown", PORT_0183),
-    ("effects/queue-indefinite", PORT_0183),
-    ("effects/set-in-needs-a-path-list", PORT_0183),
-    ("effects/set-in-prints-path-list", PORT_0183),
-    ("effects/output-effects", PORT_0183),
-    ("effects/outcomes-print", PORT_0183),
-    ("effects/outcome-context-map", PORT_0183),
-    ("effects/redirect-action", PORT_0183),
-    ("effects/redirect-with-args", PORT_0183),
-    ("effects/redirect-needs-a-verb", PORT_0183),
-    ("effects/redirect-to-room", PORT_0183),
-    ("effects/list-prints-readably", PORT_0183),
-    ("effects/list-splices-nested-lists", PORT_0183),
-    ("effects/list-splices-plain-lists", PORT_0183),
-    ("effects/list-drops-nil", PORT_0183),
-    ("effects/list-keeps-conditional-effect", PORT_0183),
-    ("effects/list-order-is-kept", PORT_0183),
-    ("effects/zero-outcomes", PORT_0183),
-    ("effects/empty", PORT_0183),
-    ("effects/only-nil", PORT_0183),
-    ("effects/two-outcomes", PORT_0183),
-    ("effects/same-outcome-twice", PORT_0183),
-    ("effects/nested-list-adds-an-outcome", PORT_0183),
-    ("effects/not-an-effect-number", PORT_0183),
-    ("effects/not-an-effect-quoted-list", PORT_0183),
-    ("effects/not-an-effect-string", PORT_0183),
-    ("effects/entity-argument-required", PORT_0183),
-    ("effects/property-must-be-keyword", PORT_0183),
-    ("effects/property-keyword-type", PORT_0183),
-    ("effects/text-must-be-a-string", PORT_0183),
-    ("effects/amount-must-be-integer", PORT_0183),
-    ("effects/speaker-must-be-entity", PORT_0183),
-    ("effects/context-must-be-a-map", PORT_0183),
-    ("effects/context-keys-are-keywords", PORT_0183),
-    ("effects/arity-move", PORT_0183),
-    ("effects/arity-expose", PORT_0183),
-    ("effects/arity-focus", PORT_0183),
-    ("effects/effect-values-equal-structurally", PORT_0183),
-    ("effects/effect-is-not-its-printed-list", PORT_0183),
-    ("entity/unknown-entity-in-an-effect", PORT_0183),
-    ("errors/bad-effect", PORT_0183),
-];
+const PENDING: &[(&str, &str)] = &[];
 
 struct Case {
     id: String,
@@ -239,6 +189,16 @@ fn join_datums(items: &[Expr], names: &Interner) -> String {
         .join(" ")
 }
 
+/// `(name arg ...)` with canonical arguments.
+fn call_text(name: &str, args: &[Value], names: &Interner) -> String {
+    let mut out = format!("({name}");
+    for arg in args {
+        write!(out, " {}", show_value(arg, names)).unwrap();
+    }
+    out.push(')');
+    out
+}
+
 /// The canonical text of an evaluated value. Functions print as `<fn/N>`.
 fn show_value(v: &Value, names: &Interner) -> String {
     match v {
@@ -267,6 +227,9 @@ fn show_value(v: &Value, names: &Interner) -> String {
             Function::Closure(c) => format!("<fn/{}>", c.params.len()),
             Function::Builtin(b) => format!("<builtin {}>", b.name),
         },
+        // An effect prints as the call that builds it.
+        Value::Effect(e) => call_text(e.name(), &e.args(names), names),
+        Value::EffectList(l) => call_text("effects", &l.args(), names),
     }
 }
 

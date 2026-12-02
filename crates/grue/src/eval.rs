@@ -119,8 +119,14 @@ struct Syms {
     hidden_b: Name,
 }
 
+/// Names that printing an effect needs even if no source mentioned them.
+const PRINTED_NAMES: [&str; 2] = ["context", "to"];
+
 impl Syms {
     fn new(names: &mut Interner) -> Syms {
+        for name in PRINTED_NAMES {
+            names.intern(name);
+        }
         Syms {
             special: SPECIAL_FORMS
                 .iter()

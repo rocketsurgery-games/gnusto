@@ -75,7 +75,25 @@ pub fn write_readable(out: &mut String, value: &Value, names: &Interner) {
             out.push('}');
         }),
         Value::Fn(_) => out.push_str("#<fn>"),
+        // An effect prints as the constructor call that builds it, with its
+        // arguments readable.
+        Value::Effect(effect) => {
+            guarded(|| write_call(out, effect.name(), &effect.args(names), names));
+        }
+        Value::EffectList(list) => {
+            guarded(|| write_call(out, "effects", &list.args(), names));
+        }
     }
+}
+
+fn write_call(out: &mut String, name: &str, args: &[Value], names: &Interner) {
+    out.push('(');
+    out.push_str(name);
+    for arg in args {
+        out.push(' ');
+        write_readable(out, arg, names);
+    }
+    out.push(')');
 }
 
 /// Appends `s` in readable form: double quotes, with `\\`, `\"`, `\n` and

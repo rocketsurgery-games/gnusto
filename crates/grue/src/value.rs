@@ -19,6 +19,7 @@ use grue_syntax::{Expr, ExprKind, Interner, Name};
 use indexmap::IndexMap;
 use rustc_hash::{FxBuildHasher, FxHasher};
 
+use crate::effects::{Effect, EffectList};
 use crate::env::Env;
 use crate::error::Result;
 use crate::eval::Interp;
@@ -55,6 +56,11 @@ pub enum Value {
     Map(Map),
     /// A closure or builtin.
     Fn(Rc<Function>),
+    /// One effect or outcome, as built by a constructor call such as
+    /// `(move @key @player)` or `(success)`. See [`crate::effects`].
+    Effect(Rc<Effect>),
+    /// A built `(effects ...)` list. See [`crate::effects`].
+    EffectList(Rc<EffectList>),
 }
 
 impl Value {
@@ -86,6 +92,8 @@ impl Value {
             Value::List(_) => "list",
             Value::Map(_) => "map",
             Value::Fn(_) => "function",
+            Value::Effect(e) => e.type_name(),
+            Value::EffectList(_) => "effect-list",
         }
     }
 
@@ -95,8 +103,13 @@ impl Value {
         !matches!(self, Value::Nil | Value::Bool(false))
     }
 
+    /// Whether the value can hold other values, so that dropping it must not
+    /// recurse (see [`dismantle`]).
     pub(crate) fn is_collection(&self) -> bool {
-        matches!(self, Value::List(_) | Value::Map(_))
+        matches!(
+            self,
+            Value::List(_) | Value::Map(_) | Value::Effect(_) | Value::EffectList(_)
+        )
     }
 
     /// Lowers a quoted syntax tree to a value: `@name` is an entity, `nil`
@@ -147,14 +160,9 @@ impl PartialEq for Value {
                     || (a.len() == b.len()
                         && guarded(|| a.iter().zip(b.iter()).all(|(x, y)| x == y)))
             }
-            (Value::Map(a), Value::Map(b)) => {
-                Rc::ptr_eq(&a.0, &b.0)
-                    || (a.len() == b.len()
-                        && guarded(|| {
-                            a.iter()
-                                .all(|(k, v)| b.get(k).is_some_and(|other| other == v))
-                        }))
-            }
+            (Value::Map(a), Value::Map(b)) => a == b,
+            (Value::Effect(a), Value::Effect(b)) => Rc::ptr_eq(a, b) || guarded(|| a == b),
+            (Value::EffectList(a), Value::EffectList(b)) => Rc::ptr_eq(a, b) || guarded(|| a == b),
             (Value::Fn(a), Value::Fn(b)) => Rc::ptr_eq(a, b),
             _ => false,
         }
@@ -178,20 +186,10 @@ impl Hash for Value {
                     item.hash(state);
                 }
             }),
-            // Equality ignores a map's order, so the hash must too: sum the
-            // hashes of the entries.
-            Value::Map(map) => guarded(|| {
-                let mut sum = 0u64;
-                for (k, v) in map.iter() {
-                    let mut entry = FxHasher::default();
-                    k.hash(&mut entry);
-                    v.hash(&mut entry);
-                    sum = sum.wrapping_add(entry.finish());
-                }
-                map.len().hash(state);
-                sum.hash(state);
-            }),
+            Value::Map(map) => map.hash(state),
             Value::Fn(f) => Rc::as_ptr(f).addr().hash(state),
+            Value::Effect(e) => guarded(|| e.hash(state)),
+            Value::EffectList(l) => guarded(|| l.hash(state)),
         }
     }
 }
@@ -206,7 +204,7 @@ fn defer_collections(children: &mut [Value], stack: &mut Vec<Value>) {
     }
 }
 
-fn dismantle(mut stack: Vec<Value>) {
+pub(crate) fn dismantle(mut stack: Vec<Value>) {
     while let Some(value) = stack.pop() {
         match value {
             Value::List(mut list) => {
@@ -215,6 +213,16 @@ fn dismantle(mut stack: Vec<Value>) {
                 }
             }
             Value::Map(mut map) => map.dismantle_into(&mut stack),
+            Value::Effect(mut effect) => {
+                if let Some(effect) = Rc::get_mut(&mut effect) {
+                    effect.defer_children(&mut stack);
+                }
+            }
+            Value::EffectList(mut list) => {
+                if let Some(list) = Rc::get_mut(&mut list) {
+                    list.defer_children(&mut stack);
+                }
+            }
             _ => {}
         }
     }
@@ -351,6 +359,38 @@ impl Map {
                 }
             }
         }
+    }
+}
+
+impl PartialEq for Map {
+    /// Same keys with equal values; order does not matter.
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+            || (self.len() == other.len()
+                && guarded(|| {
+                    self.iter()
+                        .all(|(k, v)| other.get(k).is_some_and(|found| found == v))
+                }))
+    }
+}
+
+impl Eq for Map {}
+
+impl Hash for Map {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        // Equality ignores order, so the hash must too: sum the hashes of the
+        // entries.
+        guarded(|| {
+            let mut sum = 0u64;
+            for (k, v) in self.iter() {
+                let mut entry = FxHasher::default();
+                k.hash(&mut entry);
+                v.hash(&mut entry);
+                sum = sum.wrapping_add(entry.finish());
+            }
+            self.len().hash(state);
+            sum.hash(state);
+        });
     }
 }
 
