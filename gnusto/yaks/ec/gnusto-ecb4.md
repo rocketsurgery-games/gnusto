@@ -1,7 +1,7 @@
 ---
 id: gnusto-ecb4
 title: grue-test runner and Python-vs-Rust conformance diff
-status: hairy
+status: shaving
 type: task
 priority: 1
 created: '2026-12-02T03:20:32Z'
@@ -18,3 +18,9 @@ Port the `grue-test` DSL, harness and CLI (`src/grue/test/`, ~1.8k lines) to a `
 ## Acceptance
 
 All 693 tests pass under Rust and the traces are identical to Python's. Runtime is measured against Python's 5.2 s.
+
+#### 2026-12-02T13:06:34Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
