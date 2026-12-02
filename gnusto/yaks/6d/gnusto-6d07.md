@@ -73,3 +73,16 @@ Decision: all new feature work moves to Rust (option A, made stricter: nothing n
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T04:34:01Z
+
+*rust-port-planner*
+
+Batch 1 (coordinator `rust-port-planner`; base commit:d6e32c2 on `main`). The `rust-port` branch is cut at the same commit.
+
+- `oracle-1`: [gnusto-cb68](/gnusto/yaks/cb/gnusto-cb68.md), trace oracle (Python, `main`)
+- `golden-1`: [gnusto-7718](/gnusto/yaks/77/gnusto-7718.md), golden eval table and walkthrough (Python, `main`)
+- `syntax-1`: [gnusto-4cef](/gnusto/yaks/4c/gnusto-4cef.md), then [gnusto-91f3](/gnusto/yaks/91/gnusto-91f3.md), workspace and reader (Rust, `rust-port`)
+- coordinator: [gnusto-3ec3](/gnusto/yaks/3e/gnusto-3ec3.md), semantics audit
+
+Models: the profile default (worker). `lm` work ([gnusto-748d](/gnusto/yaks/74/gnusto-748d.md)) waits until somation is attached to a thread.
