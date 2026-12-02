@@ -1,0 +1,16 @@
+[package]
+name = "grue"
+description = "The Grue language core: world model, loader, (later) evaluator and runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+grue-syntax = { path = "../grue-syntax" }
+indexmap.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
