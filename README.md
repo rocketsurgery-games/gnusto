@@ -152,7 +152,7 @@ gnusto games/lurkinghorror/ --debug     # show the agent's tool calls
 | Command | Purpose |
 |---------|---------|
 | `gnusto <game>/` | Play a game with the LLM agent (`--web`, `--debug`, `-p PORT`) |
-| `grue-test <game>/` | Run a game's `.test.grue` suites (`-v`, `-q`) |
+| `grue-test <game>/` | Run a game's `.test.grue` suites (`-v`, `-q`, `--trace DIR` for golden per-step traces, see `docs/conformance.md`) |
 | `grue-repl <game>/` | Interactive REPL over a Grue world |
 | `frotz reach \| analyze <game>` | Static reachability / winnability analysis |
 | `zilch <zil-dir>/ -d out/` | Convert ZIL source to Grue |

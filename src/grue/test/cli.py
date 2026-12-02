@@ -11,6 +11,10 @@ Options:
     -v, --verbose    Show all test names, not just failures
     -q, --quiet      Only show summary
     --no-color       Disable colored output
+    --trace DIR      Write a golden per-step JSONL trace per test file under DIR
+                     (format: docs/conformance.md)
+    --trace-full-state
+                     With --trace, also inline the full state dump in each step
 """
 
 import argparse
@@ -18,6 +22,7 @@ import sys
 from pathlib import Path
 
 from .dsl import run_tests, TestSuiteResult, TestResult
+from .trace import TraceWriter, trace_relpath
 
 
 # ANSI color codes
@@ -166,6 +171,23 @@ def print_suite_result(
         print(f"  {summary}")
 
 
+def _run_one(
+    world_path: Path, test_path: Path, trace_dir: str | None, full_state: bool
+) -> TestSuiteResult:
+    """Run one test file, writing its trace (if requested) to
+    ``TRACE_DIR/<test path>.jsonl``, e.g. ``games/mini/mini.test.grue`` ->
+    ``DIR/games/mini/mini.test.jsonl``."""
+    if trace_dir is None:
+        return run_tests(world_path, test_path)
+    rel = trace_relpath(test_path)
+    out = Path(trace_dir) / rel.with_name(rel.name.removesuffix(".grue") + ".jsonl")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # newline="\n": byte-identical output on every platform.
+    with out.open("w", encoding="utf-8", newline="\n") as fp:
+        tracer = TraceWriter(fp, rel.as_posix(), full_state=full_state)
+        return run_tests(world_path, test_path, tracer=tracer)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Main entry point for CLI."""
     parser = argparse.ArgumentParser(
@@ -193,7 +215,21 @@ def main(argv: list[str] | None = None) -> int:
         help="Disable colored output"
     )
 
+    parser.add_argument(
+        "--trace",
+        metavar="DIR",
+        help="Write a deterministic per-step JSONL trace (one file per test "
+        "file, path mirrored under DIR). See docs/conformance.md"
+    )
+    parser.add_argument(
+        "--trace-full-state",
+        action="store_true",
+        help="With --trace, inline the full canonical state dump in every step"
+    )
+
     args = parser.parse_args(argv)
+    if args.trace_full_state and not args.trace:
+        parser.error("--trace-full-state requires --trace")
     use_color = not args.no_color and sys.stdout.isatty()
 
     # Find test files
@@ -210,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for world_path, test_path in pairs:
         try:
-            result = run_tests(world_path, test_path)
+            result = _run_one(world_path, test_path, args.trace, args.trace_full_state)
             print_suite_result(result, args.verbose, args.quiet, use_color)
             total_passed += result.passed
             total_failed += result.failed
