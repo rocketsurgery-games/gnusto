@@ -1,7 +1,7 @@
 ---
 id: gnusto-e662
 title: 'grue: standard library builtins'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:30Z'
@@ -70,3 +70,15 @@ Spec gaps found while porting (non-blocking: I went with the lean on each and ke
 4. `(fn (x) a b)` wraps several body forms in `do` (Python silently drops all but the first). Lean: wrap.
 5. `desc`/`ldesc` evaluate in a fresh environment with only ?self (Python leaked the caller's lexical environment). Lean: fresh.
 6. Bare `score`/`moves` (Python's get_global reads them from the player) are not in the spec; the Rust port does not implement them. Lean: drop them (no game uses them: grep shows none).
+
+#### 2026-12-02T12:57:41Z
+
+*core-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI9d_JIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T12:57:41Z
+
+*core-1 · kind: change · section: none*
+
+No user-facing change.
