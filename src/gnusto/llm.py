@@ -233,27 +233,16 @@ AGENT_RESPONSE_SCHEMA = {
 }
 
 
-# Legacy types for backwards compatibility
-@dataclass
-class ToolCall:
-    """A tool call from the LLM (legacy)."""
-
-    id: str
-    name: str
-    arguments: dict[str, Any]
-
-
 @dataclass
 class LLMResponse:
-    """Response from an LLM call (legacy)."""
+    """Plain-text response from an LLM call."""
 
     content: str | None = None
-    tool_calls: list[ToolCall] = field(default_factory=list)
     raw: Any = None
 
 
 class LLMClient:
-    """Client for making LLM calls with tool support."""
+    """Client for making LLM calls."""
 
     def __init__(self, config: LLMConfig | None = None):
         self.config = config or LLMConfig.from_env()
@@ -270,8 +259,6 @@ class LLMClient:
     def chat(
         self,
         messages: list[dict[str, str]],
-        tools: list[dict[str, Any]] | None = None,
-        tool_choice: str | dict | None = None,
         max_retries: int = 3,
     ) -> LLMResponse:
         """
@@ -279,12 +266,10 @@ class LLMClient:
 
         Args:
             messages: List of message dicts with 'role' and 'content' keys
-            tools: Optional list of tool definitions (OpenAI function calling format)
-            tool_choice: Optional tool choice ("auto", "none", or specific tool)
             max_retries: Number of retries on transient errors (default 3)
 
         Returns:
-            LLMResponse with content and/or tool calls
+            LLMResponse with the text content
         """
         # Inject /no_think for local models to suppress reasoning tokens
         if self.config.api_base:
@@ -305,11 +290,6 @@ class LLMClient:
 
         if self.config.api_base:
             kwargs["api_base"] = self.config.api_base
-
-        if tools:
-            kwargs["tools"] = tools
-            if tool_choice:
-                kwargs["tool_choice"] = tool_choice
 
         last_error = None
         for attempt in range(max_retries):
@@ -334,24 +314,7 @@ class LLMClient:
 
     def _parse_response(self, response: Any) -> LLMResponse:
         """Parse litellm response into our format."""
-        message = response.choices[0].message
-
-        tool_calls = []
-        if message.tool_calls:
-            for tc in message.tool_calls:
-                tool_calls.append(
-                    ToolCall(
-                        id=tc.id,
-                        name=tc.function.name,
-                        arguments=json.loads(tc.function.arguments),
-                    )
-                )
-
-        return LLMResponse(
-            content=message.content,
-            tool_calls=tool_calls,
-            raw=response,
-        )
+        return LLMResponse(content=response.choices[0].message.content, raw=response)
 
     def chat_structured(
         self, messages: list[dict[str, str]], max_retries: int = 3
@@ -542,70 +505,3 @@ def content_block_data_to_render(block: ContentBlockData) -> "render.ContentBloc
         return render.Sfx(text=block.text, **intent)
     else:  # narrate (and any unknown type) falls back to prose
         return render.Narrate(text=block.text, **intent)
-
-
-# =============================================================================
-# Tool Definitions for Game Actions (Legacy)
-# =============================================================================
-
-GAME_TOOLS: list[dict[str, Any]] = [
-    {
-        "type": "function",
-        "function": {
-            "name": "do_action",
-            "description": "Perform an action on an object in the game world. Use this for all interactions with objects, items, characters, and the environment.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "target": {
-                        "type": "string",
-                        "description": "The object ID to act on (e.g., '@door', '@key', '@hacker'). Must be a visible or held object.",
-                    },
-                    "verb": {
-                        "type": "string",
-                        "description": "The action to perform (e.g., 'open', 'take', 'examine', 'give', 'unlock'). Check the object's available behaviors.",
-                    },
-                    "args": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                        "description": "Additional arguments for the action (e.g., the key to unlock with, the item to give). Use object IDs.",
-                    },
-                },
-                "required": ["target", "verb"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "move",
-            "description": "Move in a direction to another room. Use the available exits shown in the game state.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "direction": {
-                        "type": "string",
-                        "description": "The direction to move (e.g., 'north', 'south', 'east', 'west', 'up', 'down', 'in', 'out').",
-                    },
-                },
-                "required": ["direction"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "wait",
-            "description": "Wait and let time pass. Use this when you want to wait for something to happen or pass a turn.",
-            "parameters": {
-                "type": "object",
-                "properties": {},
-            },
-        },
-    },
-]
-
-
-def get_game_tools() -> list[dict[str, Any]]:
-    """Get the list of game action tools for LLM tool calling."""
-    return GAME_TOOLS

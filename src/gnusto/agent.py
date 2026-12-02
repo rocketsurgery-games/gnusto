@@ -348,9 +348,6 @@ def estimate_message_tokens(message: dict[str, Any]) -> int:
     content = message.get("content", "")
     if content:
         tokens += estimate_tokens(content)
-    # Tool calls add overhead
-    if "tool_calls" in message:
-        tokens += len(message["tool_calls"]) * 20  # Rough estimate per tool call
     return tokens
 
 

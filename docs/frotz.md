@@ -68,14 +68,6 @@ Grue's design directly enables static analysis:
 | `domains.py` | Value domain inference for abstraction |
 | `cli.py` | Command-line interface |
 
-### Deferred Modules
-
-See `src/frotz/deferred/README.md` for modules set aside during core development:
-- `relevance.py` - Forward relevance analysis (superseded by constraint refs)
-- `clustering.py` - Hierarchical state clustering
-- `decompose.py` - Constraint tree decomposition
-- `subproblem.py` - Manual subproblem exploration
-
 ## Key Algorithms
 
 ### 1. Effect Analysis

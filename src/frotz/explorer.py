@@ -12,7 +12,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from enum import Enum
 from heapq import heappush, heappop
-from typing import Any, Callable, TYPE_CHECKING
+from typing import Any, Callable
 
 from grue import GrueWorld
 from grue.runtime import GrueRuntime
@@ -21,10 +21,6 @@ from .effects import StateRef, PropertyRef, LocationRef, QueueRef, HeldRef, Beha
 from .state import StatePath
 from .domains import AbstractionConfig
 
-# Note: ConstraintHierarchy is from clustering.py which is in deferred/
-# We keep the type hint but don't import the module
-if TYPE_CHECKING:
-    from .deferred.clustering import ConstraintHierarchy
 
 
 def _extract_path_value(runtime: GrueRuntime, path: StatePath) -> Any:
@@ -806,7 +802,6 @@ class StateExplorer:
         state_refs: set[StateRef] | None = None,
         max_depth: int = 100,
         mode: ExplorationMode = ExplorationMode.GUIDED,
-        hierarchy: "ConstraintHierarchy | None" = None,
         max_states: int | None = None,
         abstraction_config: AbstractionConfig | None = None,
         setup: Callable[["GrueRuntime"], None] | None = None,
@@ -819,7 +814,6 @@ class StateExplorer:
         self.max_depth = max_depth
         self.max_states = max_states
         self.mode = mode
-        self.hierarchy = hierarchy
         self.abstraction_config = abstraction_config
         self.setup = setup
         self.goal_check = goal_check
@@ -873,13 +867,7 @@ class StateExplorer:
             return GameState.from_runtime(self._runtime, self.state_refs)
 
     def explore(self) -> StateGraph:
-        """Run constraint-guided exploration, returning the state transition graph.
-
-        Priority is computed as: (-constraints_satisfied, depth)
-        - Negative constraints so more satisfied = lower priority (explored first)
-        - Depth as tiebreaker so shallower states are explored first
-
-        If hierarchy is not provided, uses depth-only ordering (FIFO).
+        """Run exploration in depth order, returning the state transition graph.
 
         In SUBGOAL mode, exploration stops when goal_check returns True.
         The path to the goal is stored in self.goal_path.
@@ -1059,22 +1047,8 @@ class StateExplorer:
         return graph
 
     def _compute_priority(self, state: GameState, depth: int) -> tuple[int, int]:
-        """Compute priority for guided exploration.
-
-        Returns (negative_satisfied_count, depth) so that:
-        - States with more constraints satisfied are explored first (more negative)
-        - Within same satisfaction level, shallower states come first
-        """
-        if self.hierarchy is None:
-            # No hierarchy - use depth only (BFS-like behavior)
-            return (0, depth)
-
-        state_values = dict(state.values)
-        signature = self.hierarchy.get_signature(state_values)
-        satisfied_count = sum(signature.bits)
-
-        # Negative so more satisfied = lower priority = explored first
-        return (-satisfied_count, depth)
+        """Priority for guided exploration: depth only (BFS order)."""
+        return (0, depth)
 
     def _replay_path(self, path: list[Action]):
         """Restore runtime to a state by replaying actions from initial."""
@@ -1191,7 +1165,6 @@ def explore_state_space(
     state_refs: set[StateRef] | None = None,
     max_depth: int = 100,
     mode: ExplorationMode = ExplorationMode.GUIDED,
-    hierarchy: "ConstraintHierarchy | None" = None,
     max_states: int | None = None,
     abstraction_config: AbstractionConfig | None = None,
     effects: EffectAnalysis | None = None,
@@ -1204,7 +1177,6 @@ def explore_state_space(
             Typically derived from constraint back-propagation.
         max_depth: Maximum exploration depth
         mode: GUIDED (full exploration) or GUIDED_FIRST_VICTORY (stop at first victory)
-        hierarchy: Constraint hierarchy for prioritization (recommended)
         max_states: Maximum states to explore (None = unlimited)
         abstraction_config: AbstractionConfig for state fingerprinting (new API).
             When provided, uses automatic value abstraction.
@@ -1219,7 +1191,7 @@ def explore_state_space(
         Must provide either state_refs (legacy) or abstraction_config (new).
     """
     explorer = StateExplorer(
-        world, state_refs, max_depth, mode, hierarchy, max_states, abstraction_config,
+        world, state_refs, max_depth, mode, max_states, abstraction_config,
         effects=effects,
     )
     graph = explorer.explore()
@@ -1230,7 +1202,6 @@ def explore_with_inferred_abstraction(
     world: GrueWorld,
     max_depth: int = 100,
     mode: ExplorationMode = ExplorationMode.GUIDED,
-    hierarchy: "ConstraintHierarchy | None" = None,
     max_states: int | None = None,
     paths: set[StatePath] | None = None,
 ) -> tuple[StateGraph, ExplorationStats, AbstractionConfig]:
@@ -1245,7 +1216,6 @@ def explore_with_inferred_abstraction(
         world: The game world to explore
         max_depth: Maximum exploration depth
         mode: GUIDED (full exploration) or GUIDED_FIRST_VICTORY (stop at first victory)
-        hierarchy: Constraint hierarchy for prioritization (recommended)
         max_states: Maximum states to explore (None = unlimited)
         paths: Optional subset of StatePaths to track. If None, tracks all relevant paths.
 
@@ -1267,7 +1237,6 @@ def explore_with_inferred_abstraction(
         state_refs=None,
         max_depth=max_depth,
         mode=mode,
-        hierarchy=hierarchy,
         max_states=max_states,
         abstraction_config=config,
     )

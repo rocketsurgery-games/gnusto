@@ -736,7 +736,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     start_time = time.time()
     mode = ExplorationMode.GUIDED_FIRST_VICTORY if args.fast else ExplorationMode.GUIDED
     graph, stats = explore_state_space(
-        world, constraint_refs, args.max_depth, mode, None, args.max_states
+        world, constraint_refs, args.max_depth, mode, args.max_states
     )
     elapsed = time.time() - start_time
 

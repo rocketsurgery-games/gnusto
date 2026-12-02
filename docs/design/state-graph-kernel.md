@@ -1,8 +1,8 @@
 # State-graph analysis: a first-principles kernel
 
 This is a ground-up restart of winnability / reachability analysis (superseding
-the tangle in `explorer.py` and the deferred experiments in
-`src/frotz/deferred/`). The strategy: define a tiny, obviously-correct **reference
+the tangle in `explorer.py` and the deferred experiments formerly in
+`src/frotz/deferred/`, since deleted). The strategy: define a tiny, obviously-correct **reference
 kernel**, then grow scope only by adding abstraction layers that are each
 *provably sound* against that kernel. We control state-space explosion by
 construction, one proven layer at a time, rather than retrofitting graph theory
@@ -144,5 +144,5 @@ layers did their job, this residual is small.
   first proven abstraction layer, measured against the kernel with this harness.
   A stronger bisimulation check (comparison mode B) is deferred to
   gnusto-266.5.3.
-- The old `explorer.py` and `deferred/` stay untouched until the new stack
-  reaches parity, then get retired (hard cutover).
+- `deferred/` is deleted. The old `explorer.py` stays until the Rust port
+  rebuilds `reach`/`analyze` on the kernel, then it is retired (hard cutover).

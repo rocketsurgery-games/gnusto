@@ -4,13 +4,8 @@ Frotz - State-space analyzer for Grue games.
 Named after the light spell from Enchanter, Frotz "illuminates" the dark
 passages of game state space to verify winnability and detect soft-locks.
 
-Components (to be implemented):
-- effects.py: Effect analysis pass (what can change?)
-- relevance.py: Victory-relevant slice (what matters?)
-- explorer.py: State space exploration with quotient
-- output.py: Output and visualization
-
-See docs/frotz-design.md for the design document.
+See docs/frotz.md for the tools and docs/design/state-graph-kernel.md for
+the analysis design.
 """
 
 __all__: list[str] = []
