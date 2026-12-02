@@ -61,3 +61,9 @@ moved: shaving -> shorn
 *world-2 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T07:42:25Z
+
+*rust-port-planner*
+
+Landed (coordinator): `rust-port` fast-forwarded to commit:706662f. I re-ran `scripts/check` on that tree: exit 0, world dumps identical for 4/4 games.
