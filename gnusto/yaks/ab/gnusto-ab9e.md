@@ -36,3 +36,9 @@ Claim: worker `engine-1` on `main`, landing 2fe7 then ab9e, one commit each. Evi
 *engine-1*
 
 Start (queued behind 2fe7): Wed Dec  2 09:40:29 UTC 2026; toplevel: /Users/joel/Library/Application Support/delta/worktrees/1xh776pqs384/gnusto; base cdb3e2f
+
+#### 2026-12-02T09:58:18Z
+
+*engine-1*
+
+Milestone 0: yak 1 landed as 4e32cab. Starting 2: audit of raise sites/EvalError usages done; design = GrueError root with ClassVar kind, one subclass per spec kind, ActionResult.error_kind, trace error field = kind, depth counter in call_fn + high python recursion limit, constants evaluated in GrueRuntime.__init__ in definition order, @name checked against world (unknown-entity).
