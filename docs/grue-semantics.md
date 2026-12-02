@@ -1,0 +1,264 @@
+# Grue semantics
+
+This is the normative definition of how Grue evaluates. `docs/grue.md` is the
+reference for forms and the standard library; where the two disagree, this
+document wins and `grue.md` is a bug. Both the Python runtime and the Rust port
+implement exactly this, and neither VM's host-language behaviour is part of the
+language. The conformance suite (`tests/conformance/`, `docs/conformance.md`)
+is the executable form of this document.
+
+Status: **target**. The Python runtime is being brought into line by the
+port-prep yaks; each rule below names the yak that lands it while it is still
+pending. When a rule lands, drop its `(pending: ...)` marker.
+
+The guiding rule: Grue is a small, pure, Clojure-flavoured Lisp. When this
+document is silent, do what Clojure does, unless Clojure relies on syntax or
+host features Grue does not have, in which case do what Scheme/Racket does.
+
+## 1. Values
+
+Every value has exactly one type:
+
+| Type | Literal | Notes |
+|---|---|---|
+| nil | `nil` | the absence of a value |
+| boolean | `true`, `false` | |
+| integer | `42`, `-7` | signed 64-bit |
+| string | `"text"` | immutable, Unicode |
+| keyword | `:name` | self-evaluating; names properties and options |
+| symbol | `'name` | only as data (quoted); a bare symbol is a variable reference |
+| entity | `@name` | a reference to a room, object, event or known topic; self-evaluating |
+| list | `'(1 2)`, `(list 1 2)` | immutable sequence |
+| map | `{:a 1 :b 2}` | immutable, insertion-ordered; keys are any value, usually keywords |
+| function | `(fn (?x) ...)` | closure; also builtins |
+| effect | `(move @k @player)` | a description of one state change or one output; see §6 |
+| outcome | `(success)`, `(blocked ...)` | how an action ends; see §6 |
+
+There are no floating-point numbers. The literals `true`, `false` and `nil`
+are read case-insensitively (`TRUE` reads as `true`).
+
+### Equality
+
+`=` is true only for values of the same type that are structurally equal:
+
+- `(= 1 true)` is `false`; `(= 'foo "foo")` is `false`;
+  `(= @door "@door")` is `false`; `(= :a ":a")` is `false`.
+- Lists are equal when they have equal elements in the same order; maps when
+  they have the same keys with equal values (order does not matter).
+- `(= nil '())` is `false`, and `(= nil false)` is `false`.
+- Functions are equal only to themselves.
+
+`=` is variadic: `(= a b c)` is true when all are equal. `(not= ...)` is its
+negation. (pending: `gnusto-8e81`)
+
+### Ordering
+
+`<`, `>`, `<=`, `>=` are variadic and accept **integers only**: `(< 1 2 3)`.
+Comparing anything else is a `type-error`. There is no implicit ordering of
+strings, entities or mixed types. (pending: `gnusto-8e81`)
+
+### Truthiness
+
+Only `nil` and `false` are falsy. Everything else, including `0`, `""`, `'()`
+and `{}`, is truthy. `and`/`or` return the deciding operand's value; `not`
+returns a strict boolean.
+
+## 2. Names and binding
+
+### Symbols
+
+A bare symbol in code is a variable reference, resolved in this order:
+
+1. the lexical environment (`let`, function parameters, `for`/`doseq`)
+2. the entity scope (`def`/`defn` inside the enclosing room, object or event)
+3. the action bindings, if the symbol is one of them (below)
+4. global constants and functions (top-level `def`/`defn`, builtins)
+
+An unresolved symbol is an `unbound` error. Nothing evaluates to its own name:
+the old fallback that made unknown ALL-CAPS symbols evaluate to themselves is
+gone. (pending: `gnusto-8e81`)
+
+`@name` is not a symbol: it is an entity literal and evaluates to that entity.
+Referring to an entity the world does not define is an `unknown-entity` error
+at load time (lint) and at runtime.
+
+### The `?` prefix
+
+`?` is an ordinary character in a name, so `?x` and `x` are **different
+variables**. (pending: `gnusto-8e81`; the old runtime bound every
+parameter under both spellings.) By convention, behavior and function
+parameters and `let` bindings use `?x`.
+
+The **action bindings** are the only implicitly bound names:
+
+`?self`, `?actor`, `?with`, `?on`, `?in`, `?to`, `?topic`, `?direction`, `?value`
+
+Each is bound while an action or event runs, and reads as `nil` when the action
+did not supply it. Any other unbound `?name` is an `unbound` error, like any
+other symbol.
+
+### Definitions
+
+`def` and `defn` are declarations, not expressions. They appear only at top
+level or directly inside a room, object or event body (entity scope). A
+top-level `def` is a constant: its value expression is evaluated **once**, at
+load, in file and definition order, may refer only to constants and functions
+defined before it, and must be pure. (pending: `gnusto-ab9e` for
+evaluate-once; the old runtime re-evaluated constants on every read.)
+
+Functions defined with `defn` see globals and their parameters; `fn` closes
+over its lexical environment.
+
+## 3. Numbers
+
+Integers are signed 64-bit. Arithmetic that overflows is an `overflow` error.
+
+- `+`, `-`, `*` are variadic; `(+)` is `0`, `(*)` is `1`, `(- x)` negates.
+- `/` is floor division and `mod` is floor modulo (the result takes the sign
+  of the divisor): `(/ -7 2)` is `-4`, `(mod -7 2)` is `1`. Dividing by zero is
+  a `div-by-zero` error.
+- Every arithmetic operator accepts integers only; `(+ 1 "a")`, `(+ true 1)`
+  and `(* "ab" 2)` are `type-error`s. (pending: `gnusto-8e81`)
+
+## 4. Strings and printing
+
+There are two printed forms of a value:
+
+- **display** (`str`, `join`, text in output effects): strings appear raw
+  and `nil` appears as nothing.
+- **readable** (REPL, traces, error messages): the form the reader would read
+  back. Strings are quoted and escaped.
+
+| Value | display | readable |
+|---|---|---|
+| `nil` | `` (empty) | `nil` |
+| `true` | `true` | `true` |
+| `42` | `42` | `42` |
+| `"hi"` | `hi` | `"hi"` |
+| `:k` | `:k` | `:k` |
+| `'foo` | `foo` | `foo` |
+| `@door` | `@door` | `@door` |
+| `(1 "a" :k)` | `(1 "a" :k)` | `(1 "a" :k)` |
+| `{:a 1}` | `{:a 1}` | `{:a 1}` |
+| function | `#<fn>` | `#<fn>` |
+
+Collections always print their elements in readable form, as Clojure does.
+(pending: `gnusto-5026`)
+
+## 5. Collections
+
+Lists and maps are immutable; every "update" returns a new value.
+
+- A **map** is written `{:k v ...}` and built with `(hash-map :k v ...)`.
+  (pending: `gnusto-024c`)
+  Maps keep insertion order for printing and iteration; re-associating an
+  existing key keeps its position.
+- `(:k m)` and `(:k m default)` look a key up in a map; `get`, `get-in`,
+  `assoc`, `assoc-in`, `dissoc`, `keys`, `vals`, `contains?` work as in
+  Clojure.
+- A list is not a map: `(:k '(:k 1))` is a `type-error`. (pending: `gnusto-024c`;
+  nothing in the games uses keyword lists as maps.)
+- Sequence functions (`first`, `rest`, `count`, `empty?`, `map`, `filter`,
+  `reduce`, ...) accept lists, and `nil` as the empty sequence. Strings are not
+  sequences; use string functions.
+
+### Entity properties
+
+`(:p @obj)` reads property `:p` of an entity. Properties must be declared on the
+entity (or by its kind); reading an undeclared property is an
+`undeclared-property` error unless a default is given: `(:p @obj default)`
+returns `default` when `:p` is undeclared. Writing an undeclared property is
+always an error. (pending: `gnusto-3e7e` for the read side)
+
+## 6. Effects and outcomes
+
+Grue code is pure: evaluating an expression never changes the world. A
+behavior or event body evaluates to an **effect list**, a value describing what
+should happen, and the runtime applies it.
+
+### Constructors
+
+Each effect and outcome is built by an ordinary function call whose arguments
+are ordinary, evaluated expressions:
+
+```scheme
+(effects
+  (move ?self ?actor)
+  (set ?self :open true)
+  (narrate (str "You take the " (:name ?self) "."))
+  (success))
+```
+
+- **Mutations:** `move`, `take`, `set`, `set-in`, `inc`, `dec`, `queue`,
+  `dequeue`, `expose`. Their exact signatures are in `docs/grue.md`.
+- **Output:** `narrate`, `say`, `focus`, `reveal`, `emphasize`, `splash`, `sfx`.
+- **Outcomes (terminators):** `success`, `blocked`, `redirect`, `default`,
+  `victory`.
+
+`(effects E ...)` builds an effect list from effect and outcome values,
+splicing in any nested effect lists and dropping `nil` (so `(when c (set ...))`
+works inside it). A body may also return a single outcome, e.g. `(success)`,
+which is the effect list containing only that outcome.
+
+An effect list must contain **exactly one** outcome. Zero or several is a
+`bad-effect` error, as is anything in it that is not an effect or outcome.
+
+There is no quoting in effect lists and no evaluation inside quotes. A quoted
+list is plain data. (pending: `gnusto-70f5`; the old runtime substituted
+`?vars` and evaluated string-headed sublists inside `'(...)`.)
+
+### Application
+
+The runtime applies an effect list's mutations and collects its output in list
+order, then interprets its outcome. Mutations are the only way state changes,
+whether in behaviors, events, test setup or the REPL: there is exactly one
+effect engine. (pending: `gnusto-2fe7`; the old runtime also allowed inline
+`move`/`set`/`inc` in event and behavior bodies and had a second engine for
+test setup.)
+
+`inc` and `dec` require the property to hold an integer; `nil` is not treated
+as `0`. (pending: `gnusto-2fe7`)
+
+### Atomicity
+
+An action, and each event, is atomic: if evaluation or application raises any
+error, every state change it made is rolled back and the result is an `error`
+outcome.
+
+## 7. Events and ordering
+
+Observable order is part of the language:
+
+- **Contents and inventory** list entities in world-definition order.
+- **The event queue** fires events in queue-insertion order. `(queue X n)` on
+  an already-queued event resets its countdown and keeps its position; a
+  dequeued and re-queued event moves to the end.
+- **Countdowns** follow the ZIL `CLOCKER` contract (see `docs/grue.md`, Event
+  Queues): a finite `n` is one-shot and auto-dequeues when it fires; `nil` or a
+  negative count is indefinite.
+
+## 8. Errors
+
+Every runtime error has one of these kinds, and a message the runtime owns:
+
+| Kind | Raised by |
+|---|---|
+| `unbound` | an unresolved symbol |
+| `unknown-entity` | an `@name` the world does not define |
+| `type-error` | an operation applied to a value of the wrong type |
+| `arity` | a function called with the wrong number of arguments |
+| `undeclared-property` | reading (without a default) or writing an undeclared property |
+| `bad-effect` | a malformed effect list or effect |
+| `div-by-zero` | `/` or `mod` by zero |
+| `overflow` | integer overflow |
+| `recursion-limit` | call depth over 1000 |
+| `index` | `nth` out of range without a default |
+
+Tests and the conformance suite match on the kind, never on message text.
+(pending: `gnusto-ab9e`)
+
+## 9. Saves
+
+Saving and loading is the identity on every value Grue can hold: types,
+keywords inside collections, empty maps and keyword-led lists all round-trip
+exactly. (pending: `gnusto-24cf`)
