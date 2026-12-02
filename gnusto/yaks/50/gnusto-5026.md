@@ -12,3 +12,9 @@ tags:
 ---
 
 `str` and output interpolation use Python's `str()`: `(str nil true (list 1 2))` gives `"NoneTrue[1, 2]"` (`src/grue/expr.py:2743`), and keywords print via `Keyword.__repr__`. Define it as Clojure does (`nil` → `""`, `true` → `"true"`, lists as `(1 2)`, keywords as `:k`, entities as `@x`) in one printer, document it in `docs/grue.md`, and fix any game text that relied on the Python form.
+
+#### 2026-12-02T04:55:07Z
+
+*rust-port-planner*
+
+Spec §4 defines the two printed forms (display and readable) with a table. Implement one printer with both modes, used by `str`/`join`/output effects (display), and by the REPL, traces and error messages (readable). The 40 `str` calls in the games are all on integers, so nothing changes for them.
