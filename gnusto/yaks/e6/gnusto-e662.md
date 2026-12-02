@@ -38,3 +38,20 @@ Claim: worker `core-1` on `rust-port`, arc f217 → e662 → 0183, one commit ea
 *core-1*
 
 Start 2026-12-02T12:50:36Z; toplevel /Users/joel/Library/Application Support/delta/worktrees/mwkp8p0245db/gnusto; branch rust-port @ 445ec38 (yak f217 committed as 445ec38). Plan: WorldState grows the read-side queries runtime.py exposes (player, location, is_visible, is_room, contents, visible_objects, exits, exit, is_queued, description/ldesc, room_description); MemoryWorld implements them from the initial world; natives split into core/collections/hof/world modules; builtins.grue is already loaded as Grue source by the loader (Interp::load).
+
+#### 2026-12-02T12:57:34Z
+
+*core-1*
+
+Summary (e662 done). Evidence at commit time:
+- `scripts/check` exit 0 (fmt, clippy -D warnings, all tests).
+- Conformance driver: `conformance: 530 cases: 484 passed, 0 failed, 46 skipped`. All 46 skips are in the explicit PENDING list with reason "gnusto-0183: needs the effect and outcome constructors" (the `effects/` family, plus `entity/unknown-entity-in-an-effect` and `errors/bad-effect`). The `:setup nil` effects cases (`effects/outcomes-print`, `effects/empty`, ...) are among them: they cannot pass until `success`, `(effects ...)` etc. exist, which is yak 0183 by the brief. Every non-effects case passes.
+- New tests: `crates/grue/tests/builtins.rs` (13: exits/direction synonyms, containment/visibility, descriptions, queue, implied properties, builtins.grue functions, nil-as-empty-sequence, match/condp/threading, strings, print, range, arity).
+
+What landed: `WorldState` grew the runtime.py read side (`player`, `location`, `is_visible`, `is_room`, `contents`, `visible_objects`, `exits`, `exit`, `is_queued`, `description`, `ldesc`, `room_description`); `MemoryWorld` implements it from the initial world (locations, `:visible`, containers, surfaces, direction synonyms, `:start-events` queued); natives in `builtins/{core,collections,hof,world}.rs`: the whole `expr.py` dispatch table except the effect constructors and `effects` (0183): `+ - * / mod = not= < > <= >= nil? list str pr-str join nth list-set concat rest count cons get-in hash-map get assoc assoc-in dissoc keys vals contains? range print map filter remove keep reduce some every? player loc prop desc ldesc visible? inside? room? in-room? contents visible exits room-description exit? exit-to exit-via queued?`; `builtins.grue` is loaded as Grue source by the loader (merged into `world.functions`), then `Interp::load` installs it.
+
+Decision: `prop` and `queued?` are the only native special forms (they read an unevaluated name, as Python does); everything else native is an ordinary `Builtin` function value, so `(reduce + 0 xs)` and `(map first xs)` work.
+Decision: `MemoryWorld::room_description` returns the room's string `:ldesc`/`:description` and `visible_objects` ignores darkness: both need `(lit? ...)`/`:describe` evaluation, which is the runtime yak's job. Documented on the type.
+Decision: `desc`/`ldesc` evaluate a computed description in a fresh environment with only `?self` bound (Python used `parent=env`, leaking the caller's lexical variables into a description). Documented in `describe`.
+Decision: `print` has no stdout; it records readable lines retrievable with `Interp::take_output` (embedder-friendly, testable).
+Decision: Python's `inside?` depth cap of 10 is kept (documented), `visible?`/`loc`/... accept nil (an unset binding) and answer false/nil.
