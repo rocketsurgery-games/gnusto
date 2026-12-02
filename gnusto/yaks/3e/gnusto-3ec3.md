@@ -1,7 +1,7 @@
 ---
 id: gnusto-3ec3
 title: 'Grue semantics audit: write the language spec both VMs implement'
-status: hairy
+status: shaving
 type: task
 priority: 1
 created: '2026-12-02T03:47:27Z'
@@ -26,3 +26,9 @@ Candidates the scouts already saw:
 - Duck-typed access into private runtime methods from the evaluator (`expr.py:540`, `3504-3508`)
 
 Each design choice is a discussion with Joel before implementing, per AGENTS.md. The spec doubles as the Rust port's reference and as the basis of the golden eval table.
+
+#### 2026-12-02T04:33:34Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
