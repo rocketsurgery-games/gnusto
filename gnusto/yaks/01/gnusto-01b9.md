@@ -1,7 +1,7 @@
 ---
 id: gnusto-01b9
 title: zilch (ZIL to Grue converter) in Rust
-status: shaving
+status: shorn
 type: task
 priority: 4
 created: '2026-12-02T03:20:42Z'
@@ -91,3 +91,15 @@ Decision: Python crashed (TypeError, unhashable list) on an ACTION or IN propert
 Decision: extractor values are an enum `Value` (None/Int/Str/List/Form), the Rust form of Python's untyped values, so the converter's `str()`/`isinstance` quirks stay mechanical.
 
 Not done / follow-ups: the Python `zilch` still emits `:through (cond ...)` (not edited, per brief). amfv's converted output does not load in Python's grue loader for a separate reason: the converter emits `:text "...` strings that contain a literal newline and an apostrophe inside a `:properties` list (loader says "Expected symbol after ':'" at objects.grue line 10295), identically in Python and Rust. lurkinghorror's Rust output does load with Python's load_grue.
+
+#### 2026-12-02T12:50:47Z
+
+*zilch-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI9eYZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T12:50:47Z
+
+*zilch-1 · kind: change · section: none*
+
+No user-facing change.
