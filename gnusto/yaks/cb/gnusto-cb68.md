@@ -81,3 +81,16 @@ Evidence: sample trace (first 30 lines of /tmp/A/games/lurkinghorror/elevator.te
 {"at":"2","failures":[],"form":"(assert (outcome? success))","iter":null,"kind":"assert","passed":true,"state_sha256":"d269f4218ce8f98adaa3ac0879a5bf4b900b3e73cd868c90727ea81c9ebcd712","step":6,"test":"elevator call buttons / push up button when elevator already here opens doors","test_file":"games/lurkinghorror/elevator.test.grue"}
 {"at":"3","failures":[],"form":"(assert (queued? elevator-door-opens))","iter":null,"kind":"assert","passed":true,"state_sha256":"d269f4218ce8f98adaa3ac0879a5bf4b900b3e73cd868c90727ea81c9ebcd712","step":7,"test":"elevator call buttons / push up button when elevator already here opens doors","test_file":"games/lurkinghorror/elevator.test.grue"}
 {"at":null,"error":null,"failures":[],"iter":null,"kind":"end","passed":true,"state_sha256":"d269f4218ce8f98adaa3ac0879a5bf4b900b3e73cd868c90727ea81c9ebcd712","step":8,"test":"elevator call buttons / push up button when elevator already here opens doors","test_file":"games/lurkinghorror/elevator.test.grue"}
+
+#### 2026-12-02T05:04:02Z
+
+*oracle-1*
+
+Decision: value encoding. JSON-native for nil/bool/int/string/list; everything else is a single-key tagged object: {"ent":"@x"} entity, {"kw":"x"} keyword, {"sym":..}, {"float":"1.5"} (repr string), {"tuple":[..]}, {"set":[..]} sorted by canonical JSON, {"map":[[k,v]..]} sorted by key, {"form":"(..)"} unevaluated sexpr as Grue text, {"fn":{params,body}}, {"opaque":Type}.
+Decision: entity = string starting with "@". The Python runtime has no entity type (entities are @-prefixed strings), so the encoder tags them; strings vs symbols stay collapsed, as in the runtime. When semantics are cleaned up the trace diff will show it. Only context values and object property values are encoded; fixed-string fields (output text, effects_applied, names) are plain.
+Decision: event queue is an ORDERED list of [event, countdown] (not sorted), because queue order is firing order and is semantics. All other maps sorted by key.
+Decision: one line per observable step: start, setup (each :setup effect), effect (bare move/set/... body forms), do/go/wait/advance, assert, until (after its body steps, with iteration count; body steps carry `iter`), end. Asserts get lines so the digest/pass status is pinned per step; state_sha256 is after every step. `at` field locates the step (body form / run item / setup index).
+Decision: wait/advance record the DSL-returned result AND `turns` = per-turn lists of every fired event's full result, since the DSL result alone drops all but the last event.
+Decision: files at DIR/<test path relative to cwd, no ..>.jsonl with .grue -> .jsonl; test_file field uses the same relative POSIX path. Canonical JSON = sort_keys, compact separators, ensure_ascii, "\n" newline forced.
+Decision: tracing is an optional TraceWriter passed through run_tests/TestRunner (zero behavior change when absent); new module src/grue/test/trace.py. Group tests are named "GROUP / TEST" in the trace (same as the report).
+Friction: a first 'grue-test games/mini' probe hung 15min; games/mini has no tests so it printed 'No test files found' only after... (actually timeout was my shell/uv call; re-run was instant). --trace-full-state is ~100KB/step on lurkinghorror (12MB for kitchen alone), so documented as single-file debugging only.
