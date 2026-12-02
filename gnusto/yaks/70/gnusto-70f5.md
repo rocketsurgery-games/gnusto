@@ -40,3 +40,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `effects-1` on `main`. Evidence as in the description: suites green, frotz lint clean, and a trace diff against `~/.local/share/gnusto-traces/baseline-55d398b` showing no behaviour change. Also: a `git grep` showing no quoted effect lists left in `games/`, `docs/` or the skills. Judge: coordinator.
+
+#### 2026-12-02T07:36:59Z
+
+*effects-1*
+
+Start: Wed Dec  2 07:36:59 UTC 2026 ; toplevel: /Users/joel/Library/Application Support/delta/worktrees/94vv95g0eybr/gnusto; base 55d398b
