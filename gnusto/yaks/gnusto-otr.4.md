@@ -8,6 +8,7 @@ created: '2026-01-25T12:04:37.48706-05:00'
 parent: gnusto-otr
 depends_on:
 - gnusto-otr.14
+- gnusto-43a5
 ---
 
 Detect whether a state is unwinnable (soft-lock detection).
