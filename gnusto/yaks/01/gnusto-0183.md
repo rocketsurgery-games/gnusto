@@ -33,3 +33,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `core-1` on `rust-port`, arc f217 → e662 → 0183, one commit each. Evidence: `scripts/check` green, plus the Rust conformance-table driver's pass count per yak. Judge: coordinator.
+
+#### 2026-12-02T12:59:24Z
+
+*core-1*
+
+Start 2026-12-02T12:59:23Z; toplevel /Users/joel/Library/Application Support/delta/worktrees/mwkp8p0245db/gnusto; branch rust-port @ 616682b (f217=445ec38, e662=616682b). Plan: crates/grue/src/effects.rs (enum Effect{Mutation,Output,Outcome}, enum Mutation + MutationKind, Output, Outcome, EffectList with exactly-one-outcome invariant, build_effects/flatten/as_effect_list), two new Value variants (Effect, EffectList), constructors as native builtins in builtins/effects.rs, conformance PENDING list emptied.
