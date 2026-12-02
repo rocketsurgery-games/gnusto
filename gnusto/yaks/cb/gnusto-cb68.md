@@ -1,0 +1,21 @@
+---
+id: gnusto-cb68
+title: 'grue-test --trace: golden per-step JSONL trace of every test'
+status: hairy
+type: task
+priority: 1
+created: '2026-12-02T03:20:25Z'
+parent: gnusto-aef4
+tags:
+- rust
+- testing
+---
+
+Add a trace mode to the Python `grue-test` that writes one JSON line per step of every test: the action form, outcome, reason, `context`, ordered output effects, `effects_applied`, and a canonical state digest (sorted save-format text, or its hash with the full text on request).
+
+This is the oracle every Rust crate is diffed against. Today `grue-test` assertions are partial (output is matched by substring, `src/grue/test/dsl.py:632`), so passing tests alone would not catch output drift.
+
+## Acceptance
+
+- `grue-test games/ --trace out/` writes one deterministic `.jsonl` per test file; two runs are byte-identical.
+- Format documented in `docs/grue.md` (or a `docs/conformance.md`), since the Rust runner must emit the same format.
