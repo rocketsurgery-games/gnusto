@@ -1,7 +1,7 @@
 ---
 id: gnusto-2fe7
 title: 'One mutation path: remove inline event mutations and EffectExecutor'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:27Z'
@@ -50,3 +50,15 @@ Evidence: pytest 1235 passed, 6 skipped (base 1226; +9 in tests/grue/test_one_en
 Decision: `apply_setup` runs the destination's `:on-enter` whenever setup moves the player into a room (even if already there), because the old EffectExecutor did exactly that (traces showed a `moves` change otherwise). Behavior effect lists keep the location-changed rule.
 Decision: `queue`/`dequeue` in test files take `@event` (constructors require entities, per 70f5); `queued?` in tests still accepts a bare symbol.
 Decision: removed `execute_effect` from the public API; test_expr.py uses a local helper.
+
+#### 2026-12-02T09:54:41Z
+
+*engine-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI7Wt5IBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T09:54:41Z
+
+*engine-1 · kind: change · section: none*
+
+No user-facing change.
