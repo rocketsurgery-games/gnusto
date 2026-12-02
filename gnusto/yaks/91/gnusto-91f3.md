@@ -66,3 +66,9 @@ moved: shaving -> shorn
 *syntax-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T04:56:21Z
+
+*rust-port-planner*
+
+Landed (coordinator `rust-port-planner`): `rust-port` fast-forwarded to commit:3fd38c4, then merged with `main` at 975d33c (merge 8f4a6b7). I re-ran `scripts/check` on the merged tree: 79 fixtures, 82 unit tests, round-trip 1/1, doctest 1/1, all green. Parse of all games: 10.9 ms in Rust vs 643 ms in Python (worker's measurement).
