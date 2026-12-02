@@ -1,7 +1,7 @@
 ---
 id: gnusto-f217
 title: 'grue: values, environments, special forms'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:30Z'
@@ -81,3 +81,15 @@ Decision: `Interp` takes `&dyn WorldState` (not a generic) so builtins are plain
 Decision: the head of a call resolves like any variable (lexical, bindings, constants, functions, natives), so `(f 3)` with a lexical `f` works and shadows a global; special forms are not shadowable. Bare builtin/function names are values.
 Decision: `MemoryWorld` lowers `:properties` values with `Value::from_datum` (quote semantics, `@x` entity, `nil`), flags become `true` properties, `:openable/:wearable/:lightable true` imply `:open/:worn/:lit false`, every entity declares `description` and `location`, as `runtime.py` does.
 Decision: errors raised by a symbol or call head carry that span; an error raised inside a nested form keeps the innermost span (`GrueError::at` only fills an empty span).
+
+#### 2026-12-02T12:49:03Z
+
+*core-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI9d_JIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T12:49:03Z
+
+*core-1 · kind: change · section: none*
+
+No user-facing change.
