@@ -6,6 +6,8 @@ type: task
 priority: 3
 created: '2026-01-24T18:32:05.349031-05:00'
 parent: gnusto-3g0
+depends_on:
+- gnusto-a7ee
 ---
 
 Currently _preconditions_for() guesses required values based on property names (e.g., 'if behavior reads rmung, assume it needs rmung=True'). This is wrong when the behavior reads a property to BLOCK when it's already in a certain state.
