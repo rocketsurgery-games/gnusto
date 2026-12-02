@@ -9,7 +9,6 @@ parent: gnusto-aef4
 tags:
 - rust
 - lang
-needs: agent
 ---
 
 Python's type model leaks into Grue equality and arithmetic:
@@ -46,3 +45,18 @@ Before changing anything I'd grep the games for code that relies on the current 
 *Joel Webber · kind: answer · needs: agent*
 
 Oh yes, please. That was one of the things driving me nuts about the python code. It's far too easy to let one VM rely implicitly on another's quirks. Let's use this opportunity to shore up the language and runtime semantics into something more sound and coherent.
+
+#### 2026-12-02T03:46:49Z
+
+*rust-port-planner · kind: pickup*
+
+picked up
+
+Decision: Clojure-like value semantics, and more broadly, take the port as the chance to make the language sound on its own terms, not shaped by either VM.
+
+- `true` ≠ `1`, and arithmetic on bools is an error.
+- An entity is its own value type, equal only to the same entity.
+- A symbol ≠ a string.
+- An unknown bare symbol is an unbound-symbol error. `@entity` literals stay self-evaluating.
+
+First step when picked up: grep the games for code that relies on the old behaviour (ALL-CAPS self-evaluation in converted ZIL especially), and fix it in the same change. The wider audit is [gnusto-5f00](gnusto-5f00).
