@@ -226,12 +226,13 @@ behavior. There are no reason codes.
 The runtime applies an effect list's mutations and collects its output in list
 order, then interprets its outcome. Mutations are the only way state changes,
 whether in behaviors, events, test setup or the REPL: there is exactly one
-effect engine. (pending: `gnusto-2fe7`; the old runtime also allowed inline
-`move`/`set`/`inc` in event and behavior bodies and had a second engine for
-test setup.)
+effect engine. Test `:setup` blocks, inline test setup forms and the REPL's
+effect commands are ordinary constructor calls too: their results go through
+the same application code, minus the outcome requirement (an outcome or output
+effect in setup is a `bad-effect` error).
 
 `inc` and `dec` require the property to hold an integer; `nil` is not treated
-as `0`. (pending: `gnusto-2fe7`)
+as `0`, and anything else is a `type-error`.
 
 ### Atomicity
 

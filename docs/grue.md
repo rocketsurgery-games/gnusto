@@ -1650,8 +1650,10 @@ Examples:
 #### Effects (State Mutations)
 
 Effects describe state changes. Game code builds them with constructor calls in
-`(effects ...)`. Test `:setup` blocks and the REPL (for debugging) still run the
-same names directly (that path is being merged into the one engine, gnusto-2fe7).
+`(effects ...)`. Test `:setup` blocks, inline test setup and the REPL's effect
+commands evaluate the same constructor calls and apply them with the same
+engine (without an outcome); evaluation itself never changes the world.
+`inc`/`dec` need an integer property: `nil` is not `0` (a `type-error`).
 
 | Effect | Arguments | Description |
 |--------|-----------|-------------|
@@ -1803,6 +1805,9 @@ Tests use a sequential style with explicit actions and assertions:
 | `(take @obj)` | Move object to player (inline setup) |
 
 **Inline setup** allows manipulating game state mid-test without using `:setup` blocks.
+It is the same constructor call as in `:setup` and in game code, applied by the
+same engine; `dec`, `set-in` and `expose` work too. Events are entities:
+`(queue @dam-flood 2)`.
 This is useful for full walkthrough tests that need to skip unimplemented mechanics:
 
 ```scheme

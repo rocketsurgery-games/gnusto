@@ -40,7 +40,7 @@ assert around it; intended refusals are `blocked`, not `error`. (yak gnusto-160b
 
 ```grue
 (test-group "name"
-  :setup ((move @player @room) (set @obj :prop val) (queue evt 0))  ; test setup, run directly (not game effects)
+  :setup ((move @player @room) (set @obj :prop val) (queue @evt 0))  ; test setup, run directly (not game effects)
   (test "does the thing"
     :setup (...)                 ; per-test setup: runs AFTER the group :setup (additive, NOT a replacement)
                                  ; NOTE: (move @player @room) fires that room's :on-enter, so put any
@@ -58,8 +58,12 @@ assert around it; intended refusals are `blocked`, not `error`. (yak gnusto-160b
 `queued?`, `not-queued?`, `queue-countdown?` (`(queue-countdown? EVENT N)`;
 `N = nil` asserts an indefinite queue).
 
-**Setup effects** run as real mutations: `move`, `set`, `inc`, `queue`,
-`dequeue`, `take`. Use them to reconstruct precise state deterministically.
+**Setup effects** are the ordinary effect constructors (`move`, `take`, `set`,
+`set-in`, `inc`, `dec`, `queue`, `dequeue`, `expose`), evaluated as pure calls
+and applied by the same engine as a behavior's effect list, minus the outcome.
+They work in `:setup` and as inline body forms. Arguments are ordinary
+expressions, events are entities (`(queue @evt 2)`), and `inc`/`dec` need an
+integer property. Use them to reconstruct precise state deterministically.
 
 **Golden traces.** `grue-test games/ --trace DIR` writes one deterministic
 `.jsonl` per test file (every step's result, output, and a full-state sha256;

@@ -538,6 +538,14 @@ CONSTRUCTORS: dict[str, Callable[[list], Effect]] = {
 # --- (effects ...) ---------------------------------------------------------------
 
 
+def flatten_effects(v: Any) -> list[Effect]:
+    """The effects and outcomes inside ``v``: an effect, an effect list, nil, or
+    a list of those, spliced in order (nil dropped)."""
+    out: list[Effect] = []
+    _flatten(v, out)
+    return out
+
+
 def _flatten(v: Any, out: list[Effect]) -> None:
     if v is None:
         return

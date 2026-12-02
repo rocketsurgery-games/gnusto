@@ -273,7 +273,7 @@
     (assert (queued? nitrogen-evaporates)))
 
   (test "closing flask schedules mist dissipation"
-    :setup ((move @player @temporary-lab) (set @flask :open true) (queue nitrogen-evaporates))
+    :setup ((move @player @temporary-lab) (set @flask :open true) (queue @nitrogen-evaporates))
     (do @flask :close)
     (assert (outcome? success))
     (assert (not-queued? nitrogen-evaporates))
@@ -411,7 +411,7 @@
           (move @professor @alchemy-lab)
           (move @ring @professor)
           (set @professor :ritual-stage 7)
-          (queue professor-ritual))
+          (queue @professor-ritual))
 
   (test "escape survival moves ring to alchemy-lab"
     :setup ((move @player @under-alchemy-lab))  ; Escaped through trapdoor

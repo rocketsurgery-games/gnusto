@@ -126,7 +126,7 @@
     (assert (prop? @microwave temp 1)))
 
   (test "can't change while running"
-    :setup ((queue microwave-running))
+    :setup ((queue @microwave-running))
     (do @microwave :set-temp high)
     (assert (outcome? blocked)))
 )
@@ -156,12 +156,12 @@
     (assert (outcome? blocked)))
 
   (test "can't start when already running"
-    :setup ((queue microwave-running))
+    :setup ((queue @microwave-running))
     (do @microwave :start)
     (assert (outcome? blocked)))
 
   (test "can stop running"
-    :setup ((queue microwave-running))
+    :setup ((queue @microwave-running))
     (do @microwave :stop)
     (assert (outcome? success))
     (assert (not-queued? microwave-running)))
@@ -177,7 +177,7 @@
     (assert (prop? @microwave timer 0)))
 
   (test "can't clear while running"
-    :setup ((queue microwave-running))
+    :setup ((queue @microwave-running))
     (do @microwave :clear)
     (assert (outcome? blocked)))
 )
@@ -186,7 +186,7 @@
   :setup ((move @player @kitchen))
 
   (test "opening door stops running microwave"
-    :setup ((queue microwave-running))
+    :setup ((queue @microwave-running))
     (do @microwave :open)
     (assert (outcome? success))
     (assert (:open @microwave))
@@ -194,7 +194,7 @@
 )
 
 (test-group "microwave-running event"
-  :setup ((move @player @kitchen) (queue microwave-running))
+  :setup ((move @player @kitchen) (queue @microwave-running))
 
   (test "decrements timer by 60"
     :setup ((set @microwave :timer 180))
@@ -223,7 +223,7 @@
 )
 
 (test-group "overcooking"
-  :setup ((move @player @kitchen) (move @chinese-food @microwave) (set @microwave :temp 4) (set @microwave :timer 60) (queue microwave-running))
+  :setup ((move @player @kitchen) (move @chinese-food @microwave) (set @microwave :temp 4) (set @microwave :timer 60) (queue @microwave-running))
 
   (test "chinese food gets RMUNGBIT when heat > 20"
     :setup ((set @chinese-food :heat 18))
@@ -241,7 +241,7 @@
 )
 
 (test-group "item-cooling event"
-  :setup ((move @player @kitchen) (queue item-cooling))
+  :setup ((move @player @kitchen) (queue @item-cooling))
 
   (test "decrements heat"
     :setup ((set @chinese-food :heat 12) (move @chinese-food @player))
@@ -250,7 +250,7 @@
     (assert (prop? @chinese-food heat 11)))
 
   (test "doesn't cool food in running microwave"
-    :setup ((move @chinese-food @microwave) (set @chinese-food :heat 12) (set @microwave :timer 120) (set @microwave :temp 4) (queue microwave-running))
+    :setup ((move @chinese-food @microwave) (set @chinese-food :heat 12) (set @microwave :timer 120) (set @microwave :temp 4) (queue @microwave-running))
     (wait)
     (assert (prop? @chinese-food heat 16)))
 
@@ -308,7 +308,7 @@
 )
 
 (test-group "heating food in carton in microwave"
-  :setup ((move @player @kitchen) (move @carton @microwave) (move @chinese-food @carton) (set @chinese-food :heat 0) (set @microwave :timer 120) (set @microwave :temp 4) (queue microwave-running))
+  :setup ((move @player @kitchen) (move @carton @microwave) (move @chinese-food @carton) (set @chinese-food :heat 0) (set @microwave :timer 120) (set @microwave :temp 4) (queue @microwave-running))
 
   (test "heats chinese food inside carton"
     (wait)

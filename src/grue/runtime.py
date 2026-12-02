@@ -23,11 +23,11 @@ from copy import deepcopy
 
 from .parser import GrueWorld, GrueBehavior
 from .expr import (
-    ExprEvaluator, EffectExecutor, EffectInterpreter, GrueFn, Environment, quote_to_data,
+    ExprEvaluator, EffectInterpreter, GrueFn, Environment, quote_to_data,
     is_truthy,
     UndeclaredPropertyError,
 )
-from .effects import EffectList, as_effect_list
+from .effects import EffectList, Move, as_effect_list, flatten_effects
 from .values import type_name
 from .sexpr import Entity, SExpr, Symbol, SList, Keyword, entity, to_string
 from .values import display
@@ -109,7 +109,7 @@ class GrueRuntime:
     Runtime for executing GRUE world definitions.
 
     Manages game state and dispatches actions to object behaviors.
-    Implements MutableWorldState interface for ExprEvaluator/EffectExecutor.
+    Implements MutableWorldState interface for ExprEvaluator/EffectInterpreter.
     """
 
     def __init__(self, world: GrueWorld):
@@ -279,7 +279,7 @@ class GrueRuntime:
         self._functions = self._init_functions()
 
     # -------------------------------------------------------------------------
-    # MutableWorldState interface - used by ExprEvaluator and EffectExecutor
+    # MutableWorldState interface - used by ExprEvaluator and EffectInterpreter
     # -------------------------------------------------------------------------
 
     def get_object_location(self, obj: str) -> str | None:
@@ -659,8 +659,7 @@ class GrueRuntime:
     def _evaluate_event(self, event: "GrueEvent") -> ActionResult:
         """Evaluate an event's body atomically and return the result.
 
-        Like actions, an event that errors (mid-effect-list, inline mutation, or
-        uncaught exception) rolls back to leave NO partial state (gnusto-160b).
+        Like actions, an event that errors (mid-effect-list or uncaught exception) rolls back to leave NO partial state (gnusto-160b).
         """
         if event.body is None:
             return ActionResult(
@@ -688,10 +687,7 @@ class GrueRuntime:
         old_bindings = self.bindings
         self.bindings = bindings
         try:
-            # NOTE: allow_mutations=True is temporary during migration.
-            # Once all events are migrated to pure effect lists (Phase 4),
-            # this will become allow_mutations=False.
-            evaluator = ExprEvaluator(self, merged_functions, allow_mutations=True)
+            evaluator = ExprEvaluator(self, merged_functions)
 
             try:
                 result = evaluator.eval(event.body)
@@ -1631,10 +1627,7 @@ class GrueRuntime:
         old_bindings = self.bindings
         self.bindings = bindings
         try:
-            # NOTE: allow_mutations=True is temporary during migration.
-            # Once all behaviors are migrated to pure effect lists (Phase 4),
-            # this will become allow_mutations=False.
-            evaluator = ExprEvaluator(self, merged_functions, allow_mutations=True)
+            evaluator = ExprEvaluator(self, merged_functions)
             return self._evaluate_behavior_body(behavior, bindings, evaluator)
         finally:
             self.bindings = old_bindings
@@ -1737,6 +1730,30 @@ class GrueRuntime:
             effects_applied=outcome.effects_applied,
             output=outcome.output
         )
+
+    def apply_setup(self, built: Any) -> list[str]:
+        """Apply setup mutations (test ``:setup``, inline test setup, the REPL).
+
+        ``built`` is the value a setup form evaluated to: a mutation, a list of
+        them, or nil. Each is applied by the same ``EffectInterpreter`` as a
+        behavior's effect list, but setup has no outcome. Setup that moves the
+        player into a room runs that room's ``:on-enter``, even when the player
+        is already there (a test re-entering its start room).
+        Returns the applied effect descriptions.
+        """
+        interpreter = EffectInterpreter(self)
+        applied: list[str] = []
+        for effect in flatten_effects(built):
+            from_room = self.get_object_location(self.player_name)
+            applied.extend(interpreter.interpret_setup(effect))
+            if (
+                isinstance(effect, Move)
+                and effect.obj == self.player_name
+                and effect.dest is not None
+                and self.is_room(effect.dest)
+            ):
+                self._check_room_on_enter(effect.dest, from_room, self.player_name)
+        return applied
 
     def _check_death_context(self, result: ActionResult):
         """Check if result context contains (death true) and set player:dead.

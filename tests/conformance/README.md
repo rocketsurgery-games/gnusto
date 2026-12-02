@@ -101,7 +101,7 @@ small and add a new one rather than growing `mock-room` for one case.
 ## What did not move
 
 Tests that assert Python object shapes or internal APIs stay in pytest and become
-Rust unit tests: `EffectInterpreter` / `EffectOutcome` / `EffectExecutor` state,
+Rust unit tests: `EffectInterpreter` / `EffectOutcome` state,
 `GrueFn.params` and `param_types`, `parse_param_list`, `Tokenizer` token types and
 line numbers, `Keyword` hashing, the shared function registry, and
 `world.functions`.

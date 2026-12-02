@@ -74,11 +74,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..expr import EffectExecutor, EvalError, ExprEvaluator, is_truthy
+from ..expr import EvalError, ExprEvaluator, event_name, is_truthy
 from ..parser import GrueWorld, load_grue
 from ..runtime import ActionResult, GrueRuntime
 from ..sexpr import Keyword, SExpr, SList, Symbol, parse, parse_all, to_string
 from .trace import TraceWriter, encode_result
+
+
+SETUP_FORMS = frozenset(
+    {"move", "take", "set", "set-in", "inc", "dec", "queue", "dequeue", "expose"}
+)
 
 
 @dataclass
@@ -210,7 +215,6 @@ class TestRunner:
             )
 
         runtime = GrueRuntime(self.world)
-        executor = EffectExecutor(runtime, self._functions)
         all_failures: list[str] = []
         self._last_result = None  # Reset for this test
 
@@ -224,7 +228,7 @@ class TestRunner:
                 if tracer is not None:
                     tracer.at = f"setup.{setup_idx}"
                 try:
-                    executor.execute(effect)
+                    self._apply_setup(runtime, effect)
                 except Exception as e:
                     if tracer is not None:
                         tracer.record("setup", effect, error=str(e))
@@ -235,7 +239,7 @@ class TestRunner:
             for form_idx, form in enumerate(forms, 1):
                 if tracer is not None:
                     tracer.at = str(form_idx)
-                failures = self._run_form(runtime, executor, form, form_idx)
+                failures = self._run_form(runtime, form, form_idx)
                 all_failures.extend(failures)
 
             return TestResult(
@@ -245,8 +249,18 @@ class TestRunner:
         except Exception as e:
             return TestResult(name=test_name, passed=False, error=str(e))
 
+    def _apply_setup(self, runtime: GrueRuntime, form: SExpr) -> None:
+        """Evaluate a setup form and apply the mutations it builds.
+
+        ``(move ...)``, ``(set ...)``, ``(queue ...)`` and the rest are ordinary
+        constructor calls here; the runtime applies the resulting effects with
+        the same engine as a behavior's effect list (minus the outcome).
+        """
+        built = ExprEvaluator(runtime, self._functions).eval(form)
+        runtime.apply_setup(built)
+
     def _run_form(
-        self, runtime: GrueRuntime, executor: EffectExecutor, form: SExpr, form_idx: int
+        self, runtime: GrueRuntime, form: SExpr, form_idx: int
     ) -> list[str]:
         """Run a single form in a sequential test body."""
         if not isinstance(form, SList) or len(form) == 0:
@@ -292,14 +306,11 @@ class TestRunner:
                 return self._fail_on_engine_error(form_idx)
             except Exception as e:
                 return [f"Form {form_idx}: {e}"]
-        elif form_type in ("move", "set", "inc", "queue", "dequeue", "take"):
-            # Setup operations - execute directly as effects
+        elif form_type in SETUP_FORMS:
+            # Inline setup: the same constructor calls as :setup, applied now
             try:
-                from ..runtime import EffectExecutor
-
-                executor = EffectExecutor(runtime)
                 try:
-                    executor.execute(form)
+                    self._apply_setup(runtime, form)
                 except Exception as e:
                     if self.tracer is not None:
                         self.tracer.record("effect", form, error=str(e))
@@ -805,7 +816,7 @@ class TestRunner:
                     continue
                 event = pred[1]
                 if isinstance(event, Symbol):
-                    event = event.name
+                    event = event_name(event.name)
                 if not runtime.is_queued(event):
                     failures.append(f"Event '{event}' is not queued")
 
@@ -1057,8 +1068,7 @@ class TestRunner:
             elif head.name == "defn":
                 # Global function definition for tests
                 try:
-                    executor = EffectExecutor(_DummyState(), self._functions)
-                    executor.execute(form)
+                    ExprEvaluator(_DummyState(), self._functions).eval(form)
                 except Exception as e:
                     results.append(
                         TestResult(

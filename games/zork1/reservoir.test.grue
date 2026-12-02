@@ -123,13 +123,13 @@
     (assert (output? "a leak has sprung")))
 
   (test "lingering in the flooding room drowns you"
-    :setup ((move @player @maintenance-room) (set @player :flood-level 4) (queue dam-flood)
+    :setup ((move @player @maintenance-room) (set @player :flood-level 4) (queue @dam-flood)
             (move @lamp @player) (set @lamp :lit true))
     (wait)
     (assert (prop? @player dead true)))
 
   (test "leaving the room escapes the flood"
-    :setup ((move @player @maintenance-room) (set @player :flood-level 2) (queue dam-flood)
+    :setup ((move @player @maintenance-room) (set @player :flood-level 2) (queue @dam-flood)
             (move @lamp @player) (set @lamp :lit true))
     (go :direction south)
     (assert (loc? @player @dam-lobby))

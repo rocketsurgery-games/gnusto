@@ -61,7 +61,7 @@ Plus, depending on `kind`:
 | `kind` | extra fields |
 |--------|--------------|
 | `start` | none. State is the fresh world, before setup. (Absent for a test rejected before it runs, e.g. no body forms; then that test has only an `end` line, with `state_sha256: null`.) |
-| `setup` | `form`, `error` (`null`, or the exception message). One per `:setup` effect, group setup first. |
+| `setup` | `form`, `error` (`null`, or the exception message). One per `:setup` effect, group setup first. Setup forms are constructor calls applied by the one effect engine. |
 | `effect` | `form`, `error`. A bare `move`/`set`/`inc`/`queue`/`dequeue`/`take` form in the test body. |
 | `do`, `go` | `form`, `result`, `error` |
 | `wait`, `advance` | `form`, `result`, `error`, `turns` |

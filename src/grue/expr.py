@@ -3,7 +3,7 @@ Expression evaluator.
 
 This module provides:
 - Predicate evaluation (boolean expressions)
-- Effect execution (state mutations)
+- Effect application (EffectInterpreter, the one engine)
 - User-defined functions via (defn name (args) body)
 - Type checking for expressions
 
@@ -28,18 +28,9 @@ Built-in Predicates:
     (exit-via ACTOR DIR)      - Get door object for exit (if any)
     (queued? EVENT)           - Check if event is currently queued
 
-Built-in Effects (for test :setup and REPL debugging):
-    (move OBJ DEST)           - Move object to destination
-    (set OBJ :PROP VAL)       - Set property on object
-    (inc OBJ :PROP)           - Increment property by 1
-    (inc OBJ :PROP AMT)       - Increment property by amount
-    (seq EFFECT ...)          - Execute effects in order
-    (when COND EFFECT)        - Conditional effect
-    (defn NAME (PARAMS) BODY) - Define user function
-    (queue EVENT)             - Queue an event (indefinite)
-    (queue EVENT N)           - Queue an event with countdown
-    (dequeue EVENT)           - Remove event from queue
-    (take OBJ)                - Move object to player inventory
+Evaluation is pure everywhere: effects are values built by constructor calls
+(see effects.py), and EffectInterpreter is the one engine that applies them,
+for behaviors, events, test setup and the REPL alike.
 """
 
 import functools
@@ -65,6 +56,7 @@ from .effects import (
     Success,
     Victory,
     build_effects,
+    flatten_effects,
 )
 from .errors import (  # noqa: F401  (re-exported)
     BadEffectError,
@@ -353,18 +345,22 @@ class EffectInterpreter:
                 self._collect_output(effect)
         return self._outcome(effects.outcome)
 
-    def interpret_setup(self, effects: list[Effect]) -> list[str]:
-        """Apply built mutations with no outcome (test setup).
+    def interpret_setup(self, built: Any) -> list[str]:
+        """Apply mutations with no outcome: test setup and the REPL.
 
-        Returns the applied effect descriptions. Outcomes and output are
-        rejected: setup changes state, it does not end an action.
+        ``built`` is what a setup form evaluated to: a mutation, a list of them,
+        or nil. It goes through the same ``_apply_mutation`` as an effect list's
+        mutations; setup just has no outcome to interpret. Outcomes and output
+        are rejected (setup changes state, it does not end an action).
+        Returns the applied effect descriptions.
         """
         self._effects_applied = []
-        for effect in effects:
-            if isinstance(effect, Outcome):
-                raise EvalError(f"Outcome '{effect.name}' not allowed in :setup")
+        for effect in flatten_effects(built):
             if not isinstance(effect, Mutation):
-                raise EvalError(f"Unknown effect in :setup: {effect.name}")
+                raise BadEffectError(
+                    f"'{effect.name}' is not a mutation; setup only applies "
+                    f"{', '.join(sorted(self.MUTATIONS))}"
+                )
             self._apply_mutation(effect)
         return self._effects_applied
 
@@ -388,7 +384,12 @@ class EffectInterpreter:
         elif kind in (MutationKind.INC, MutationKind.DEC):
             prop = m.prop.name
             amount = 1 if m.amount is None else m.amount
-            current = self.state.get_object_property(m.obj, prop) or 0
+            current = self.state.get_object_property(m.obj, prop)
+            if not is_int(current):
+                raise GrueTypeError(
+                    f"'{kind.value}' expects an integer property, but "
+                    f"{m.obj} {prop} holds {type_name(current)}"
+                )
             step = checked_add if kind is MutationKind.INC else checked_sub
             self.state.set_object_property(
                 m.obj, prop, step(current, amount, kind.value)
@@ -600,11 +601,9 @@ class ExprEvaluator:
         self,
         state: WorldState,
         functions: dict[str, GrueFn] | None = None,
-        allow_mutations: bool = False,
         include_builtins: bool = True,
     ):
         self.state = state
-        self._allow_mutations = allow_mutations
         # User-defined functions: name -> GrueFn
         # If functions dict provided, use it directly (allows sharing between instances)
         # Otherwise, include built-in functions (held?, here?, first, empty?, etc.) by default
@@ -2685,260 +2684,6 @@ class ExprEvaluator:
         return self.eval(expr, new_env)
 
 
-class EffectExecutor:
-    """
-    Execute effects (state mutations) against a world state.
-
-    Supports user-defined functions via (defn name (params) body):
-        executor.execute(parse("(defn at-lobby? () (= (loc PLAYER) LOBBY))"))
-        evaluator.eval(parse("(at-lobby?)"))  # Uses shared function registry
-    """
-
-    def __init__(
-        self,
-        state: MutableWorldState,
-        functions: dict[str, GrueFn] | None = None,
-        include_builtins: bool = True,
-    ):
-        self.state = state
-        # Shared function registry between evaluator and executor
-        # If functions dict provided, use it directly (allows sharing between instances)
-        # Otherwise, create a new dict with built-in functions
-        if functions is not None:
-            self._functions = functions  # Use the provided dict (shared)
-            # Add builtins to the shared dict if requested
-            if include_builtins:
-                builtins = _get_cached_builtin_functions()
-                for name, fn in builtins.items():
-                    if name not in self._functions:
-                        self._functions[name] = fn
-        elif include_builtins:
-            self._functions = dict(_get_cached_builtin_functions())
-        else:
-            self._functions = {}
-        self._predicates = ExprEvaluator(state, self._functions, allow_mutations=True)
-        self._effects: dict[str, Callable[..., None]] = {
-            "move": self._exec_move,
-            "set": self._exec_set,  # (set @obj :prop value)
-            "inc": self._exec_inc,
-            "seq": self._exec_seq,
-            "when": self._exec_when,
-            "defn": self._exec_defn,
-            "queue": self._exec_queue,
-            "dequeue": self._exec_dequeue,
-            "take": self._exec_take,
-        }
-        # Current environment for variable lookups (set by execute())
-        self._env: Optional[Environment] = None
-
-    def execute(self, expr: SExpr, env: Optional[Environment] = None) -> None:
-        """Execute an effect expression.
-
-        Args:
-            expr: The effect expression to execute
-            env: Optional lexical environment for resolving local variables
-        """
-        self._env = env  # Store for use by effect handlers
-        try:
-            if not isinstance(expr, SList):
-                raise EvalError(f"Effect must be a list, got: {expr}")
-            if len(expr) == 0:
-                raise EvalError("Empty effect")
-
-            head = expr[0]
-            if not isinstance(head, Symbol):
-                raise EvalError(f"Expected effect name, got: {head}")
-
-            name = head.name
-            if name in self._effects:
-                self._effects[name](expr)
-            elif name in self._functions:
-                # Call user-defined function (for side effects)
-                self._predicates.eval(expr, env)
-            else:
-                raise EvalError(f"Unknown effect: {name}")
-        finally:
-            self._env = None
-
-    def _eval(self, expr: SExpr) -> Any:
-        """Evaluate a value expression using the current environment."""
-        return self._predicates.eval(expr, self._env)
-
-    def _exec_move(self, form: SList) -> None:
-        """(move OBJ DEST)
-
-        When moving the player to a room, this also triggers the room's
-        :on-enter behavior (if any), mirroring the behavior of "go" movement.
-        """
-        if len(form) != 3:
-            raise EvalError(f"'move' expects 2 arguments, got {len(form) - 1}")
-        obj = self._eval(form[1])
-        dest = self._eval(form[2])
-
-        # Track from_room if we're moving the player to a room
-        # self.state may be a GrueRuntime (which has these methods) or a plain state
-        player_name = getattr(self.state, "player_name", "@player")
-        from_room = None
-        is_room = getattr(self.state, "is_room", None)
-        get_loc = getattr(self.state, "get_object_location", None)
-        check_enter = getattr(self.state, "_check_room_on_enter", None)
-
-        if obj == player_name and dest and is_room and get_loc and check_enter:
-            if is_room(dest):
-                from_room = get_loc(player_name)
-
-        self.state.move_object(obj, dest)
-
-        # Trigger on-enter if we moved the player to a room
-        if from_room is not None and check_enter:
-            check_enter(dest, from_room, player_name)
-
-    def _exec_set(self, form: SList) -> None:
-        """(set @obj :prop value) - Set an object property.
-
-        Clojure-style property setter. Property must be a keyword.
-
-        Examples:
-            (set @microwave :timer 120)
-            (set @food :heat 5)
-        """
-        if len(form) != 4:
-            raise EvalError(
-                f"'set' expects 3 arguments: (set @obj :prop value), got {len(form) - 1}"
-            )
-        obj = self._eval(form[1])
-        prop_arg = form[2]
-        if not isinstance(prop_arg, Keyword):
-            raise EvalError(f"'set' property must be a keyword, got: {prop_arg}")
-        prop = prop_arg.name
-        value = self._eval(form[3])
-        self.state.set_object_property(obj, prop, value)
-
-    def _exec_inc(self, form: SList) -> None:
-        """(inc @obj :prop) or (inc @obj :prop amount)
-
-        Increment an entity property. Property must be a keyword.
-        """
-        if len(form) < 3 or len(form) > 4:
-            raise EvalError(
-                f"'inc' expects 2-3 arguments: (inc @obj :prop [amount]), got {len(form) - 1}"
-            )
-
-        obj = self._eval(form[1])
-        prop_arg = form[2]
-        if not isinstance(prop_arg, Keyword):
-            raise EvalError(f"'inc' property must be a keyword, got: {prop_arg}")
-        prop = prop_arg.name
-
-        amount = 1
-        if len(form) == 4:
-            amount = self._eval(form[3])
-
-        current = self.state.get_object_property(obj, prop)
-        self.state.set_object_property(obj, prop, current + amount)
-
-    def _exec_seq(self, form: SList) -> None:
-        """(seq EFFECT ...)"""
-        for effect in form.items[1:]:
-            self.execute(effect)
-
-    def _exec_when(self, form: SList) -> None:
-        """(when COND EFFECT)"""
-        if len(form) != 3:
-            raise EvalError(f"'when' expects 2 arguments, got {len(form) - 1}")
-
-        condition = form[1]
-        effect = form[2]
-
-        if self._eval(condition):
-            self.execute(effect)
-
-    def _exec_defn(self, form: SList) -> None:
-        """
-        (defn NAME (PARAMS) BODY)
-
-        Define a user function that can be called in expressions.
-
-        Example:
-            (defn at-lobby? () (= (loc PLAYER) LOBBY))
-            (defn door-open? (door) (not (has-flag door LOCKED)))
-        """
-        if len(form) != 4:
-            raise EvalError(
-                f"'defn' expects 3 arguments (name, params, body), got {len(form) - 1}"
-            )
-
-        # Extract function name
-        name_expr = form[1]
-        if not isinstance(name_expr, Symbol):
-            raise EvalError(f"'defn' name must be a symbol, got: {name_expr}")
-        name = name_expr.name
-
-        # Extract parameter list
-        params_expr = form[2]
-        if not isinstance(params_expr, SList):
-            raise EvalError(f"'defn' params must be a list, got: {params_expr}")
-        params: list[str] = []
-        for p in params_expr.items:
-            if not isinstance(p, Symbol):
-                raise EvalError(f"'defn' parameter must be a symbol, got: {p}")
-            params.append(p.name)
-
-        # Body is kept as-is (not evaluated until called)
-        body = form[3]
-
-        # Register in shared function dictionary as GrueFn
-        self._functions[name] = GrueFn(params=params, body=body)
-
-    def _exec_queue(self, form: SList) -> None:
-        """(queue EVENT) or (queue EVENT COUNTDOWN)
-
-        Event name is implicitly quoted if it's a symbol.
-        """
-        if len(form) < 2 or len(form) > 3:
-            raise EvalError(f"'queue' expects 1-2 arguments, got {len(form) - 1}")
-
-        # Implicitly quote symbol event names
-        event_arg = form[1]
-        if isinstance(event_arg, Symbol):
-            event = event_arg.name
-        else:
-            event = self._eval(event_arg)
-
-        countdown = None
-        if len(form) == 3:
-            countdown = self._eval(form[2])
-
-        self.state.queue_event(event, countdown)
-
-    def _exec_dequeue(self, form: SList) -> None:
-        """(dequeue EVENT)
-
-        Event name is implicitly quoted if it's a symbol.
-        """
-        if len(form) != 2:
-            raise EvalError(f"'dequeue' expects 1 argument, got {len(form) - 1}")
-
-        # Implicitly quote symbol event names
-        event_arg = form[1]
-        if isinstance(event_arg, Symbol):
-            event = event_arg.name
-        else:
-            event = self._eval(event_arg)
-
-        self.state.dequeue_event(event)
-
-    def _exec_take(self, form: SList) -> None:
-        """(take OBJ) - Move object to player's inventory."""
-        if len(form) != 2:
-            raise EvalError(f"'take' expects 1 argument, got {len(form) - 1}")
-
-        obj = self._eval(form[1])
-        # Move to player - state is the runtime which has player_name
-        player = getattr(self.state, "player_name", "@player")
-        self.state.move_object(obj, player)
-
-
 def get_builtin_functions() -> dict[str, GrueFn]:
     """Load the built-in functions from builtins.grue.
 
@@ -3010,17 +2755,3 @@ def eval_predicate(
     evaluator = ExprEvaluator(state, functions)
     result = evaluator.eval(expr)
     return is_truthy(result)
-
-
-def execute_effect(expr: str | SExpr, state: MutableWorldState) -> None:
-    """
-    Convenience function to execute an effect expression.
-
-    Args:
-        expr: S-expression string or parsed expression
-        state: Mutable world state to modify
-    """
-    if isinstance(expr, str):
-        expr = parse(expr)
-    executor = EffectExecutor(state)
-    executor.execute(expr)
