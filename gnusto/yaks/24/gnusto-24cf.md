@@ -48,3 +48,9 @@ Decision: files are read/written as UTF-8 bytes (write_bytes), so \r\n and non-A
 Decision: load reads and validates the whole file before runtime.reset(), so a bad file leaves the running game untouched.
 Milestone: save.py rewritten; tests/grue/test_save.py (value zoo, queue order, score/moves, history/summaries, rejects, per-game played-state round trips for mini/testgame/zork1/lurkinghorror) and tests/gnusto/test_save_harness.py (/save /load /saves slash commands, web socket save/load/list-saves) added; docs/grue-semantics.md §9 (pending marker dropped) and docs/gnusto.md updated. docs/grue.md does not describe the format; left alone.
 Friction: I ran `git stash; git stash apply` once by mistake; verified the worktree equalled the stash, only my files were modified, then dropped the stash. No harm to engine-1 (it had no uncommitted edits at that point).
+
+#### 2026-12-02T10:35:29Z
+
+*save-1*
+
+Summary: save → load is now the identity on game state (Grue `=`, and byte-identical re-save). Evidence: `uv run pytest -q` 1272 passed, 6 skipped (base 1226); `uv run grue-test . -q` 720 passed. New tests: tests/grue/test_save.py::{test_value_zoo_round_trips_exactly, test_value_zoo_types_survive_not_just_equality, test_save_load_save_is_byte_identical_for_the_zoo, test_queue_order_and_countdowns_round_trip, test_agent_history_and_summaries_round_trip, test_played_state_round_trips_byte_identically[mini|testgame|zork1|lurkinghorror], ...}; tests/gnusto/test_save_harness.py. Not done: no real-LLM gnusto session was run; the harness paths were exercised via handle_command and the web socket.
