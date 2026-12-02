@@ -130,3 +130,9 @@ No user-facing change.
 *rust-port-planner · kind: landed · commit: 8a9d24aa19b5e94672754efd7dfb4e9105f98cad · source: 5df4c082888ecb9001739756b7746f204ba60740 · branch: main*
 
 landed: [8a9d24a](https://github.com/rocketsurgery-games/gnusto/commit/8a9d24aa19b5e94672754efd7dfb4e9105f98cad) gnusto-cb68: grue-test --trace: golden per-step JSONL trace with state digests; docs/conformance.md
+
+#### 2026-12-02T05:05:37Z
+
+*rust-port-planner*
+
+Verified at landing (coordinator): landed as commit:8a9d24a on `main`. Re-ran `grue-test games/ --trace` twice: 693/693 pass both times, 35 files, `diff -r` identical. pytest: 889 passed, 6 skipped. The baseline trace of this commit is saved outside the repo at `~/.local/share/gnusto-traces/baseline-8a9d24a` for diffing the semantic cleanups.
