@@ -455,7 +455,7 @@
 (test "walkthrough-phase7-find-powerline"
   :setup ((move @player @inner-lair)
           (move @high-voltage nil)
-          (queue hand-dives))
+          (queue @hand-dives))
 
   ; Search pool to find power line
   (do @lair-pool :reach-in)

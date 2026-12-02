@@ -46,9 +46,10 @@ Debug Effects (direct state mutation for testing/debugging):
     (set OBJ :prop VAL)                   - Set object property
     (inc OBJ :prop)                       - Increment property by 1
     (inc OBJ :prop N)                     - Increment property by N
-    (queue EVENT)                         - Queue an event
-    (dequeue EVENT)                       - Dequeue an event
+    (queue @EVENT [N])                    - Queue an event
+    (dequeue @EVENT)                      - Dequeue an event
     (take OBJ)                            - Move object to player inventory
+    (dec ...), (set-in ...), (expose ...) - As in docs/grue.md
 
 Usage:
     grue-repl game.grue
@@ -62,7 +63,8 @@ from pathlib import Path
 from typing import Any
 
 from . import GrueRuntime, load_grue
-from .expr import EffectExecutor, EvalError, ExprEvaluator
+from .errors import EvalError, UsageError
+from .expr import ExprEvaluator
 from .save import list_saves, load_game, save_game
 from .sexpr import Keyword, SExpr, SExprError, SList, Symbol, parse, to_string
 from .values import display, readable
@@ -267,7 +269,6 @@ class ReplEvaluator:
     def __init__(self, runtime: GrueRuntime):
         self.runtime = runtime
         self._base_eval = ExprEvaluator(runtime)
-        self._effect_exec = EffectExecutor(runtime)
 
         # REPL-specific commands
         self._repl_commands = {
@@ -289,12 +290,15 @@ class ReplEvaluator:
         }
 
         # Effect commands (direct state mutation for testing/debugging)
-        self._effects = {"move", "set", "inc", "queue", "dequeue", "take"}
+        self._effects = {
+            "move", "take", "set", "set-in", "inc", "dec", "queue", "dequeue",
+            "expose",
+        }
 
     def eval(self, expr: SExpr) -> Any:
         """Evaluate an expression and return a result."""
         if not isinstance(expr, SList) or len(expr) == 0:
-            raise EvalError("Expected S-expression list")
+            raise UsageError("Expected S-expression list")
 
         head = expr[0]
 
@@ -304,7 +308,7 @@ class ReplEvaluator:
             return QueryValue(value=result)
 
         if not isinstance(head, Symbol):
-            raise EvalError(f"Expected command name, got {head}")
+            raise UsageError(f"Expected command name, got {head}")
 
         cmd = head.name.lower()
 
@@ -314,7 +318,9 @@ class ReplEvaluator:
 
         # Check effects
         if cmd in self._effects:
-            self._effect_exec.execute(expr)
+            # The same constructor call a behavior would make, applied by the
+            # one effect engine (docs/grue-semantics.md section 6).
+            self.runtime.apply_setup(self._base_eval.eval(expr))
             return EffectDone(expr=to_string(expr))
 
         # Fall back to base evaluator (queries)
@@ -335,9 +341,9 @@ class ReplEvaluator:
                     kwargs[key] = items[i + 1]
                     i += 2
                 else:
-                    raise EvalError(f"Keyword :{key} has no value")
+                    raise UsageError(f"Keyword :{key} has no value")
             else:
-                raise EvalError(f"Expected keyword, got: {items[i]}")
+                raise UsageError(f"Expected keyword, got: {items[i]}")
         return kwargs
 
     def _to_string(self, expr: SExpr) -> str:
@@ -400,7 +406,7 @@ class ReplEvaluator:
         if len(expr) >= 2:
             raw = expr[1]
             if not isinstance(raw, int) or raw < 1:
-                raise EvalError("(wait N): N must be a positive integer")
+                raise UsageError("(wait N): N must be a positive integer")
             turns = raw
         return WaitResult(turns=turns)
 
@@ -425,7 +431,7 @@ class ReplEvaluator:
         try:
             _history, _summaries, warnings = load_game(self.runtime, slot)
         except FileNotFoundError:
-            raise EvalError(f"No save found for slot '{slot}'")
+            raise UsageError(f"No save found for slot '{slot}'")
         return LoadResult(warnings=warnings, location=self._make_location_result())
 
     def _cmd_saves(self, expr: SList) -> "SavesResult":

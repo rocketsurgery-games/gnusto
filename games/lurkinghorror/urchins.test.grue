@@ -120,8 +120,8 @@
   (assert (loc? @bolt-cutters @aero-lobby)))
 
 (test "giving non-hand item to urchin is refused"
-  :setup ((move @player @aero-lobby) (move @flashlight @player))
-  (do @urchin :give @flashlight)
+  :setup ((move @player @aero-lobby) (move @carton @player))
+  (do @urchin :give @carton)
   (assert (outcome? success))
   (assert (loc? @urchin @aero-lobby)))
 

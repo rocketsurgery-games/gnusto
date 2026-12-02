@@ -3,12 +3,10 @@
 import pytest
 
 from grue.expr import (
-    EffectExecutor,
     Environment,
     EvalError,
     ExprEvaluator,
     eval_predicate,
-    execute_effect,
 )
 from grue.effects import Blocked, EffectList, as_effect_list
 from grue.errors import BadEffectError
@@ -25,6 +23,20 @@ def build(interp, src, bindings=None):
 def interpret(interp, src, bindings=None):
     """Build the effect list ``src`` and apply it."""
     return interp.interpret(as_effect_list(build(interp, src, bindings)))
+
+
+def apply_setup_src(src, state):
+    """Evaluate ``src`` (pure constructor calls) and apply its mutations."""
+    return EffectInterpreter(state).interpret_setup(build(_holder(state), src))
+
+
+def _holder(state):
+    class _S:
+        pass
+
+    holder = _S()
+    holder.state = state
+    return holder
 
 
 def interpret_setup(interp, src):
@@ -77,6 +89,11 @@ class MockWorldState:
 
         # Rooms set
         self.rooms = {"@terminal-room", "@hallway", "@maintenance-closet"}
+        # Names the effect tests mention that are not objects or rooms
+        self.known_names = {
+            "@alarm", "@lovecraft", "@students", "@idol", "@a", "@b", "@c", "@p",
+            "@hall", "@photo", "@d",
+        }
 
     def get_object_location(self, obj: str) -> str | None:
         loc = self.locations.get(obj)
@@ -119,6 +136,14 @@ class MockWorldState:
     def is_room(self, loc: str) -> bool:
         return loc in self.rooms
 
+    def has_entity(self, name: str) -> bool:
+        return (
+            name in self.locations
+            or name in self.properties
+            or name in self.rooms
+            or name in self.known_names
+        )
+
     def get_contents(self, container: str) -> list[str]:
         return [obj for obj, loc in self.locations.items() if loc == container]
 
@@ -137,37 +162,37 @@ class TestEffects:
 
     def test_move(self):
         state = MockWorldState()
-        execute_effect("(move @chair @player)", state)
+        apply_setup_src("(move @chair @player)", state)
         assert state.locations["@chair"] == "@player"
 
     def test_set_flag(self):
         state = MockWorldState()
         assert not state.properties.get("@door", {}).get("open")
-        execute_effect("(set @door :open true)", state)
+        apply_setup_src("(set @door :open true)", state)
         assert state.properties["@door"]["open"] is True
 
     def test_clear_flag(self):
         state = MockWorldState()
         assert state.properties["@door"]["locked"] is True
-        execute_effect("(set @door :locked false)", state)
+        apply_setup_src("(set @door :locked false)", state)
         assert state.properties["@door"]["locked"] is False
 
     def test_inc(self):
         state = MockWorldState()
-        execute_effect("(inc @player :score)", state)
+        apply_setup_src("(inc @player :score)", state)
         assert state.properties["@player"]["score"] == 1
-        execute_effect("(inc @player :score 5)", state)
+        apply_setup_src("(inc @player :score 5)", state)
         assert state.properties["@player"]["score"] == 6
 
     def test_seq(self):
         state = MockWorldState()
         expr = """
-        (seq
+        (list
           (move @chair @player)
           (inc @player :score 5)
           (set @chair :touchbit true))
         """
-        execute_effect(expr, state)
+        apply_setup_src(expr, state)
         assert state.locations["@chair"] == "@player"
         assert state.properties["@player"]["score"] == 5
         assert state.properties["@chair"]["touchbit"] is True
@@ -175,13 +200,13 @@ class TestEffects:
     def test_when_true(self):
         state = MockWorldState()
         state.properties["@player"]["score"] = 0
-        execute_effect("(when (= (:score @player) 0) (inc @player :score 10))", state)
+        apply_setup_src("(when (= (:score @player) 0) (inc @player :score 10))", state)
         assert state.properties["@player"]["score"] == 10
 
     def test_when_false(self):
         state = MockWorldState()
         state.properties["@player"]["score"] = 50
-        execute_effect("(when (= (:score @player) 0) (inc @player :score 10))", state)
+        apply_setup_src("(when (= (:score @player) 0) (inc @player :score 10))", state)
         assert state.properties["@player"]["score"] == 50  # unchanged
 
 
@@ -194,7 +219,7 @@ class TestRealWorldScenarios:
         state = MockWorldState()
 
         # Execute take
-        execute_effect("(move @chair @player)", state)
+        apply_setup_src("(move @chair @player)", state)
 
         # Verify post-conditions
         assert eval_predicate("(held? @chair)", state) is True
@@ -217,7 +242,7 @@ class TestRealWorldScenarios:
         assert eval_predicate(unlock_pre, state) is True
 
         # Effect: clear locked flag
-        execute_effect("(set @door :locked false)", state)
+        apply_setup_src("(set @door :locked false)", state)
 
         # Now we can open
         open_pre = """
@@ -228,7 +253,7 @@ class TestRealWorldScenarios:
         assert eval_predicate(open_pre, state) is True
 
         # Open the door
-        execute_effect("(set @door :open true)", state)
+        apply_setup_src("(set @door :open true)", state)
         assert eval_predicate("(:open @door)", state) is True
 
 
@@ -250,19 +275,6 @@ class TestUserDefinedFunctions:
         # @key has no light property: the default makes the read return nil
         assert not evaluator.eval(parse("(is-lit @key)"))
 
-    def test_shared_function_registry(self):
-        """Executor and evaluator share function registry."""
-        state = MockWorldState()
-        functions = {}
-        executor = EffectExecutor(state, functions)
-        evaluator = ExprEvaluator(state, functions)
-
-        # Define via executor
-        executor.execute(parse("(defn test-fn () true)"))
-
-        # Callable via evaluator
-        assert evaluator.eval(parse("(test-fn)")) is True
-
 
 class TestErrorHandling:
     """Test error conditions."""
@@ -271,7 +283,7 @@ class TestErrorHandling:
     def test_invalid_effect_name(self):
         state = MockWorldState()
         with pytest.raises(EvalError):
-            execute_effect("(frobnicate @door)", state)
+            apply_setup_src("(frobnicate @door)", state)
 
 
 # === EffectInterpreter Tests ===
@@ -616,9 +628,9 @@ class TestEffectInterpreterSetup:
 
     def test_setup_rejects_outcomes(self):
         state, interp = _interp()
-        with pytest.raises(EvalError) as excinfo:
+        with pytest.raises(BadEffectError) as excinfo:
             interpret_setup(interp, "(move @key @player) (success)")
-        assert "not allowed in :setup" in str(excinfo.value)
+        assert "is not a mutation" in str(excinfo.value)
 
     def test_setup_empty_list(self):
         state, interp = _interp()

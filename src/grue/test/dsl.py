@@ -74,11 +74,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..expr import EffectExecutor, EvalError, ExprEvaluator, is_truthy
+from ..errors import EvalError, UsageError, error_kind
+from ..expr import ExprEvaluator, event_name, is_truthy
 from ..parser import GrueWorld, load_grue
 from ..runtime import ActionResult, GrueRuntime
 from ..sexpr import Keyword, SExpr, SList, Symbol, parse, parse_all, to_string
 from .trace import TraceWriter, encode_result
+
+
+SETUP_FORMS = frozenset(
+    {"move", "take", "set", "set-in", "inc", "dec", "queue", "dequeue", "expose"}
+)
 
 
 @dataclass
@@ -88,7 +94,14 @@ class TestResult:
     name: str
     passed: bool
     failures: list[str] = field(default_factory=list)
-    error: str | None = None
+    error: str | None = None  # a test-level exception's message (shown by grue-test)
+    error_kind: str | None = None  # its kind; this is what traces record
+
+
+def exception_kind(e: BaseException) -> str:
+    """The kind of an exception for a trace: a Grue error's own kind, else
+    ``internal`` (a host exception reaching the harness is a runtime bug)."""
+    return error_kind(e) or "internal"
 
 
 @dataclass
@@ -171,7 +184,7 @@ class TestRunner:
             return self._run_test_impl(test_form, test_name)
         tracer.begin_test(trace_name or test_name)
         result = self._run_test_impl(test_form, test_name)
-        tracer.end_test(result.passed, result.failures, result.error)
+        tracer.end_test(result.passed, result.failures, result.error_kind)
         return result
 
     def _run_test_impl(self, test_form: SList, test_name: str) -> TestResult:
@@ -210,7 +223,6 @@ class TestRunner:
             )
 
         runtime = GrueRuntime(self.world)
-        executor = EffectExecutor(runtime, self._functions)
         all_failures: list[str] = []
         self._last_result = None  # Reset for this test
 
@@ -224,10 +236,10 @@ class TestRunner:
                 if tracer is not None:
                     tracer.at = f"setup.{setup_idx}"
                 try:
-                    executor.execute(effect)
+                    self._apply_setup(runtime, effect)
                 except Exception as e:
                     if tracer is not None:
-                        tracer.record("setup", effect, error=str(e))
+                        tracer.record("setup", effect, error=exception_kind(e))
                     raise
                 if tracer is not None:
                     tracer.record("setup", effect, error=None)
@@ -235,7 +247,7 @@ class TestRunner:
             for form_idx, form in enumerate(forms, 1):
                 if tracer is not None:
                     tracer.at = str(form_idx)
-                failures = self._run_form(runtime, executor, form, form_idx)
+                failures = self._run_form(runtime, form, form_idx)
                 all_failures.extend(failures)
 
             return TestResult(
@@ -243,10 +255,25 @@ class TestRunner:
             )
 
         except Exception as e:
-            return TestResult(name=test_name, passed=False, error=str(e))
+            return TestResult(
+                name=test_name,
+                passed=False,
+                error=str(e),
+                error_kind=exception_kind(e),
+            )
+
+    def _apply_setup(self, runtime: GrueRuntime, form: SExpr) -> None:
+        """Evaluate a setup form and apply the mutations it builds.
+
+        ``(move ...)``, ``(set ...)``, ``(queue ...)`` and the rest are ordinary
+        constructor calls here; the runtime applies the resulting effects with
+        the same engine as a behavior's effect list (minus the outcome).
+        """
+        built = ExprEvaluator(runtime, self._functions).eval(form)
+        runtime.apply_setup(built)
 
     def _run_form(
-        self, runtime: GrueRuntime, executor: EffectExecutor, form: SExpr, form_idx: int
+        self, runtime: GrueRuntime, form: SExpr, form_idx: int
     ) -> list[str]:
         """Run a single form in a sequential test body."""
         if not isinstance(form, SList) or len(form) == 0:
@@ -292,17 +319,14 @@ class TestRunner:
                 return self._fail_on_engine_error(form_idx)
             except Exception as e:
                 return [f"Form {form_idx}: {e}"]
-        elif form_type in ("move", "set", "inc", "queue", "dequeue", "take"):
-            # Setup operations - execute directly as effects
+        elif form_type in SETUP_FORMS:
+            # Inline setup: the same constructor calls as :setup, applied now
             try:
-                from ..runtime import EffectExecutor
-
-                executor = EffectExecutor(runtime)
                 try:
-                    executor.execute(form)
+                    self._apply_setup(runtime, form)
                 except Exception as e:
                     if self.tracer is not None:
-                        self.tracer.record("effect", form, error=str(e))
+                        self.tracer.record("effect", form, error=exception_kind(e))
                     raise
                 if self.tracer is not None:
                     self.tracer.record("effect", form, error=None)
@@ -535,7 +559,7 @@ class TestRunner:
         try:
             result = self._execute_action_impl(runtime, action)
         except Exception as e:
-            tracer.record(kind, action, result=None, error=str(e))
+            tracer.record(kind, action, result=None, error=exception_kind(e))
             raise
         fields: dict[str, Any] = {"result": encode_result(result), "error": None}
         if kind in ("wait", "advance"):
@@ -548,11 +572,11 @@ class TestRunner:
     def _execute_action_impl(self, runtime: GrueRuntime, action: SExpr) -> ActionResult:
         """Execute an action form and return the result."""
         if not isinstance(action, SList) or len(action) == 0:
-            raise EvalError(f"Invalid action: {action}")
+            raise UsageError(f"Invalid action: {action}")
 
         head = action[0]
         if not isinstance(head, Symbol):
-            raise EvalError(f"Action must start with symbol: {action}")
+            raise UsageError(f"Action must start with symbol: {action}")
 
         name = head.name
 
@@ -562,21 +586,21 @@ class TestRunner:
             items = list(action.items)[1:]  # Skip 'do'
 
             if len(items) < 2:
-                raise EvalError("(do TARGET :verb ...) requires target and verb")
+                raise UsageError("(do TARGET :verb ...) requires target and verb")
 
             # First item is target
             target = items[0]
             if isinstance(target, Symbol):
                 target = target.name
             else:
-                raise EvalError(f"Target must be a symbol: {target}")
+                raise UsageError(f"Target must be a symbol: {target}")
 
             # Second item is verb (keyword)
             verb_item = items[1]
             if isinstance(verb_item, Keyword):
                 verb = verb_item.name
             else:
-                raise EvalError(f"Verb must be a keyword: {verb_item}")
+                raise UsageError(f"Verb must be a keyword: {verb_item}")
 
             # Remaining items are positional args
             args = [runtime.action_arg(item) for item in items[2:]]
@@ -588,7 +612,7 @@ class TestRunner:
             kwargs = self._parse_kwargs(action)
             direction = kwargs.get("direction")
             if direction is None:
-                raise EvalError("(go ...) requires :direction")
+                raise UsageError("(go ...) requires :direction")
             return runtime.do("_movement", "go", direction)
 
         elif name in ("wait", "advance"):
@@ -598,7 +622,7 @@ class TestRunner:
             if len(action) >= 2:
                 raw = action[1]
                 if not isinstance(raw, int) or raw < 1:
-                    raise EvalError(f"({name} N): N must be a positive integer")
+                    raise UsageError(f"({name} N): N must be a positive integer")
                 count = raw
             last: ActionResult | None = None
             for _ in range(count):
@@ -614,7 +638,7 @@ class TestRunner:
             return last or ActionResult(outcome="success", context=[("waited", True)])
 
         else:
-            raise EvalError(f"Unknown action type: {name}")
+            raise UsageError(f"Unknown action type: {name}")
 
     def _parse_kwargs(self, form: SList) -> dict[str, Any]:
         """Parse keyword arguments from a form."""
@@ -624,7 +648,7 @@ class TestRunner:
             item = form[i]
             if isinstance(item, Keyword):
                 if i + 1 >= len(form):
-                    raise EvalError(f"Missing value for :{item.name}")
+                    raise UsageError(f"Missing value for :{item.name}")
                 value = form[i + 1]
                 # Resolve symbols to strings
                 if isinstance(value, Symbol):
@@ -805,7 +829,7 @@ class TestRunner:
                     continue
                 event = pred[1]
                 if isinstance(event, Symbol):
-                    event = event.name
+                    event = event_name(event.name)
                 if not runtime.is_queued(event):
                     failures.append(f"Event '{event}' is not queued")
 
@@ -1057,14 +1081,14 @@ class TestRunner:
             elif head.name == "defn":
                 # Global function definition for tests
                 try:
-                    executor = EffectExecutor(_DummyState(), self._functions)
-                    executor.execute(form)
+                    ExprEvaluator(_DummyState(), self._functions).eval(form)
                 except Exception as e:
                     results.append(
                         TestResult(
                             name=f"defn {to_string(form[1]) if len(form) > 1 else '?'}",
                             passed=False,
                             error=str(e),
+                            error_kind=exception_kind(e),
                         )
                     )
             elif head.name == "def":

@@ -292,6 +292,19 @@ a mixture of conversation and exposition like this:
   ...
 ```
 
+## Saving and loading
+
+`/save [slot]`, `/load [slot]` and `/saves` (and the REPL's `(save)`, `(load)`,
+`(saves)`) write and read `~/.gnusto/saves/<game>/<slot>.save.grue`. A save is
+one human-readable `(save ...)` form holding every entity's location and
+properties, the event queue in firing order, and the agent's turn history and
+summaries. Loading gives back exactly the state that was saved, for every value
+Grue can hold (`docs/grue-semantics.md` section 9). The file is read with the
+Grue reader, carries a `:version`, and a file of another version is rejected
+rather than migrated. A value that cannot be saved (a function, say) is an
+error and nothing is written. The knowledge graph is a separate
+`<slot>.knowledge.json` beside it.
+
 # Open questions
 
 ## Result context

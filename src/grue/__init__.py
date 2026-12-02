@@ -18,7 +18,6 @@ from .converter import (
     routine_to_zil,
 )
 from .expr import (
-    EffectExecutor,
     EffectInterpreter,
     EffectOutcome,
     EvalError,
@@ -26,7 +25,6 @@ from .expr import (
     MutableWorldState,
     WorldState,
     eval_predicate,
-    execute_effect,
 )
 from .parser import (
     GrueBehavior,
@@ -98,14 +96,12 @@ __all__ = [
     "SExprError",
     # Expression evaluator
     "ExprEvaluator",
-    "EffectExecutor",
     "EffectInterpreter",
     "EffectOutcome",
     "EvalError",
     "WorldState",
     "MutableWorldState",
     "eval_predicate",
-    "execute_effect",
     # World parser
     "GrueParser",
     "GrueParseError",

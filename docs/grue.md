@@ -591,9 +591,10 @@ The world model:
 (result :outcome blocked
         :context {:message "The door is locked." :lock-type "electronic"})
 
-; Error (unknown object, undeclared property write, uncaught exception, etc.)
+; Error (unknown object, undeclared property write, an error raised in a behavior)
 (result :outcome error
-        :error "Unknown object: foo")
+        :error-kind "unknown-entity"       ; the kind: stable, matched by tests and traces
+        :error "Unknown object: foo")      ; the message: the runtime's own text
 
 ; Redirect (internal, then followed automatically)
 (result :outcome redirect
@@ -604,8 +605,8 @@ The LLM interprets these responses and generates natural language for the user.
 
 **`error` is distinct from `blocked`.** `blocked` is an *intended* refusal the
 game authored ("It's locked."); `error` means the engine hit a **bug** — an
-undeclared property read/write, an uncaught exception, a redirect loop. Two
-guarantees hold for errors (yak gnusto-160b):
+undeclared property read/write, an unknown entity, a runaway recursion, a
+redirect loop. Two guarantees hold for errors (yak gnusto-160b):
 
 - **Atomic** — an action or event that errors leaves **no partial state**. The
   engine snapshots state at the action/event boundary and rolls back on error,
@@ -616,6 +617,16 @@ guarantees hold for errors (yak gnusto-160b):
   play harness emits a visible error block. Combined with strict property
   declaration and the `frotz lint` undeclared-write check, this makes engine
   bugs loud instead of latent.
+
+**Error kinds.** Every error has one `kind` from a closed set
+(`docs/grue-semantics.md` section 8): `unbound`, `unknown-entity`, `type-error`,
+`arity`, `undeclared-property`, `bad-effect`, `div-by-zero`, `overflow`,
+`recursion-limit` and `index` (plus `parse-error` from the reader). An
+`ActionResult` with `outcome == "error"` carries it as `error_kind`; the message
+in `error` is free text that no test should match on. Calls nest at most 1000
+deep (`recursion-limit`); a redirect chain that loops or runs past its limit is
+also `recursion-limit`. An `@name` the world does not define is
+`unknown-entity` at runtime, and `frotz lint` reports it statically.
 
 ### Event Queues
 
@@ -1212,8 +1223,12 @@ entity (object/room), defines a scoped function visible only within that entity.
 ```
 
 #### `(def NAME VALUE)`
-Value binding. At top level, defines a global constant. Inside an entity,
-defines a scoped value visible only within that entity's behaviors.
+Value binding. At top level, defines a global constant: `VALUE` is evaluated
+**once**, when the world loads, in definition order, and may refer only to
+constants and functions defined *before* it (a forward reference is an
+`unbound` error at load). Reading the constant later returns that one value;
+nothing is re-evaluated. Inside an entity, `def` defines a scoped value visible
+only within that entity's behaviors.
 
 ```scheme
 ; Entity-scoped values
@@ -1650,8 +1665,10 @@ Examples:
 #### Effects (State Mutations)
 
 Effects describe state changes. Game code builds them with constructor calls in
-`(effects ...)`. Test `:setup` blocks and the REPL (for debugging) still run the
-same names directly (that path is being merged into the one engine, gnusto-2fe7).
+`(effects ...)`. Test `:setup` blocks, inline test setup and the REPL's effect
+commands evaluate the same constructor calls and apply them with the same
+engine (without an outcome); evaluation itself never changes the world.
+`inc`/`dec` need an integer property: `nil` is not `0` (a `type-error`).
 
 | Effect | Arguments | Description |
 |--------|-----------|-------------|
@@ -1803,6 +1820,9 @@ Tests use a sequential style with explicit actions and assertions:
 | `(take @obj)` | Move object to player (inline setup) |
 
 **Inline setup** allows manipulating game state mid-test without using `:setup` blocks.
+It is the same constructor call as in `:setup` and in game code, applied by the
+same engine; `dec`, `set-in` and `expose` work too. Events are entities:
+`(queue @dam-flood 2)`.
 This is useful for full walkthrough tests that need to skip unimplemented mechanics:
 
 ```scheme

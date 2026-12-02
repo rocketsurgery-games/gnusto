@@ -13,7 +13,7 @@ world.functions).
 
 import pytest
 from grue.sexpr import parse
-from grue.expr import ExprEvaluator, EffectExecutor, GrueFn, EvalError
+from grue.expr import ExprEvaluator, GrueFn, EvalError
 from grue.parser import parse_grue
 from grue.runtime import GrueRuntime
 
@@ -28,6 +28,9 @@ class MinimalState:
 
     def get_global(self, name: str):
         raise KeyError(f"Unknown symbol: {name}")
+
+    def has_entity(self, name: str) -> bool:
+        return False
 
 
 # === Tests for (fn ...) anonymous functions ===
@@ -72,22 +75,6 @@ class TestDefn:
         evaluator.eval(parse("(defn always-true () true)"))
         assert "always-true" in functions
         assert isinstance(functions["always-true"], GrueFn)
-
-
-    def test_defn_via_effect_executor(self):
-        """defn should also work via EffectExecutor."""
-        state = MinimalState()
-        functions = {}
-        executor = EffectExecutor(state, functions)
-        executor.execute(parse("(defn check () true)"))
-        assert "check" in functions
-
-        evaluator = ExprEvaluator(state, functions)
-        result = evaluator.eval(parse("(check)"))
-        assert result is True
-
-
-
 
 
 # === Tests for world-level function definitions ===

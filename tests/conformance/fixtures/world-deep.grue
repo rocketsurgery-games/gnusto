@@ -1,0 +1,12 @@
+; Conformance fixture: recursive functions for the call-depth cap (spec section 8).
+
+(world :name "Conformance world recursion" :player @player)
+
+(defn count-down (?n) (if (= ?n 0) 0 (+ 1 (count-down (- ?n 1)))))
+(defn forever (?n) (+ 1 (forever ?n)))
+(defn ping (?n) (pong ?n))
+(defn pong (?n) (ping ?n))
+
+(room @lobby :description "A lobby")
+
+(object @player :location @lobby :properties (:person true))

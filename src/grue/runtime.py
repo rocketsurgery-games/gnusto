@@ -23,14 +23,23 @@ from copy import deepcopy
 
 from .parser import GrueWorld, GrueBehavior
 from .expr import (
-    ExprEvaluator, EffectExecutor, EffectInterpreter, GrueFn, Environment, quote_to_data,
+    ExprEvaluator, EffectInterpreter, GrueFn, Environment, quote_to_data,
     is_truthy,
-    UndeclaredPropertyError,
 )
-from .effects import EffectList, as_effect_list
+from .errors import (
+    ArityError,
+    BadEffectError,
+    EvalError,
+    GrueTypeError,
+    RecursionLimitError,
+    UndeclaredPropertyError,
+    UnknownEntityError,
+    UnboundVariableError,
+)
+from .effects import EffectList, Move, as_effect_list, flatten_effects
 from .values import type_name
 from .sexpr import Entity, SExpr, Symbol, SList, Keyword, entity, to_string
-from .values import display
+from .values import ENGINE_ENTITIES, display
 
 
 # Canonical movement directions and their accepted synonyms. Exits are authored
@@ -98,10 +107,39 @@ class ActionResult:
     context: list[tuple[str, Any]] = field(default_factory=list)
     default_action: SExpr | None = None  # For default with explicit action
     effects_applied: list[str] = field(default_factory=list)  # Description of effects
-    error: str | None = None  # For errors
+    error: str | None = None  # For errors: the runtime's message (free text)
+    error_kind: str | None = None  # For errors: the kind (docs/grue-semantics.md section 8)
     redirects: list[SExpr] = field(default_factory=list)  # Chain of redirected actions
     output: list[tuple[str, str | None, str]] = field(default_factory=list)  # [(type, entity, text), ...]
     event_name: str | None = None  # Set when this result came from a fired event (not a player action)
+
+
+def _as_grue_error(exc: BaseException) -> EvalError:
+    """A Grue error as is; a ``RecursionError`` (Python's stack ran out inside
+    an expression nested deeper than any call chain) as ``recursion-limit``."""
+    if isinstance(exc, RecursionError):
+        return RecursionLimitError("Python stack exhausted (expression nested too deeply)")
+    assert isinstance(exc, EvalError), exc
+    return exc
+
+
+def error_result(exc_or_kind: "BaseException | str", message: str | None = None,
+                 **fields: Any) -> ActionResult:
+    """An ``error`` outcome carrying a kind.
+
+    Pass a Grue error (its ``kind`` and text are used, prefixed by ``message``
+    if given) or a kind name and a message. A host exception is never turned
+    into an error result: it is a bug in the runtime, and propagates.
+    """
+    if isinstance(exc_or_kind, EvalError):
+        text = f"{message}: {exc_or_kind}" if message else str(exc_or_kind)
+        return ActionResult(
+            outcome="error", error=text, error_kind=exc_or_kind.kind, **fields
+        )
+    assert isinstance(exc_or_kind, str), exc_or_kind
+    return ActionResult(
+        outcome="error", error=message, error_kind=exc_or_kind, **fields
+    )
 
 
 class GrueRuntime:
@@ -109,7 +147,7 @@ class GrueRuntime:
     Runtime for executing GRUE world definitions.
 
     Manages game state and dispatches actions to object behaviors.
-    Implements MutableWorldState interface for ExprEvaluator/EffectExecutor.
+    Implements MutableWorldState interface for ExprEvaluator/EffectInterpreter.
     """
 
     def __init__(self, world: GrueWorld):
@@ -119,6 +157,7 @@ class GrueRuntime:
         self.bindings: dict[str, Any] = {}  # Current action bindings (?with, ?on, self, etc.)
         self.player_name = self.world.player
         self._functions = self._init_functions()  # User-defined functions from world.functions
+        self._constants = self._init_constants()  # Top-level (def ...) values, evaluated once
 
     def _validate_world(self) -> None:
         """Validate world definition has required structure."""
@@ -136,6 +175,31 @@ class GrueRuntime:
                 body=grue_func.body,
             )
         return functions
+
+    def _init_constants(self) -> dict[str, Any]:
+        """Evaluate every top-level ``(def NAME EXPR)`` once, in definition order.
+
+        A constant's expression may use only the constants and functions defined
+        before it (docs/grue-semantics.md section 2). It is evaluated in a scope
+        holding exactly those, so a forward reference is an ``unbound`` error at
+        load, not a lookup that happens to work. Later reads return the stored
+        value; nothing is re-evaluated.
+        """
+        constants: dict[str, Any] = {}
+        visible_fns: dict[str, GrueFn] = {}
+        self._constants = constants  # visible to get_global while loading
+        for kind, name in self.world.definitions:
+            if kind == "defn":
+                grue_func = self.world.functions[name]
+                visible_fns[name] = GrueFn(
+                    params=grue_func.params, body=grue_func.body
+                )
+                continue
+            evaluator = ExprEvaluator(self, visible_fns)
+            # A functions dict that holds the earlier defns lets a constant call
+            # them; the dict is shared with later defns only as they are added.
+            constants[name] = evaluator.eval(self.world.constants[name])
+        return constants
 
     def _build_entity_scope(self, nested_forms: list[SExpr]) -> tuple[dict[str, GrueFn], dict[str, Any]]:
         """Build scoped functions and values from nested forms.
@@ -277,9 +341,10 @@ class GrueRuntime:
         self.state = self._init_state()
         self.bindings = {}
         self._functions = self._init_functions()
+        self._constants = self._init_constants()
 
     # -------------------------------------------------------------------------
-    # MutableWorldState interface - used by ExprEvaluator and EffectExecutor
+    # MutableWorldState interface - used by ExprEvaluator and EffectInterpreter
     # -------------------------------------------------------------------------
 
     def get_object_location(self, obj: str) -> str | None:
@@ -384,15 +449,22 @@ class GrueRuntime:
         if name.lower() in ("score", "moves"):
             return self.get_object_property(self.player_name, name.lower()) or 0
 
-        # Check constants (from top-level (def name value))
-        if name in self.world.constants:
-            const_expr = self.world.constants[name]
-            # Evaluate the constant expression (lazy evaluation on first access)
-            # Use a temporary evaluator to evaluate the constant
-            evaluator = ExprEvaluator(self, self._functions)
-            return evaluator.eval(const_expr)
+        # Constants (top-level (def name value)), evaluated once at load
+        if name in self._constants:
+            return self._constants[name]
 
         raise KeyError(f"Unknown global: {name}")
+
+    def has_entity(self, name: str) -> bool:
+        """Does the world define ``@name``: a room, an object or an event?
+        (Also the engine's own entities, ``ENGINE_ENTITIES``.)"""
+        return (
+            name in self.state.objects
+            or name in self.world.rooms
+            or name in self.world.objects
+            or (name.startswith("@") and name[1:] in self.world.events)
+            or name in ENGINE_ENTITIES
+        )
 
     def get_player_location(self) -> str:
         """Get the player's immediate location (may be a vehicle/container, not room)."""
@@ -659,14 +731,10 @@ class GrueRuntime:
     def _evaluate_event(self, event: "GrueEvent") -> ActionResult:
         """Evaluate an event's body atomically and return the result.
 
-        Like actions, an event that errors (mid-effect-list, inline mutation, or
-        uncaught exception) rolls back to leave NO partial state (gnusto-160b).
+        Like actions, an event that errors (mid-effect-list or uncaught exception) rolls back to leave NO partial state (gnusto-160b).
         """
         if event.body is None:
-            return ActionResult(
-                outcome="error",
-                error=f"Event {event.name} has no body"
-            )
+            return error_result("bad-effect", f"Event {event.name} has no body")
 
         snapshot = self.state.copy()
 
@@ -688,19 +756,15 @@ class GrueRuntime:
         old_bindings = self.bindings
         self.bindings = bindings
         try:
-            # NOTE: allow_mutations=True is temporary during migration.
-            # Once all events are migrated to pure effect lists (Phase 4),
-            # this will become allow_mutations=False.
-            evaluator = ExprEvaluator(self, merged_functions, allow_mutations=True)
+            evaluator = ExprEvaluator(self, merged_functions)
 
             try:
                 result = evaluator.eval(event.body)
-            except Exception as e:
+            except (EvalError, RecursionError) as e:
                 return self._rollback_if_error(
                     snapshot,
-                    ActionResult(
-                        outcome="error",
-                        error=f"Error evaluating event {event.name}: {e}",
+                    error_result(
+                        _as_grue_error(e), f"Error evaluating event {event.name}"
                     ),
                 )
 
@@ -737,7 +801,7 @@ class GrueRuntime:
         expr = SList([Symbol("lit?"), Symbol("?room")])
         try:
             return is_truthy(evaluator.eval(expr, env))
-        except Exception:
+        except EvalError:
             return True
 
     def get_room_description(self, room_name: str | None = None) -> str:
@@ -1004,15 +1068,15 @@ class GrueRuntime:
         elif isinstance(action, list):
             items = action
         else:
-            raise ValueError(f"Invalid action format: {action}")
+            raise BadEffectError(f"Invalid action format: {action}")
 
         if len(items) < 3:
-            raise ValueError(f"Invalid action format: {action}")
+            raise BadEffectError(f"Invalid action format: {action}")
 
         # First item must be the symbol 'do'
         first = items[0]
         if not (isinstance(first, Symbol) and first.name == "do"):
-            raise ValueError(f"Action must start with 'do': {first}")
+            raise BadEffectError(f"Action must start with 'do': {first}")
 
         # Second item is target - evaluate if it's an expression or resolve symbol
         if isinstance(items[1], Symbol):
@@ -1025,13 +1089,13 @@ class GrueRuntime:
             evaluator = ExprEvaluator(self, self._functions)
             target = evaluator.eval(items[1])
             if not isinstance(target, str):
-                raise ValueError(f"Target expression must evaluate to a string: {items[1]} -> {target}")
+                raise BadEffectError(f"Target expression must evaluate to a string: {items[1]} -> {target}")
         else:
-            raise ValueError(f"Target must be a symbol or expression: {items[1]}")
+            raise BadEffectError(f"Target must be a symbol or expression: {items[1]}")
 
         # Third item is verb (keyword)
         if not isinstance(items[2], Keyword):
-            raise ValueError(f"Verb must be a keyword: {items[2]}")
+            raise BadEffectError(f"Verb must be a keyword: {items[2]}")
         verb = items[2].name
 
         # Remaining items are positional args - evaluate expressions and resolve symbols
@@ -1082,10 +1146,10 @@ class GrueRuntime:
             result = self._do_impl(
                 target, verb, *args, _redirects=[], _max_redirects=_max_redirects
             )
-        except Exception as e:
+        except (EvalError, RecursionError) as e:
             self.state = snapshot
-            return ActionResult(
-                outcome="error", error=f"Uncaught error in ({verb} {target}): {e}"
+            return error_result(
+                _as_grue_error(e), f"Uncaught error in ({verb} {target})"
             )
         return self._rollback_if_error(snapshot, result)
 
@@ -1128,18 +1192,18 @@ class GrueRuntime:
             action_str = to_string(result.default_action)
             for prev in _redirects:
                 if to_string(prev) == action_str:
-                    return ActionResult(
-                        outcome="error",
-                        error=f"Redirect loop detected: {action_str}",
-                        redirects=_redirects
+                    return error_result(
+                        "recursion-limit",
+                        f"Redirect loop detected: {action_str}",
+                        redirects=_redirects,
                     )
 
             # Check max redirects
             if len(_redirects) >= _max_redirects:
-                return ActionResult(
-                    outcome="error",
-                    error=f"Too many redirects (max {_max_redirects})",
-                    redirects=_redirects
+                return error_result(
+                    "recursion-limit",
+                    f"Too many redirects (max {_max_redirects})",
+                    redirects=_redirects,
                 )
 
             # Record this redirect
@@ -1158,11 +1222,9 @@ class GrueRuntime:
                 # Preserve redirect chain
                 final_result.redirects = _redirects
                 return final_result
-            except ValueError as e:
-                return ActionResult(
-                    outcome="error",
-                    error=f"Invalid redirect action: {e}",
-                    redirects=_redirects
+            except BadEffectError as e:
+                return error_result(
+                    e, "Invalid redirect action", redirects=_redirects
                 )
 
         # Not a redirect - return result with any accumulated redirects
@@ -1200,10 +1262,7 @@ class GrueRuntime:
         # Handle movement specially - target is a pseudo-object
         if verb == "go":
             if not args:
-                return ActionResult(
-                    outcome="error",
-                    error="go requires a direction"
-                )
+                return error_result("arity", "go requires a direction")
             # Normalize synonyms (northeast->ne, n->north, inside->in, ...) up
             # front so both the room :before-action check and exit resolution
             # see the canonical token.
@@ -1235,10 +1294,7 @@ class GrueRuntime:
         # Get the object's definition
         obj_def = self.world.objects.get(target)
         if obj_def is None:
-            return ActionResult(
-                outcome="error",
-                error=f"Unknown object: {target}"
-            )
+            return error_result("unknown-entity", f"Unknown object: {target}")
 
         # Find the behavior for this verb
         behavior = None
@@ -1261,9 +1317,9 @@ class GrueRuntime:
 
         # Check arity
         if len(args) < len(behavior.params):
-            return ActionResult(
-                outcome="error",
-                error=f"{verb} on {target} requires {len(behavior.params)} args, got {len(args)}"
+            return error_result(
+                "arity",
+                f"{verb} on {target} requires {len(behavior.params)} args, got {len(args)}",
             )
 
         # Set up bindings for evaluation
@@ -1478,9 +1534,8 @@ class GrueRuntime:
             vehicle_name = vehicle_info[0]
             vehicle_obj = self.state.objects.get(vehicle_name)
             if not vehicle_obj:
-                return ActionResult(
-                    outcome="error",
-                    error=f"Vehicle {vehicle_name} not found"
+                return error_result(
+                    "unknown-entity", f"Vehicle {vehicle_name} not found"
                 )
 
             # Check if this is furniture (stationary vehicle)
@@ -1500,9 +1555,8 @@ class GrueRuntime:
                 # Portable vehicle - will move with actor
                 from_room = vehicle_obj.location
                 if not from_room:
-                    return ActionResult(
-                        outcome="error",
-                        error=f"Vehicle {vehicle_name} has no location"
+                    return error_result(
+                        "bad-effect", f"Vehicle {vehicle_name} has no location"
                     )
         else:
             # Capture current location before move (for :on-enter)
@@ -1549,9 +1603,9 @@ class GrueRuntime:
                     context = [(k, v) for k, v in result.context if k != "redirect_to"]
                 else:
                     # Redirect to a do action - not allowed in :through
-                    return ActionResult(
-                        outcome="error",
-                        error=f":through behaviors should use (redirect :to @room), not action redirects"
+                    return error_result(
+                        "bad-effect",
+                        ":through behaviors should use (redirect :to @room), not action redirects",
                     )
             elif result.outcome not in ("success", "default"):
                 return result  # Pass through errors
@@ -1613,9 +1667,8 @@ class GrueRuntime:
             entity_scope: Optional (scoped_functions, scoped_values) from entity's nested forms
         """
         if behavior.body is None:
-            return ActionResult(
-                outcome="error",
-                error=f"Behavior {behavior.verb} has no body"
+            return error_result(
+                "bad-effect", f"Behavior {behavior.verb} has no body"
             )
 
         # Build merged functions dict: entity scope overrides global
@@ -1631,10 +1684,7 @@ class GrueRuntime:
         old_bindings = self.bindings
         self.bindings = bindings
         try:
-            # NOTE: allow_mutations=True is temporary during migration.
-            # Once all behaviors are migrated to pure effect lists (Phase 4),
-            # this will become allow_mutations=False.
-            evaluator = ExprEvaluator(self, merged_functions, allow_mutations=True)
+            evaluator = ExprEvaluator(self, merged_functions)
             return self._evaluate_behavior_body(behavior, bindings, evaluator)
         finally:
             self.bindings = old_bindings
@@ -1659,11 +1709,8 @@ class GrueRuntime:
 
         try:
             result = evaluator.call_fn(fn, args)
-        except Exception as e:
-            return ActionResult(
-                outcome="error",
-                error=f"Error evaluating behavior: {e}"
-            )
+        except EvalError as e:
+            return error_result(e, "Error evaluating behavior")
 
         # Convert behavior result to ActionResult
         return self._behavior_result_to_action_result(result, evaluator)
@@ -1681,9 +1728,9 @@ class GrueRuntime:
         """
         effects = as_effect_list(result)
         if effects is None:
-            return ActionResult(
-                outcome="error",
-                error=f"Behavior returned unexpected type: {type_name(result)}"
+            return error_result(
+                "bad-effect",
+                f"Behavior returned unexpected type: {type_name(result)}",
             )
         return self._process_effect_list(effects)
 
@@ -1701,11 +1748,8 @@ class GrueRuntime:
 
         try:
             outcome = EffectInterpreter(self).interpret(effects)
-        except Exception as e:
-            return ActionResult(
-                outcome="error",
-                error=f"Error processing effect list: {e}"
-            )
+        except EvalError as e:
+            return error_result(e, "Error processing effect list")
 
         # Check if player was moved - need to trigger on-enter
         player_loc_after = self.state.objects[self.player_name].location
@@ -1737,6 +1781,30 @@ class GrueRuntime:
             effects_applied=outcome.effects_applied,
             output=outcome.output
         )
+
+    def apply_setup(self, built: Any) -> list[str]:
+        """Apply setup mutations (test ``:setup``, inline test setup, the REPL).
+
+        ``built`` is the value a setup form evaluated to: a mutation, a list of
+        them, or nil. Each is applied by the same ``EffectInterpreter`` as a
+        behavior's effect list, but setup has no outcome. Setup that moves the
+        player into a room runs that room's ``:on-enter``, even when the player
+        is already there (a test re-entering its start room).
+        Returns the applied effect descriptions.
+        """
+        interpreter = EffectInterpreter(self)
+        applied: list[str] = []
+        for effect in flatten_effects(built):
+            from_room = self.get_object_location(self.player_name)
+            applied.extend(interpreter.interpret_setup(effect))
+            if (
+                isinstance(effect, Move)
+                and effect.obj == self.player_name
+                and effect.dest is not None
+                and self.is_room(effect.dest)
+            ):
+                self._check_room_on_enter(effect.dest, from_room, self.player_name)
+        return applied
 
     def _check_death_context(self, result: ActionResult):
         """Check if result context contains (death true) and set player:dead.
@@ -1782,7 +1850,7 @@ class GrueRuntime:
 
         try:
             return is_truthy(evaluator.eval(self.world.victory.when))
-        except Exception:
+        except EvalError:
             return False
 
     def check_defeat(self) -> str | None:
@@ -1793,7 +1861,7 @@ class GrueRuntime:
             try:
                 if is_truthy(evaluator.eval(defeat.when)):
                     return name
-            except Exception:
+            except EvalError:
                 continue
 
         return None

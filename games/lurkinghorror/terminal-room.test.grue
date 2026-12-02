@@ -73,19 +73,19 @@
     (assert (prop? @hacker help-stage 0)))
 
   (test "event fires in terminal room"
-    :setup ((queue hacker-helps) (set @hacker :help-stage 0))
+    :setup ((queue @hacker-helps) (set @hacker :help-stage 0))
     (wait)
     (assert (outcome? success))
     (assert (output? "trying to look nonchalant"))
     (assert (prop? @hacker help-stage 1)))
 
   (test "event doesn't fire outside terminal room"
-    :setup ((queue hacker-helps) (set @hacker :help-stage 0) (move @player @cs-2nd))
+    :setup ((queue @hacker-helps) (set @hacker :help-stage 0) (move @player @cs-2nd))
     (wait)
     (assert (prop? @hacker help-stage 0)))
 
   (test "asking for help when already helping"
-    :setup ((queue hacker-helps))
+    :setup ((queue @hacker-helps))
     (do @hacker :help)
     (assert (outcome? success))
     (assert (queued? hacker-helps)))
@@ -97,7 +97,7 @@
 )
 
 (test "hacker-helps full 4-stage sequence"
-  :setup ((queue hacker-helps) (set @hacker :help-stage 0))
+  :setup ((queue @hacker-helps) (set @hacker :help-stage 0))
   (wait)
   (assert (outcome? success))
   (assert (output? "trying to look nonchalant"))
@@ -120,7 +120,7 @@
   (assert (loc? @hacker @terminal-room)))
 
 (test-group "hacker blocks PC actions during help"
-  :setup ((queue hacker-helps))
+  :setup ((queue @hacker-helps))
 
   (test "can't turn off PC"
     :setup ((set @pc :powered true))
@@ -177,7 +177,7 @@
 )
 
 (test-group "compulsion blocking"
-  :setup ((queue compulsion))
+  :setup ((queue @compulsion))
 
   (test "blocks unrelated actions"
     (do @chair :examine)
@@ -199,7 +199,7 @@
 (test-group "compulsion event"
 
   (test "page 1"
-    :setup ((queue compulsion) (set @hacker :comp-cnt 0))
+    :setup ((queue @compulsion) (set @hacker :comp-cnt 0))
     (wait)
     (assert (outcome? success))
     (assert (output? "Olde English"))
@@ -207,7 +207,7 @@
 )
 
 (test "compulsion full 4-page sequence"
-  :setup ((queue compulsion) (set @hacker :comp-cnt 0))
+  :setup ((queue @compulsion) (set @hacker :comp-cnt 0))
   (wait)
   (assert (outcome? success))
   (assert (output? "Olde English"))

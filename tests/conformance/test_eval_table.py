@@ -8,49 +8,27 @@ eval.grue and in README.md, so the Rust test suite can run the very same file.
 Python-specific parts live here and nowhere else:
   * printing a Python value in the table's canonical text (``show_value``), which
     is independent of ``repr``;
-  * mapping Python exception classes to the table's error kinds (``error_kind``).
+  * reading the kind off a raised Python error (``error_kind``).
 """
 
-import re
 from pathlib import Path
 
 import pytest
 
 from grue import GrueRuntime, load_grue
 from grue.effects import Effect, EffectList
-from grue.errors import BadEffectError
-from grue.expr import (
-    EvalError,
-    ExprEvaluator,
-    GrueFn,
-    GrueOverflowError,
-    GrueTypeError,
-    UnboundVariableError,
-    UndeclaredPropertyError,
-    _get_cached_builtin_functions,
-)
+from grue.errors import KINDS, error_kind as grue_error_kind
+from grue.expr import ExprEvaluator, GrueFn, _get_cached_builtin_functions
 from grue.gmap import GrueMap
-from grue.sexpr import Entity, Keyword, SExprError, SList, SMap, Symbol, parse_all, to_string
+from grue.sexpr import Entity, Keyword, SList, SMap, Symbol, parse_all, to_string
 
 HERE = Path(__file__).parent
 TABLE = HERE / "eval.grue"
 FIXTURES = HERE / "fixtures"
 
-ERROR_KINDS = {
-    "parse-error",
-    "unbound",
-    "arity",
-    "type-error",
-    "div-zero",
-    "syntax-error",
-    "undeclared-property",
-    "overflow",
-    "bad-effect",
-    "eval-error",
-}
+ERROR_KINDS = set(KINDS)
 TAGS = {
     ":quirk",
-    ":self-evaluating-names",
 }
 OPS = {"eval", "read", "roundtrip"}
 
@@ -151,43 +129,20 @@ def show_value(v) -> str:
     raise TypeError(f"no canonical printing for {type(v).__name__}: {v!r}")
 
 
-# --- Error kinds ---------------------------------------------------------------
-
-# EvalError is one class for every evaluator error, so its message splits it
-# into kinds. First match wins; anything else is a plain eval-error.
-_EVAL_ERROR_KINDS = [
-    (r"^Unknown function", "unbound"),
-    (r"Division by zero|Modulo by zero", "div-zero"),
-    (r"expects (at least )?\S+ arguments?\b|requires (at least|exactly) .*argument", "arity"),
-    (r"^'(defn|fn)' (name|params|parameter)|^'(for|doseq)' (bindings|requires)"
-     r"|binding variable must be", "syntax-error"),
-    (r"must be (int|a list|a sequence|a function)|requires a list|expects sequence"
-     r"|expects lists|must be a number", "type-error"),
-]
+# --- Error kinds --------------------------------------------------------------
 
 
 def error_kind(exc: BaseException) -> str:
-    if isinstance(exc, SExprError):
-        return "parse-error"
-    if isinstance(exc, BadEffectError):
-        return "bad-effect"
-    if isinstance(exc, UnboundVariableError):
-        return "unbound"
-    if isinstance(exc, UndeclaredPropertyError):
-        return "undeclared-property"
-    if isinstance(exc, GrueOverflowError):
-        return "overflow"
-    if isinstance(exc, GrueTypeError):
-        return "type-error"
-    if isinstance(exc, EvalError):
-        msg = str(exc)
-        for pattern, kind in _EVAL_ERROR_KINDS:
-            if re.search(pattern, msg):
-                return kind
-        return "eval-error"
-    if isinstance(exc, ValueError) and "Undeclared property" in str(exc):
-        return "undeclared-property"
-    raise exc  # unmapped exception class: fail loudly rather than guess
+    """The kind a Grue error carries (docs/grue-semantics.md section 8).
+
+    The evaluator, the reader and the effect constructors raise errors that name
+    their own kind. Any other exception class is a runtime bug (a host exception
+    leaking out of evaluation): fail loudly rather than map it.
+    """
+    kind = grue_error_kind(exc)
+    if kind is None:
+        raise exc
+    return kind
 
 
 # --- Running a case ------------------------------------------------------------
@@ -198,6 +153,9 @@ class _BareState:
 
     def get_global(self, name):
         raise KeyError(name)
+
+    def has_entity(self, name):
+        return False
 
 
 def make_evaluator(setup):

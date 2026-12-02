@@ -56,7 +56,7 @@ def test_errored_event_fails_the_test_harness():
     # Queue the event, then wait a turn so it fires; then a trivially-true assert.
     test = parse(
         '(test "should-fail-on-engine-error" '
-        "(queue boom) (wait) (assert (loc? @p @r)))"
+        "(queue @boom) (wait) (assert (loc? @p @r)))"
     )
     result = runner.run_test(test)
     assert not result.passed

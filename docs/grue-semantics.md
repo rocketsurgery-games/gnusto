@@ -9,7 +9,8 @@ is the executable form of this document.
 
 Status: **target**. The Python runtime is being brought into line by the
 port-prep yaks; each rule below names the yak that lands it while it is still
-pending. When a rule lands, drop its `(pending: ...)` marker.
+pending. When a rule lands, drop its `(pending: ...)` marker. Only the saves
+rule (section 9) is still pending.
 
 The guiding rule: Grue is a small, pure, Clojure-flavoured Lisp. When this
 document is silent, do what Clojure does, unless Clojure relies on syntax or
@@ -80,7 +81,9 @@ gone.
 
 `@name` is not a symbol: it is an entity literal and evaluates to that entity.
 Referring to an entity the world does not define is an `unknown-entity` error
-at load time (lint) and at runtime.
+at runtime and is reported statically by `frotz lint`. The entities a world
+defines are its rooms, objects and events, plus the engine's own (`@movement`,
+the target of a movement redirect).
 
 ### The `?` prefix
 
@@ -102,8 +105,8 @@ other symbol.
 level or directly inside a room, object or event body (entity scope). A
 top-level `def` is a constant: its value expression is evaluated **once**, at
 load, in file and definition order, may refer only to constants and functions
-defined before it, and must be pure. (pending: `gnusto-ab9e` for
-evaluate-once; the old runtime re-evaluated constants on every read.)
+defined before it, and must be pure. A forward reference is an `unbound` error
+at load, and reading the constant later returns the stored value.
 
 Functions defined with `defn` see globals and their parameters; `fn` closes
 over its lexical environment.
@@ -226,12 +229,13 @@ behavior. There are no reason codes.
 The runtime applies an effect list's mutations and collects its output in list
 order, then interprets its outcome. Mutations are the only way state changes,
 whether in behaviors, events, test setup or the REPL: there is exactly one
-effect engine. (pending: `gnusto-2fe7`; the old runtime also allowed inline
-`move`/`set`/`inc` in event and behavior bodies and had a second engine for
-test setup.)
+effect engine. Test `:setup` blocks, inline test setup forms and the REPL's
+effect commands are ordinary constructor calls too: their results go through
+the same application code, minus the outcome requirement (an outcome or output
+effect in setup is a `bad-effect` error).
 
 `inc` and `dec` require the property to hold an integer; `nil` is not treated
-as `0`. (pending: `gnusto-2fe7`)
+as `0`, and anything else is a `type-error`.
 
 ### Atomicity
 
@@ -268,11 +272,37 @@ Every runtime error has one of these kinds, and a message the runtime owns:
 | `recursion-limit` | call depth over 1000 |
 | `index` | `nth` out of range without a default |
 
-Tests and the conformance suite match on the kind, never on message text.
-(pending: `gnusto-ab9e`)
+Tests and the conformance suite match on the kind, never on message text. The
+reader's errors (an unbalanced list, an integer literal out of range) have the
+kind `parse-error`. No host-language exception is ever a Grue error: an
+operation checks its inputs and raises one of these kinds.
+
+An action or event that raises reports the kind with its `error` outcome
+(`ActionResult.error_kind`), and a trace records the kind, not the message.
+
+**Call depth.** A call made while 1000 function calls are already active is a
+`recursion-limit` error, whatever the host's own stack allows. A redirect chain
+that loops or runs past its limit is `recursion-limit` too.
 
 ## 9. Saves
 
 Saving and loading is the identity on every value Grue can hold: types,
 keywords inside collections, empty maps and keyword-led lists all round-trip
-exactly. (pending: `gnusto-24cf`)
+exactly, as do the integers at both ends of the 64-bit range and strings with
+quotes, newlines and non-ASCII text.
+
+A save is a single `(save ...)` form in the language's own syntax. It is
+written with the readable printer (§4) and read back with the ordinary reader,
+as quoted data; a save has no syntax or parser of its own. It records every
+entity's location and property map, the event queue in firing order with each
+countdown (`nil` for indefinite), and optionally the agent's history and
+summaries. It carries a `:version`; a file of any other version is rejected
+(no migration), and so is a file that is not a well-formed save. A bad file is
+rejected before the running game is touched.
+
+Only data is saved: nil, booleans, integers, strings, keywords, symbols,
+entities, and lists and maps of those. A function, an effect, or a symbol or
+keyword the reader would not read back as itself is a `SaveError`, raised
+before anything is written; a save is never silently altered. The text is a
+function of the state alone (no timestamp), so saving, loading and saving again
+produces identical bytes.

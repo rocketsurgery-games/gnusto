@@ -1,0 +1,22 @@
+; Conformance fixture: the entities the effects/ and edge/ cases name.
+;
+; Evaluating `@name` is an `unknown-entity` error unless the world defines it,
+; so a case that builds `(move @a @b)` needs a world with @a and @b. The names
+; are placeholders; nothing here declares a property.
+
+(world :name "Conformance effects world" :player @player)
+
+(room @hallway :description "A hallway.")
+
+(object @player :location @hallway)
+(object @a :location @hallway)
+(object @b :location @hallway)
+(object @c :location @hallway)
+(object @d :location @hallway)
+(object @e :location @hallway)
+(object @door :location @hallway)
+(object @hacker :location @hallway)
+(object @idol :location @hallway)
+(object @key :location @hallway)
+
+(event alarm :on-turn (effects (success)))

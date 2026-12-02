@@ -23,7 +23,7 @@ and extend it.
 (case "defn/with-args-true"                 ; unique id, "area/name"
   :src   "(defn is-takeable? (obj) (:takeable obj)) (is-takeable? @flashlight)"
   :setup mock-room                          ; fixture name, or nil (the default)
-  :tags  (:quirk :self-evaluating-names)    ; optional
+  :tags  (:quirk)                           ; optional
   :expect true)                             ; OR :error KIND
 ```
 
@@ -32,7 +32,7 @@ and extend it.
 | `:src` | Source text: one or more forms. |
 | `:setup` | `nil` (default) is a bare evaluator with only the builtins. A name loads `fixtures/NAME.grue` into a fresh runtime for each case. |
 | `:op` | `eval` (default): evaluate the forms in order in one evaluator and report the last value. `read`: report the list of forms read, without evaluating. `roundtrip`: read one form and print it back with reader sugar (`'x`, `` `x ``, `,x`, `,@x`); `:expect` is then the printed text as a string. |
-| `:tags` | Optional. `:quirk` first, then a family tag (below). |
+| `:tags` | Optional. `:quirk` (below). No case carries it right now. |
 | `:expect` | The printed result, written as a Grue datum. |
 | `:error` | An error kind instead of `:expect`. Exactly one of the two. |
 
@@ -62,19 +62,21 @@ distinct:
 
 ## Error kinds
 
-Errors are a coarse kind, never message text:
+Errors are a kind, never message text. The kinds are the closed set of
+`docs/grue-semantics.md` section 8:
 
-`parse-error`, `unbound`, `arity`, `type-error`, `div-zero`, `syntax-error`,
-`undeclared-property`, `overflow`, `eval-error`.
+`unbound`, `unknown-entity`, `type-error`, `arity`, `undeclared-property`,
+`bad-effect`, `div-by-zero`, `overflow`, `recursion-limit`, `index`, plus
+`parse-error` from the reader.
 
-The Python driver maps exception classes to kinds in `error_kind()`
-(`UnboundVariableError` is `unbound`, `SExprError` is `parse-error`,
-`GrueTypeError` is `type-error`, `GrueOverflowError` is `overflow`, a
-`ValueError` about an undeclared property is `undeclared-property`, and so on).
-`EvalError` is one class for many errors, so the driver also splits it by message
-(`_EVAL_ERROR_KINDS`). That is Python-only machinery: a Rust driver maps its own
-error enum straight to the kinds. An unmapped exception class makes the driver
-fail instead of guessing.
+The Python errors carry their kind as a `kind` attribute, so the driver reads it
+off the raised error (`error_kind()`); there is no class or message table. A
+Rust driver maps its own error enum straight to the kinds. An exception with no
+kind (a host `KeyError`, `TypeError`, ...) is a runtime bug and makes the driver
+fail instead of guessing. `recursion/` cases use `world-deep.grue`, `const/`
+cases `world-consts.grue`, and cases that name made-up entities (`@a`, `@key`)
+`effects-world.grue`: `@name` is an `unknown-entity` error unless the world
+defines it.
 
 ## `:quirk`: behaviour recorded on purpose
 
@@ -83,9 +85,9 @@ Do not edit its expectation to be "right" without changing the runtime. When a
 semantics-cleanup yak changes the behaviour, **flip the `:expect`/`:error`, drop
 `:quirk`, and keep the case**. Find them with `grep -n ':quirk' tests/conformance/eval.grue`.
 
-| Tag | Meaning |
-|---|---|
-| `:self-evaluating-names` | an unbound `@name` evaluates to itself instead of an `unknown-entity` error (gnusto-ab9e) |
+The last family, `:self-evaluating-names` (an unbound `@name` evaluating to
+itself), was flipped to `unknown-entity` errors by gnusto-ab9e; its cases are
+now `entity/*`. A new quirk adds a tag to `TAGS` in the driver.
 
 Some non-quirk cases pin things the port should keep and that are easy to get
 wrong: `and`/`or` return the deciding operand, `0`/`""`/`()` are truthy, `/` and
@@ -101,7 +103,7 @@ small and add a new one rather than growing `mock-room` for one case.
 ## What did not move
 
 Tests that assert Python object shapes or internal APIs stay in pytest and become
-Rust unit tests: `EffectInterpreter` / `EffectOutcome` / `EffectExecutor` state,
+Rust unit tests: `EffectInterpreter` / `EffectOutcome` state,
 `GrueFn.params` and `param_types`, `parse_param_list`, `Tokenizer` token types and
 line numbers, `Keyword` hashing, the shared function registry, and
 `world.functions`.

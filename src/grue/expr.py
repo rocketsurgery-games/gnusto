@@ -3,7 +3,7 @@ Expression evaluator.
 
 This module provides:
 - Predicate evaluation (boolean expressions)
-- Effect execution (state mutations)
+- Effect application (EffectInterpreter, the one engine)
 - User-defined functions via (defn name (args) body)
 - Type checking for expressions
 
@@ -28,21 +28,12 @@ Built-in Predicates:
     (exit-via ACTOR DIR)      - Get door object for exit (if any)
     (queued? EVENT)           - Check if event is currently queued
 
-Built-in Effects (for test :setup and REPL debugging):
-    (move OBJ DEST)           - Move object to destination
-    (set OBJ :PROP VAL)       - Set property on object
-    (inc OBJ :PROP)           - Increment property by 1
-    (inc OBJ :PROP AMT)       - Increment property by amount
-    (seq EFFECT ...)          - Execute effects in order
-    (when COND EFFECT)        - Conditional effect
-    (defn NAME (PARAMS) BODY) - Define user function
-    (queue EVENT)             - Queue an event (indefinite)
-    (queue EVENT N)           - Queue an event with countdown
-    (dequeue EVENT)           - Remove event from queue
-    (take OBJ)                - Move object to player inventory
+Evaluation is pure everywhere: effects are values built by constructor calls
+(see effects.py), and EffectInterpreter is the one engine that applies them,
+for behaviors, events, test setup and the REPL alike.
 """
 
-import functools
+import sys
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Protocol
 
@@ -65,14 +56,21 @@ from .effects import (
     Success,
     Victory,
     build_effects,
+    flatten_effects,
 )
 from .errors import (  # noqa: F401  (re-exported)
+    MAX_CALL_DEPTH,
+    ArityError,
     BadEffectError,
+    DivByZeroError,
     EvalError,
     GrueOverflowError,
     GrueTypeError,
+    IndexBoundsError,
+    RecursionLimitError,
     UndeclaredPropertyError,
     UnboundVariableError,
+    UnknownEntityError,
 )
 from .gmap import GrueMap
 from .sexpr import (
@@ -96,6 +94,16 @@ from .values import (
     type_name,
     values_equal,
 )
+
+# Python's own recursion limit must never be what stops a runaway Grue program:
+# the explicit call-depth cap (errors.MAX_CALL_DEPTH) is. A Grue call costs up to
+# a few dozen Python frames (eval -> special form -> eval -> ...), so leave room
+# for MAX_CALL_DEPTH of them. If something nests deeper than this without calling
+# a function, the RecursionError is still turned into ``recursion-limit`` in
+# ``call_fn``.
+PY_RECURSION_LIMIT = 200_000
+if sys.getrecursionlimit() < PY_RECURSION_LIMIT:
+    sys.setrecursionlimit(PY_RECURSION_LIMIT)
 
 # Names the runtime binds implicitly while an action or event runs
 # (docs/grue-semantics.md section 2). Each reads as nil when the action did not
@@ -201,13 +209,18 @@ class WorldState(Protocol):
         ...
 
     def get_global(self, name: str) -> Any:
-        """Resolve a symbol name to its value.
+        """Resolve a symbol name to its value, or raise ``KeyError`` if the
+        name is not bound.
 
         Handles:
         - Bindings (?self, ?actor, etc.)
         - Entity-scoped values
-        - Constants
+        - Constants (already evaluated, see GrueRuntime)
         """
+        ...
+
+    def has_entity(self, name: str) -> bool:
+        """Does the world define the entity ``@name`` (room, object or event)?"""
         ...
 
     def get_player_location(self) -> str:
@@ -353,18 +366,22 @@ class EffectInterpreter:
                 self._collect_output(effect)
         return self._outcome(effects.outcome)
 
-    def interpret_setup(self, effects: list[Effect]) -> list[str]:
-        """Apply built mutations with no outcome (test setup).
+    def interpret_setup(self, built: Any) -> list[str]:
+        """Apply mutations with no outcome: test setup and the REPL.
 
-        Returns the applied effect descriptions. Outcomes and output are
-        rejected: setup changes state, it does not end an action.
+        ``built`` is what a setup form evaluated to: a mutation, a list of them,
+        or nil. It goes through the same ``_apply_mutation`` as an effect list's
+        mutations; setup just has no outcome to interpret. Outcomes and output
+        are rejected (setup changes state, it does not end an action).
+        Returns the applied effect descriptions.
         """
         self._effects_applied = []
-        for effect in effects:
-            if isinstance(effect, Outcome):
-                raise EvalError(f"Outcome '{effect.name}' not allowed in :setup")
+        for effect in flatten_effects(built):
             if not isinstance(effect, Mutation):
-                raise EvalError(f"Unknown effect in :setup: {effect.name}")
+                raise BadEffectError(
+                    f"'{effect.name}' is not a mutation; setup only applies "
+                    f"{', '.join(sorted(self.MUTATIONS))}"
+                )
             self._apply_mutation(effect)
         return self._effects_applied
 
@@ -388,7 +405,12 @@ class EffectInterpreter:
         elif kind in (MutationKind.INC, MutationKind.DEC):
             prop = m.prop.name
             amount = 1 if m.amount is None else m.amount
-            current = self.state.get_object_property(m.obj, prop) or 0
+            current = self.state.get_object_property(m.obj, prop)
+            if not is_int(current):
+                raise GrueTypeError(
+                    f"'{kind.value}' expects an integer property, but "
+                    f"{m.obj} {prop} holds {type_name(current)}"
+                )
             step = checked_add if kind is MutationKind.INC else checked_sub
             self.state.set_object_property(
                 m.obj, prop, step(current, amount, kind.value)
@@ -524,6 +546,15 @@ class Environment:
         return Environment(bindings=bindings, parent=self)
 
 
+def _entity_arg(op: str, v: Any) -> Any:
+    """An entity argument of a world query: an entity, or nil (an unset binding,
+    which names nothing). Anything else is a ``type-error``: it is never looked
+    up in the world, so a list or function cannot reach a host dict lookup."""
+    if v is None or isinstance(v, Entity):
+        return v
+    raise GrueTypeError(f"'{op}' expects an entity, got {type_name(v)}")
+
+
 def _require_int(v: Any, op: str) -> int:
     if not is_int(v):
         raise GrueTypeError(f"'{op}' expects integers, got {type_name(v)}")
@@ -600,11 +631,11 @@ class ExprEvaluator:
         self,
         state: WorldState,
         functions: dict[str, GrueFn] | None = None,
-        allow_mutations: bool = False,
         include_builtins: bool = True,
     ):
         self.state = state
-        self._allow_mutations = allow_mutations
+        # Active function applications (see call_fn, errors.MAX_CALL_DEPTH).
+        self._depth = 0
         # User-defined functions: name -> GrueFn
         # If functions dict provided, use it directly (allows sharing between instances)
         # Otherwise, include built-in functions (held?, here?, first, empty?, etc.) by default
@@ -719,9 +750,13 @@ class ExprEvaluator:
             "for": self._eval_for,
             "doseq": self._eval_doseq,
         }
+        # A plain closure, not functools.partial: a C-level callable in the
+        # evaluator's call chain would use the C stack for every nested call.
         for ctor_name in CONSTRUCTORS:
-            self._builtins[ctor_name] = functools.partial(
-                self._eval_effect_ctor, ctor_name
+            self._builtins[ctor_name] = (
+                lambda form, env, _name=ctor_name: self._eval_effect_ctor(
+                    _name, form, env
+                )
             )
 
     def eval(self, expr: SExpr, env: Optional[Environment] = None) -> Any:
@@ -753,8 +788,10 @@ class ExprEvaluator:
                 return False
             if lowered == "nil":
                 return None
-            # An entity literal evaluates to the entity.
+            # An entity literal evaluates to the entity, if the world has it.
             if name.startswith("@"):
+                if not self.state.has_entity(name):
+                    raise UnknownEntityError(name)
                 return entity(name)
 
             # A bare symbol is a variable reference, resolved in order:
@@ -766,7 +803,7 @@ class ExprEvaluator:
                 return env.lookup(name)
             try:
                 return self.state.get_global(name)
-            except (KeyError, AttributeError):
+            except KeyError:
                 if name in ACTION_BINDINGS:
                     return None
                 raise UnboundVariableError(name)
@@ -779,7 +816,7 @@ class ExprEvaluator:
             # Function values evaluate to themselves
             return expr
 
-        raise EvalError(f"Cannot evaluate: {expr}")
+        raise GrueTypeError(f"Cannot evaluate: {expr}")
 
     def _eval_form(self, form: SList, env: Optional[Environment] = None) -> Any:
         """Evaluate a list form (function call).
@@ -789,7 +826,7 @@ class ExprEvaluator:
             env: Current lexical environment
         """
         if len(form) == 0:
-            raise EvalError(
+            raise GrueTypeError(
                 "Cannot evaluate empty list () - use nil or '() for empty values"
             )
 
@@ -814,7 +851,7 @@ class ExprEvaluator:
                     return self.call_fn(fn_value, args)
                 # Not a function - fall through to error
 
-            raise EvalError(f"Unknown function: {name}")
+            raise UnboundVariableError(name, "function")
 
         # If head is a keyword, use it as a lookup function (Clojure-style)
         # (:key obj) => look up :key on obj
@@ -829,14 +866,14 @@ class ExprEvaluator:
                 # Apply the function to remaining arguments
                 args = [self.eval(arg, env) for arg in form.items[1:]]
                 return self.call_fn(fn_value, args)
-            raise EvalError(f"Cannot call non-function: {fn_value}")
+            raise GrueTypeError(f"Cannot call non-function: {fn_value}")
 
         # If head is already a GrueFn (e.g., from environment lookup), apply it directly
         if isinstance(head, GrueFn):
             args = [self.eval(arg, env) for arg in form.items[1:]]
             return self.call_fn(head, args)
 
-        raise EvalError(f"Expected function name or expression, got: {head}")
+        raise GrueTypeError(f"Expected function name or expression, got: {head}")
 
     def define_function(self, name: str, params: list[str], body: SExpr) -> None:
         """
@@ -879,7 +916,7 @@ class ExprEvaluator:
         """
         args = form.items[1:]
         if len(args) == 0:
-            raise EvalError("'-' requires at least one argument")
+            raise ArityError("'-' requires at least one argument")
         if len(args) == 1:
             return checked_sub(0, self.eval(args[0], env))
         result = self.eval(args[0], env)
@@ -899,23 +936,23 @@ class ExprEvaluator:
         """(/ EXPR EXPR ...) - floor division of integers."""
         args = form.items[1:]
         if len(args) < 2:
-            raise EvalError("'/' requires at least two arguments")
+            raise ArityError("'/' requires at least two arguments")
         result = _require_int(self.eval(args[0], env), "/")
         for item in args[1:]:
             divisor = _require_int(self.eval(item, env), "/")
             if divisor == 0:
-                raise EvalError("Division by zero")
+                raise DivByZeroError("Division by zero")
             result = _check_i64(result // divisor, "/")
         return result
 
     def _eval_mod(self, form: SList, env: Optional[Environment] = None) -> int:
         """(mod X Y) - floor modulo of integers (takes the divisor's sign)."""
         if len(form) != 3:
-            raise EvalError("'mod' requires exactly two arguments")
+            raise ArityError("'mod' requires exactly two arguments")
         x = _require_int(self.eval(form[1], env), "mod")
         y = _require_int(self.eval(form[2], env), "mod")
         if y == 0:
-            raise EvalError("Modulo by zero")
+            raise DivByZeroError("Modulo by zero")
         return x % y
 
     # === Boolean operators ===
@@ -960,7 +997,7 @@ class ExprEvaluator:
         Returns a strict bool, matching Clojure's ``not`` (yak gnusto-294d).
         """
         if len(form) != 2:
-            raise EvalError(f"'not' expects 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'not' expects 1 argument, got {len(form) - 1}")
         return not is_truthy(self.eval(form[1], env))
 
     def _eval_nil(self, form: SList, env: Optional[Environment] = None) -> bool:
@@ -970,7 +1007,7 @@ class ExprEvaluator:
         not for other falsy values like 0 or false.
         """
         if len(form) != 2:
-            raise EvalError(f"'nil?' expects 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'nil?' expects 1 argument, got {len(form) - 1}")
         return self.eval(form[1], env) is None
 
     # === Comparisons ===
@@ -978,21 +1015,21 @@ class ExprEvaluator:
     def _eval_eq(self, form: SList, env: Optional[Environment] = None) -> bool:
         """(= A B ...) - true when all arguments are equal (same type, same value)."""
         if len(form) < 2:
-            raise EvalError(f"'=' expects at least 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'=' expects at least 1 argument, got {len(form) - 1}")
         values = [self.eval(item, env) for item in form.items[1:]]
         return all(values_equal(values[0], v) for v in values[1:])
 
     def _eval_not_eq(self, form: SList, env: Optional[Environment] = None) -> bool:
         """(not= A B ...) - the negation of (= A B ...)."""
         if len(form) < 2:
-            raise EvalError(f"'not=' expects at least 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'not=' expects at least 1 argument, got {len(form) - 1}")
         values = [self.eval(item, env) for item in form.items[1:]]
         return not all(values_equal(values[0], v) for v in values[1:])
 
     def _compare(self, name: str, form: SList, env, ok: Callable[[int, int], bool]) -> bool:
         """Variadic integer ordering: every adjacent pair must satisfy ``ok``."""
         if len(form) < 2:
-            raise EvalError(f"'{name}' expects at least 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'{name}' expects at least 1 argument, got {len(form) - 1}")
         values = [_require_int(self.eval(item, env), name) for item in form.items[1:]]
         return all(ok(a, b) for a, b in zip(values, values[1:]))
 
@@ -1025,14 +1062,14 @@ class ExprEvaluator:
             (:outside (loc (player)))  ; is player in an outdoor room?
         """
         if len(form) != 1:
-            raise EvalError(f"'player' expects 0 arguments, got {len(form) - 1}")
+            raise ArityError(f"'player' expects 0 arguments, got {len(form) - 1}")
         return self.state.get_player_name()
 
     def _eval_loc(self, form: SList, env: Optional[Environment] = None) -> str | None:
         """(loc OBJ)"""
         if len(form) != 2:
-            raise EvalError(f"'loc' expects 1 argument, got {len(form) - 1}")
-        obj = self.eval(form[1], env)
+            raise ArityError(f"'loc' expects 1 argument, got {len(form) - 1}")
+        obj = _entity_arg("loc", self.eval(form[1], env))
         return self.state.get_object_location(obj)
 
     def _eval_prop(self, form: SList, env: Optional[Environment] = None) -> Any:
@@ -1042,8 +1079,8 @@ class ExprEvaluator:
         Use (prop @obj property-name) or (prop @obj :property-name).
         """
         if len(form) != 3:
-            raise EvalError(f"'prop' expects 2 arguments, got {len(form) - 1}")
-        obj = self.eval(form[1], env)
+            raise ArityError(f"'prop' expects 2 arguments, got {len(form) - 1}")
+        obj = _entity_arg("prop", self.eval(form[1], env))
         # Implicitly quote symbol property names
         prop_arg = form[2]
         if isinstance(prop_arg, Symbol):
@@ -1052,6 +1089,12 @@ class ExprEvaluator:
             prop = prop_arg.name
         else:
             prop = self.eval(prop_arg, env)
+            if isinstance(prop, Keyword):
+                prop = prop.name
+            elif not isinstance(prop, str) or isinstance(prop, Entity):
+                raise GrueTypeError(
+                    f"'prop' expects a property name, got {type_name(prop)}"
+                )
         return self.state.get_object_property(obj, prop)
 
     def _eval_desc(self, form: SList, env: Optional[Environment] = None) -> str:
@@ -1062,8 +1105,8 @@ class ExprEvaluator:
         If description is a (fn () ...), evaluates it with ?self bound to the entity.
         """
         if len(form) != 2:
-            raise EvalError(f"'desc' expects 1 argument, got {len(form) - 1}")
-        entity = self.eval(form[1], env)
+            raise ArityError(f"'desc' expects 1 argument, got {len(form) - 1}")
+        entity = _entity_arg("desc", self.eval(form[1], env))
         desc = self.state.get_description(entity)
 
         if desc is None:
@@ -1096,8 +1139,8 @@ class ExprEvaluator:
         If ldesc is a (fn () ...), evaluates it with ?self bound to the entity.
         """
         if len(form) != 2:
-            raise EvalError(f"'ldesc' expects 1 argument, got {len(form) - 1}")
-        entity = self.eval(form[1], env)
+            raise ArityError(f"'ldesc' expects 1 argument, got {len(form) - 1}")
+        entity = _entity_arg("ldesc", self.eval(form[1], env))
         ldesc = self.state.get_ldesc(entity)
 
         if ldesc is None:
@@ -1125,7 +1168,7 @@ class ExprEvaluator:
     def _parse_fn(self, form: SList) -> GrueFn:
         """Parse a (fn (params) body) form into a GrueFn."""
         if len(form) < 3:
-            raise EvalError(f"'fn' requires params and body, got {form}")
+            raise ArityError(f"'fn' requires params and body, got {form}")
 
         params_expr = form[1]
         body = form[2]
@@ -1136,7 +1179,7 @@ class ExprEvaluator:
             try:
                 params, param_types = parse_param_list(params_expr)
             except ValueError as e:
-                raise EvalError(f"In 'fn' params: {e}") from e
+                raise GrueTypeError(f"In 'fn' params: {e}") from e
 
         return GrueFn(params=params, body=body, param_types=param_types)
 
@@ -1145,8 +1188,8 @@ class ExprEvaluator:
     def _eval_visible(self, form: SList, env: Optional[Environment] = None) -> bool:
         """(visible? OBJ)"""
         if len(form) != 2:
-            raise EvalError(f"'visible?' expects 1 argument, got {len(form) - 1}")
-        obj = self.eval(form[1], env)
+            raise ArityError(f"'visible?' expects 1 argument, got {len(form) - 1}")
+        obj = _entity_arg("visible?", self.eval(form[1], env))
         return self.state.is_visible(obj)
 
     # NOTE: held?, here?, loc?, in?, held-by?, at? moved to builtins.grue
@@ -1162,9 +1205,9 @@ class ExprEvaluator:
         (inside? @food @microwave) returns true.
         """
         if len(form) != 3:
-            raise EvalError(f"'inside?' expects 2 arguments, got {len(form) - 1}")
-        obj = self.eval(form[1], env)
-        container = self.eval(form[2], env)
+            raise ArityError(f"'inside?' expects 2 arguments, got {len(form) - 1}")
+        obj = _entity_arg("inside?", self.eval(form[1], env))
+        container = _entity_arg("inside?", self.eval(form[2], env))
 
         # Walk up the containment chain
         current = obj
@@ -1184,8 +1227,8 @@ class ExprEvaluator:
     def _eval_room(self, form: SList, env: Optional[Environment] = None) -> bool:
         """(room? LOC)"""
         if len(form) != 2:
-            raise EvalError(f"'room?' expects 1 argument, got {len(form) - 1}")
-        loc = self.eval(form[1], env)
+            raise ArityError(f"'room?' expects 1 argument, got {len(form) - 1}")
+        loc = _entity_arg("room?", self.eval(form[1], env))
         return self.state.is_room(loc)
 
     def _eval_in_room(self, form: SList, env: Optional[Environment] = None) -> bool:
@@ -1195,11 +1238,11 @@ class ExprEvaluator:
         if the player is in one of several specific rooms.
         """
         if len(form) < 3:
-            raise EvalError(
+            raise ArityError(
                 f"'in-room?' expects at least 2 arguments, got {len(form) - 1}"
             )
 
-        obj = self.eval(form[1], env)
+        obj = _entity_arg("in-room?", self.eval(form[1], env))
         obj_loc = self.state.get_object_location(obj)
         if obj_loc is None:
             return False
@@ -1219,8 +1262,8 @@ class ExprEvaluator:
     ) -> list[str]:
         """(contents CONTAINER) - get contents of container"""
         if len(form) != 2:
-            raise EvalError(f"'contents' expects 1 argument, got {len(form) - 1}")
-        container = self.eval(form[1], env)
+            raise ArityError(f"'contents' expects 1 argument, got {len(form) - 1}")
+        container = _entity_arg("contents", self.eval(form[1], env))
         return self.state.get_contents(container)
 
     def _eval_visible_objects(
@@ -1228,7 +1271,7 @@ class ExprEvaluator:
     ) -> list[str]:
         """(visible) - get objects visible from current location"""
         if len(form) != 1:
-            raise EvalError(f"'visible' expects 0 arguments, got {len(form) - 1}")
+            raise ArityError(f"'visible' expects 0 arguments, got {len(form) - 1}")
         return self.state.get_visible_objects()
 
     def _eval_exits(
@@ -1237,7 +1280,7 @@ class ExprEvaluator:
         """(exits) - available exits from the current room: a map of direction
         (string) to destination (entity)."""
         if len(form) != 1:
-            raise EvalError(f"'exits' expects 0 arguments, got {len(form) - 1}")
+            raise ArityError(f"'exits' expects 0 arguments, got {len(form) - 1}")
         return GrueMap(list(self.state.get_exits().items()))
 
     def _eval_room_description(
@@ -1247,10 +1290,10 @@ class ExprEvaluator:
         if len(form) == 1:
             return self.state.get_room_description()
         elif len(form) == 2:
-            room = self.eval(form[1], env)
+            room = _entity_arg("room-description", self.eval(form[1], env))
             return self.state.get_room_description(room)
         else:
-            raise EvalError(
+            raise ArityError(
                 f"'room-description' expects 0-1 arguments, got {len(form) - 1}"
             )
 
@@ -1259,8 +1302,8 @@ class ExprEvaluator:
     def _eval_exit_exists(self, form: SList, env: Optional[Environment] = None) -> bool:
         """(exit? ACTOR DIRECTION) - check if exit exists from actor's room."""
         if len(form) != 3:
-            raise EvalError(f"'exit?' expects 2 arguments, got {len(form) - 1}")
-        actor = self.eval(form[1], env)
+            raise ArityError(f"'exit?' expects 2 arguments, got {len(form) - 1}")
+        actor = _entity_arg("exit?", self.eval(form[1], env))
         direction = self.eval(form[2], env)
         result = self.state.get_exit(actor, direction)
         return result is not None
@@ -1270,8 +1313,8 @@ class ExprEvaluator:
     ) -> str | None:
         """(exit-to ACTOR DIRECTION) - get destination room for exit."""
         if len(form) != 3:
-            raise EvalError(f"'exit-to' expects 2 arguments, got {len(form) - 1}")
-        actor = self.eval(form[1], env)
+            raise ArityError(f"'exit-to' expects 2 arguments, got {len(form) - 1}")
+        actor = _entity_arg("exit-to", self.eval(form[1], env))
         direction = self.eval(form[2], env)
         result = self.state.get_exit(actor, direction)
         return result[0] if result else None
@@ -1281,8 +1324,8 @@ class ExprEvaluator:
     ) -> str | None:
         """(exit-via ACTOR DIRECTION) - get door object for exit (if any)."""
         if len(form) != 3:
-            raise EvalError(f"'exit-via' expects 2 arguments, got {len(form) - 1}")
-        actor = self.eval(form[1], env)
+            raise ArityError(f"'exit-via' expects 2 arguments, got {len(form) - 1}")
+        actor = _entity_arg("exit-via", self.eval(form[1], env))
         direction = self.eval(form[2], env)
         result = self.state.get_exit(actor, direction)
         return result[1] if result else None
@@ -1296,7 +1339,7 @@ class ExprEvaluator:
         read as the event's name).
         """
         if len(form) != 2:
-            raise EvalError(f"'queued?' expects 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'queued?' expects 1 argument, got {len(form) - 1}")
         event_arg = form[1]
         if isinstance(event_arg, Symbol) and not event_arg.name.startswith(("@", "?")):
             event = event_arg.name
@@ -1319,7 +1362,7 @@ class ExprEvaluator:
             (fn (?a ?b) (if (> ?a ?b) ?a ?b))
         """
         if len(form) < 3:
-            raise EvalError(
+            raise ArityError(
                 f"'fn' expects (fn (params) body), got {len(form)} elements"
             )
 
@@ -1333,9 +1376,9 @@ class ExprEvaluator:
             try:
                 params, param_types = parse_param_list(params_expr)
             except ValueError as e:
-                raise EvalError(f"In 'fn' params: {e}") from e
+                raise GrueTypeError(f"In 'fn' params: {e}") from e
         elif params_expr is not None:
-            raise EvalError(f"'fn' params must be a list, got {params_expr}")
+            raise GrueTypeError(f"'fn' params must be a list, got {params_expr}")
 
         # Capture the current environment for proper closure semantics
         return GrueFn(
@@ -1354,26 +1397,26 @@ class ExprEvaluator:
         Note: defn always creates top-level functions that don't capture env.
         """
         if len(form) != 4:
-            raise EvalError(
+            raise ArityError(
                 f"'defn' expects 3 arguments (name, params, body), got {len(form) - 1}"
             )
 
         # Extract function name
         name_expr = form[1]
         if not isinstance(name_expr, Symbol):
-            raise EvalError(f"'defn' name must be a symbol, got: {name_expr}")
+            raise GrueTypeError(f"'defn' name must be a symbol, got: {name_expr}")
         name = name_expr.name
 
         # Extract parameter list
         params_expr = form[2]
         if not isinstance(params_expr, SList):
-            raise EvalError(f"'defn' params must be a list, got: {params_expr}")
+            raise GrueTypeError(f"'defn' params must be a list, got: {params_expr}")
         params: list[str] = []
         for p in params_expr.items:
             if isinstance(p, Symbol):
                 params.append(p.name)
             else:
-                raise EvalError(f"'defn' parameter must be a symbol, got: {p}")
+                raise GrueTypeError(f"'defn' parameter must be a symbol, got: {p}")
 
         # Body is kept as-is (not evaluated until called)
         body = form[3]
@@ -1392,7 +1435,7 @@ class ExprEvaluator:
             (if (> score 10) "high" "low")
         """
         if len(form) < 3 or len(form) > 4:
-            raise EvalError(f"'if' expects 2-3 arguments, got {len(form) - 1}")
+            raise ArityError(f"'if' expects 2-3 arguments, got {len(form) - 1}")
 
         condition = self.eval(form[1], env)
 
@@ -1413,7 +1456,7 @@ class ExprEvaluator:
             (when (> heat 20) (set @food :ruined true))
         """
         if len(form) < 3:
-            raise EvalError(f"'when' expects at least 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'when' expects at least 2 arguments, got {len(form) - 1}")
 
         condition = self.eval(form[1], env)
         if is_truthy(condition):
@@ -1436,13 +1479,13 @@ class ExprEvaluator:
             (let ((?n 10)) (print ?n) (* ?n 2))  ; multiple body expressions
         """
         if len(form) < 3:
-            raise EvalError(f"'let' expects at least 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'let' expects at least 2 arguments, got {len(form) - 1}")
 
         bindings_expr = form[1]
         body_exprs = list(form.items[2:])  # All remaining expressions are body
 
         if not isinstance(bindings_expr, SList):
-            raise EvalError(f"'let' bindings must be a list, got {bindings_expr}")
+            raise GrueTypeError(f"'let' bindings must be a list, got {bindings_expr}")
 
         # Wrap multiple body expressions in (do ...)
         if len(body_exprs) == 1:
@@ -1455,11 +1498,11 @@ class ExprEvaluator:
 
         for binding in bindings_expr.items:
             if not isinstance(binding, SList) or len(binding) != 2:
-                raise EvalError(f"'let' binding must be (name value), got {binding}")
+                raise GrueTypeError(f"'let' binding must be (name value), got {binding}")
 
             name_sym = binding[0]
             if not isinstance(name_sym, Symbol):
-                raise EvalError(f"'let' binding name must be a symbol, got {name_sym}")
+                raise GrueTypeError(f"'let' binding name must be a symbol, got {name_sym}")
 
             # Evaluate value in current environment (sees earlier bindings)
             value = self.eval(binding[1], current_env)
@@ -1480,7 +1523,7 @@ class ExprEvaluator:
         """
         for clause in form.items[1:]:
             if not isinstance(clause, SList) or len(clause) < 2:
-                raise EvalError(f"Invalid cond clause: {clause}")
+                raise GrueTypeError(f"Invalid cond clause: {clause}")
 
             test = clause[0]
 
@@ -1511,11 +1554,11 @@ class ExprEvaluator:
             - symbols starting with `?` : bind matched value to that name
         """
         if len(form) < 3:
-            raise EvalError("'match' requires values and at least one clause")
+            raise ArityError("'match' requires values and at least one clause")
 
         values_expr = form[1]
         if not isinstance(values_expr, SList):
-            raise EvalError("'match' first argument must be a list of expressions")
+            raise GrueTypeError("'match' first argument must be a list of expressions")
 
         # Evaluate all values upfront in current environment
         values = [self.eval(v, env) for v in values_expr.items]
@@ -1523,16 +1566,16 @@ class ExprEvaluator:
         # Try each clause
         for clause in form.items[2:]:
             if not isinstance(clause, SList) or len(clause) < 2:
-                raise EvalError(f"Invalid match clause: {clause}")
+                raise GrueTypeError(f"Invalid match clause: {clause}")
 
             pattern = clause[0]
             result = clause[1]
 
             if not isinstance(pattern, SList):
-                raise EvalError(f"Match pattern must be a list, got: {pattern}")
+                raise GrueTypeError(f"Match pattern must be a list, got: {pattern}")
 
             if len(pattern) != len(values):
-                raise EvalError(
+                raise ArityError(
                     f"Pattern length {len(pattern)} doesn't match values length {len(values)}"
                 )
 
@@ -1602,7 +1645,7 @@ class ExprEvaluator:
         Returns result of first truthy test.
         """
         if len(form) < 4:
-            raise EvalError("'condp' requires pred, expr, and at least one clause")
+            raise ArityError("'condp' requires pred, expr, and at least one clause")
 
         pred = form[1]
         expr = form[2]
@@ -1656,7 +1699,7 @@ class ExprEvaluator:
         If expr is not a list, it's called with value as sole argument.
         """
         if len(form) < 2:
-            raise EvalError("'->' requires an initial value")
+            raise ArityError("'->' requires an initial value")
 
         value = self.eval(form[1], env)
 
@@ -1685,7 +1728,7 @@ class ExprEvaluator:
         If expr is not a list, it's called with value as sole argument.
         """
         if len(form) < 2:
-            raise EvalError("'->>' requires an initial value")
+            raise ArityError("'->>' requires an initial value")
 
         value = self.eval(form[1], env)
 
@@ -1715,7 +1758,7 @@ class ExprEvaluator:
         If test passes, evaluates (expr threaded-value).
         """
         if len(form) < 2:
-            raise EvalError("'cond->' requires an initial value")
+            raise ArityError("'cond->' requires an initial value")
 
         value = self.eval(form[1], env)
 
@@ -1759,7 +1802,7 @@ class ExprEvaluator:
         If test passes, evaluates (expr ... threaded-value).
         """
         if len(form) < 2:
-            raise EvalError("'cond->>' requires an initial value")
+            raise ArityError("'cond->>' requires an initial value")
 
         value = self.eval(form[1], env)
 
@@ -1796,8 +1839,12 @@ class ExprEvaluator:
         the parameter bindings.
         """
         if len(args) != len(fn.params):
-            raise EvalError(
+            raise ArityError(
                 f"Function expects {len(fn.params)} arguments, got {len(args)}"
+            )
+        if self._depth >= MAX_CALL_DEPTH:
+            raise RecursionLimitError(
+                f"call depth over {MAX_CALL_DEPTH} (runaway recursion?)"
             )
 
         # Parameters bind under their exact spelling (?x and x differ)
@@ -1811,7 +1858,15 @@ class ExprEvaluator:
             call_env = Environment(bindings=param_bindings)
 
         # Evaluate body in the call environment
-        return self.eval(fn.body, call_env)
+        self._depth += 1
+        try:
+            return self.eval(fn.body, call_env)
+        except RecursionError:
+            raise RecursionLimitError(
+                "Python stack exhausted before the call-depth cap"
+            ) from None
+        finally:
+            self._depth -= 1
 
     # === Effects ===
 
@@ -1859,7 +1914,7 @@ class ExprEvaluator:
             (:missing {:a 1} "default") => "default"
         """
         if len(form) < 2 or len(form) > 3:
-            raise EvalError(
+            raise ArityError(
                 f"Keyword lookup requires 1-2 arguments: (:{key.name} obj [default])"
             )
 
@@ -1910,7 +1965,7 @@ class ExprEvaluator:
             '42 => 42
         """
         if len(form) != 2:
-            raise EvalError("'quote' requires exactly one argument")
+            raise ArityError("'quote' requires exactly one argument")
         return quote_to_data(form[1])
 
     def _eval_quasiquote(self, form: SList, env: Optional[Environment] = None) -> Any:
@@ -1927,7 +1982,7 @@ class ExprEvaluator:
             `((point ,(compute-val)) (done)) => [["point", <computed>], ["done"]]
         """
         if len(form) != 2:
-            raise EvalError("'quasiquote' requires exactly one argument")
+            raise ArityError("'quasiquote' requires exactly one argument")
         return self._expand_quasiquote(form[1], env)
 
     def _expand_quasiquote(self, expr: SExpr, env: Optional[Environment] = None) -> Any:
@@ -1949,7 +2004,7 @@ class ExprEvaluator:
                 and isinstance(items[0], Symbol)
                 and items[0].name == "unquote-splicing"
             ):
-                raise EvalError("unquote-splicing (,@) not valid outside of a list")
+                raise GrueTypeError("unquote-splicing (,@) not valid outside of a list")
 
             # Process list elements, handling unquote-splicing
             result = []
@@ -1963,8 +2018,8 @@ class ExprEvaluator:
                     # Evaluate and splice the list
                     spliced = self.eval(item.items[1], env)
                     if not isinstance(spliced, (list, tuple)):
-                        raise EvalError(
-                            f"unquote-splicing (,@) requires a list, got {type(spliced).__name__}"
+                        raise GrueTypeError(
+                            f"unquote-splicing (,@) requires a list, got {type_name(spliced)}"
                         )
                     result.extend(spliced)
                 else:
@@ -2003,15 +2058,15 @@ class ExprEvaluator:
         """
         argc = len(form) - 1
         if argc == 0:
-            raise EvalError("'range' expects 1-3 arguments, got 0")
+            raise ArityError("'range' expects 1-3 arguments, got 0")
         if argc > 3:
-            raise EvalError(f"'range' expects 1-3 arguments, got {argc}")
+            raise ArityError(f"'range' expects 1-3 arguments, got {argc}")
 
         args = [self.eval(arg, env) for arg in form.items[1:]]
         for i, arg in enumerate(args):
-            if not isinstance(arg, int):
-                raise EvalError(
-                    f"'range' argument {i + 1} must be int, got {type(arg).__name__}"
+            if not is_int(arg):
+                raise GrueTypeError(
+                    f"'range' argument {i + 1} must be int, got {type_name(arg)}"
                 )
 
         if argc == 1:
@@ -2022,6 +2077,8 @@ class ExprEvaluator:
             return list(range(args[0], args[1]))
         else:
             # (range start end step)
+            if args[2] == 0:
+                raise GrueTypeError("'range' step must not be zero")
             return list(range(args[0], args[1], args[2]))
 
     def _eval_do_seq(self, form: SList, env: Optional[Environment] = None) -> Any:
@@ -2066,7 +2123,7 @@ class ExprEvaluator:
             (join "-" '(1 2 3)) => "1-2-3"
         """
         if len(form) != 3:
-            raise EvalError(f"'join' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'join' expects 2 arguments, got {len(form) - 1}")
         separator = display(self.eval(form.items[1], env))
         coll = self.eval(form.items[2], env)
 
@@ -2075,7 +2132,7 @@ class ExprEvaluator:
         elif isinstance(coll, (list, tuple)):
             return separator.join(display(item) for item in coll)
         else:
-            raise EvalError(f"'join' expects sequence, got {type(coll).__name__}")
+            raise GrueTypeError(f"'join' expects sequence, got {type_name(coll)}")
 
     # === Sequence operations (Clojure stdlib) ===
 
@@ -2087,13 +2144,13 @@ class ExprEvaluator:
             (nth '(a b c) 5 nil) => nil
         """
         if len(form) < 3:
-            raise EvalError(f"'nth' expects at least 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'nth' expects at least 2 arguments, got {len(form) - 1}")
         coll = self.eval(form.items[1], env)
         idx = self.eval(form.items[2], env)
         not_found = self.eval(form.items[3], env) if len(form) > 3 else None
 
-        if not isinstance(idx, int):
-            raise EvalError(f"'nth' index must be int, got {type(idx).__name__}")
+        if not is_int(idx):
+            raise GrueTypeError(f"'nth' index must be int, got {type_name(idx)}")
 
         if isinstance(coll, (list, tuple)):
             if 0 <= idx < len(coll):
@@ -2101,7 +2158,7 @@ class ExprEvaluator:
             elif len(form) > 3:
                 return not_found
             else:
-                raise EvalError(
+                raise IndexBoundsError(
                     f"Index {idx} out of bounds for collection of size {len(coll)}"
                 )
         elif isinstance(coll, str):
@@ -2110,11 +2167,11 @@ class ExprEvaluator:
             elif len(form) > 3:
                 return not_found
             else:
-                raise EvalError(
+                raise IndexBoundsError(
                     f"Index {idx} out of bounds for string of length {len(coll)}"
                 )
         else:
-            raise EvalError(f"'nth' expects sequence, got {type(coll).__name__}")
+            raise GrueTypeError(f"'nth' expects sequence, got {type_name(coll)}")
 
     def _eval_list_set(self, form: SList, env: Optional[Environment] = None) -> list:
         """(list-set COLL INDEX VALUE) - return new list with element at index replaced.
@@ -2124,13 +2181,13 @@ class ExprEvaluator:
             (list-set '(1 2 3 4) 0 99) => '(99 2 3 4)'
         """
         if len(form) != 4:
-            raise EvalError(f"'list-set' expects 3 arguments, got {len(form) - 1}")
+            raise ArityError(f"'list-set' expects 3 arguments, got {len(form) - 1}")
         coll = self.eval(form.items[1], env)
         idx = self.eval(form.items[2], env)
         value = self.eval(form.items[3], env)
 
-        if not isinstance(idx, int):
-            raise EvalError(f"'list-set' index must be int, got {type(idx).__name__}")
+        if not is_int(idx):
+            raise GrueTypeError(f"'list-set' index must be int, got {type_name(idx)}")
 
         if isinstance(coll, (list, tuple)):
             items = list(coll)
@@ -2139,11 +2196,11 @@ class ExprEvaluator:
                 result[idx] = value
                 return result
             else:
-                raise EvalError(
+                raise IndexBoundsError(
                     f"Index {idx} out of bounds for list of size {len(items)}"
                 )
         else:
-            raise EvalError(f"'list-set' expects list, got {type(coll).__name__}")
+            raise GrueTypeError(f"'list-set' expects list, got {type_name(coll)}")
 
     def _eval_concat(self, form: SList, env: Optional[Environment] = None) -> list:
         """(concat LIST ...) - concatenate lists.
@@ -2159,7 +2216,7 @@ class ExprEvaluator:
             if coll is None:
                 continue  # nil is treated as empty list
             if not isinstance(coll, (list, tuple)):
-                raise EvalError(f"'concat' expects lists, got {type(coll).__name__}")
+                raise GrueTypeError(f"'concat' expects lists, got {type_name(coll)}")
             result.extend(coll)
         return result
 
@@ -2168,7 +2225,7 @@ class ExprEvaluator:
     def _eval_rest(self, form: SList, env: Optional[Environment] = None) -> list:
         """(rest COLL) - return all but first element as list."""
         if len(form) != 2:
-            raise EvalError(f"'rest' expects 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'rest' expects 1 argument, got {len(form) - 1}")
         coll = self.eval(form.items[1], env)
 
         if isinstance(coll, (list, tuple)):
@@ -2176,12 +2233,12 @@ class ExprEvaluator:
         elif isinstance(coll, str):
             return list(coll[1:]) if coll else []
         else:
-            raise EvalError(f"'rest' expects sequence, got {type(coll).__name__}")
+            raise GrueTypeError(f"'rest' expects sequence, got {type_name(coll)}")
 
     def _eval_count(self, form: SList, env: Optional[Environment] = None) -> int:
         """(count COLL) - return length of collection."""
         if len(form) != 2:
-            raise EvalError(f"'count' expects 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'count' expects 1 argument, got {len(form) - 1}")
         coll = self.eval(form.items[1], env)
 
         if coll is None:
@@ -2205,7 +2262,7 @@ class ExprEvaluator:
             (cons "a" '()) => ("a")
         """
         if len(form) != 3:
-            raise EvalError(f"'cons' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'cons' expects 2 arguments, got {len(form) - 1}")
         elem = self.eval(form.items[1], env)
         coll = self.eval(form.items[2], env)
 
@@ -2214,8 +2271,8 @@ class ExprEvaluator:
         elif isinstance(coll, (list, tuple)):
             return [elem] + list(coll)
         else:
-            raise EvalError(
-                f"'cons' expects sequence as second argument, got {type(coll).__name__}"
+            raise GrueTypeError(
+                f"'cons' expects sequence as second argument, got {type_name(coll)}"
             )
 
     # NOTE: empty? moved to builtins.grue
@@ -2233,7 +2290,7 @@ class ExprEvaluator:
             (get-in {:a 1} '(:z) "default") => "default"
         """
         if len(form) < 3 or len(form) > 4:
-            raise EvalError(f"'get-in' expects 2-3 arguments, got {len(form) - 1}")
+            raise ArityError(f"'get-in' expects 2-3 arguments, got {len(form) - 1}")
 
         target = self.eval(form.items[1], env)
         keys = self.eval(form.items[2], env)
@@ -2280,7 +2337,7 @@ class ExprEvaluator:
         """(hash-map K V ...) - build a map from alternating keys and values."""
         args = [self.eval(a, env) for a in form.items[1:]]
         if len(args) % 2 != 0:
-            raise EvalError(
+            raise ArityError(
                 f"'hash-map' expects 2 arguments per entry (key value), got {len(args)}"
             )
         return GrueMap(list(zip(args[0::2], args[1::2])))
@@ -2291,7 +2348,7 @@ class ExprEvaluator:
         nil is the empty collection: ``(get nil k d)`` is ``d``.
         """
         if len(form) < 3 or len(form) > 4:
-            raise EvalError(f"'get' expects 2-3 arguments, got {len(form) - 1}")
+            raise ArityError(f"'get' expects 2-3 arguments, got {len(form) - 1}")
         coll = self.eval(form.items[1], env)
         key = self.eval(form.items[2], env)
         default = self.eval(form.items[3], env) if len(form) > 3 else None
@@ -2309,7 +2366,7 @@ class ExprEvaluator:
         Re-associating an existing key keeps its position. nil is the empty map.
         """
         if len(form) < 4 or len(form) % 2 != 0:
-            raise EvalError(
+            raise ArityError(
                 f"'assoc' expects at least 3 arguments (map key value ...), got {len(form) - 1}"
             )
         m = self.eval(form.items[1], env)
@@ -2320,7 +2377,7 @@ class ExprEvaluator:
     def _eval_dissoc(self, form: SList, env: Optional[Environment] = None) -> GrueMap:
         """(dissoc MAP K ...) - a new map without the keys."""
         if len(form) < 2:
-            raise EvalError(f"'dissoc' expects at least 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'dissoc' expects at least 1 argument, got {len(form) - 1}")
         m = self.eval(form.items[1], env)
         m = GrueMap() if m is None else self._as_map(m, "dissoc")
         for k in form.items[2:]:
@@ -2330,21 +2387,21 @@ class ExprEvaluator:
     def _eval_keys(self, form: SList, env: Optional[Environment] = None) -> list:
         """(keys MAP) - the keys in insertion order, as a list (``()`` for {})."""
         if len(form) != 2:
-            raise EvalError(f"'keys' expects 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'keys' expects 1 argument, got {len(form) - 1}")
         m = self.eval(form.items[1], env)
         return [] if m is None else self._as_map(m, "keys").keys()
 
     def _eval_vals(self, form: SList, env: Optional[Environment] = None) -> list:
         """(vals MAP) - the values in insertion order, as a list (``()`` for {})."""
         if len(form) != 2:
-            raise EvalError(f"'vals' expects 1 argument, got {len(form) - 1}")
+            raise ArityError(f"'vals' expects 1 argument, got {len(form) - 1}")
         m = self.eval(form.items[1], env)
         return [] if m is None else self._as_map(m, "vals").values()
 
     def _eval_contains(self, form: SList, env: Optional[Environment] = None) -> bool:
         """(contains? MAP KEY) - is the key present (even with a nil value)?"""
         if len(form) != 3:
-            raise EvalError(f"'contains?' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'contains?' expects 2 arguments, got {len(form) - 1}")
         m = self.eval(form.items[1], env)
         key = self.eval(form.items[2], env)
         if m is None:
@@ -2354,7 +2411,7 @@ class ExprEvaluator:
     def _eval_assoc_in(self, form: SList, env: Optional[Environment] = None) -> Any:
         """(assoc-in COLL KEYS V) - set a value at a nested path, creating maps."""
         if len(form) != 4:
-            raise EvalError(f"'assoc-in' expects 3 arguments, got {len(form) - 1}")
+            raise ArityError(f"'assoc-in' expects 3 arguments, got {len(form) - 1}")
         coll = self.eval(form.items[1], env)
         keys = self.eval(form.items[2], env)
         value = self.eval(form.items[3], env)
@@ -2372,18 +2429,18 @@ class ExprEvaluator:
             (map first '((a b) (c d))) => ("a" "c")
         """
         if len(form) != 3:
-            raise EvalError(f"'map' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'map' expects 2 arguments, got {len(form) - 1}")
 
         fn = self.eval(form.items[1], env)
         coll = self.eval(form.items[2], env)
 
         if not isinstance(fn, GrueFn):
-            raise EvalError(
-                f"'map' first argument must be a function, got {type(fn).__name__}"
+            raise GrueTypeError(
+                f"'map' first argument must be a function, got {type_name(fn)}"
             )
         if not isinstance(coll, (list, tuple)):
-            raise EvalError(
-                f"'map' second argument must be a sequence, got {type(coll).__name__}"
+            raise GrueTypeError(
+                f"'map' second argument must be a sequence, got {type_name(coll)}"
             )
 
         return [self.call_fn(fn, [item]) for item in coll]
@@ -2396,18 +2453,18 @@ class ExprEvaluator:
             (filter identity '(nil 1 false 2)) => (1 2)
         """
         if len(form) != 3:
-            raise EvalError(f"'filter' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'filter' expects 2 arguments, got {len(form) - 1}")
 
         pred = self.eval(form.items[1], env)
         coll = self.eval(form.items[2], env)
 
         if not isinstance(pred, GrueFn):
-            raise EvalError(
-                f"'filter' first argument must be a function, got {type(pred).__name__}"
+            raise GrueTypeError(
+                f"'filter' first argument must be a function, got {type_name(pred)}"
             )
         if not isinstance(coll, (list, tuple)):
-            raise EvalError(
-                f"'filter' second argument must be a sequence, got {type(coll).__name__}"
+            raise GrueTypeError(
+                f"'filter' second argument must be a sequence, got {type_name(coll)}"
             )
 
         return [item for item in coll if is_truthy(self.call_fn(pred, [item]))]
@@ -2420,18 +2477,18 @@ class ExprEvaluator:
             (remove nil? '(nil 1 nil 2)) => (1 2)
         """
         if len(form) != 3:
-            raise EvalError(f"'remove' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'remove' expects 2 arguments, got {len(form) - 1}")
 
         pred = self.eval(form.items[1], env)
         coll = self.eval(form.items[2], env)
 
         if not isinstance(pred, GrueFn):
-            raise EvalError(
-                f"'remove' first argument must be a function, got {type(pred).__name__}"
+            raise GrueTypeError(
+                f"'remove' first argument must be a function, got {type_name(pred)}"
             )
         if not isinstance(coll, (list, tuple)):
-            raise EvalError(
-                f"'remove' second argument must be a sequence, got {type(coll).__name__}"
+            raise GrueTypeError(
+                f"'remove' second argument must be a sequence, got {type_name(coll)}"
             )
 
         return [item for item in coll if not is_truthy(self.call_fn(pred, [item]))]
@@ -2443,18 +2500,18 @@ class ExprEvaluator:
             (keep (fn (?x) (if (> ?x 0) ?x nil)) '(-1 0 1 2)) => (1 2)
         """
         if len(form) != 3:
-            raise EvalError(f"'keep' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'keep' expects 2 arguments, got {len(form) - 1}")
 
         fn = self.eval(form.items[1], env)
         coll = self.eval(form.items[2], env)
 
         if not isinstance(fn, GrueFn):
-            raise EvalError(
-                f"'keep' first argument must be a function, got {type(fn).__name__}"
+            raise GrueTypeError(
+                f"'keep' first argument must be a function, got {type_name(fn)}"
             )
         if not isinstance(coll, (list, tuple)):
-            raise EvalError(
-                f"'keep' second argument must be a sequence, got {type(coll).__name__}"
+            raise GrueTypeError(
+                f"'keep' second argument must be a sequence, got {type_name(coll)}"
             )
 
         result = []
@@ -2474,19 +2531,19 @@ class ExprEvaluator:
             (reduce (fn (?acc ?x) (cons ?x ?acc)) '() '(1 2 3)) => (3 2 1)
         """
         if len(form) != 4:
-            raise EvalError(f"'reduce' expects 3 arguments, got {len(form) - 1}")
+            raise ArityError(f"'reduce' expects 3 arguments, got {len(form) - 1}")
 
         fn = self.eval(form.items[1], env)
         init = self.eval(form.items[2], env)
         coll = self.eval(form.items[3], env)
 
         if not isinstance(fn, GrueFn):
-            raise EvalError(
-                f"'reduce' first argument must be a function, got {type(fn).__name__}"
+            raise GrueTypeError(
+                f"'reduce' first argument must be a function, got {type_name(fn)}"
             )
         if not isinstance(coll, (list, tuple)):
-            raise EvalError(
-                f"'reduce' third argument must be a sequence, got {type(coll).__name__}"
+            raise GrueTypeError(
+                f"'reduce' third argument must be a sequence, got {type_name(coll)}"
             )
 
         acc = init
@@ -2506,7 +2563,7 @@ class ExprEvaluator:
               => ((1 a) (1 b) (2 a) (2 b))
         """
         if len(form) != 3:
-            raise EvalError(
+            raise ArityError(
                 f"'for' expects 2 arguments (bindings body), got {len(form) - 1}"
             )
 
@@ -2514,23 +2571,23 @@ class ExprEvaluator:
         body = form[2]
 
         if not isinstance(bindings_expr, SList):
-            raise EvalError(f"'for' bindings must be a list, got {bindings_expr}")
+            raise GrueTypeError(f"'for' bindings must be a list, got {bindings_expr}")
 
         # Parse binding pairs: (?var seq ?var2 seq2 ...)
         bindings_list = list(bindings_expr.items)
         if len(bindings_list) % 2 != 0:
-            raise EvalError(
+            raise ArityError(
                 "'for' bindings must have even number of elements (var seq pairs)"
             )
         if len(bindings_list) == 0:
-            raise EvalError("'for' requires at least one binding pair")
+            raise ArityError("'for' requires at least one binding pair")
 
         pairs = []
         for i in range(0, len(bindings_list), 2):
             var = bindings_list[i]
             seq_expr = bindings_list[i + 1]
             if not isinstance(var, Symbol):
-                raise EvalError(f"'for' binding variable must be a symbol, got {var}")
+                raise GrueTypeError(f"'for' binding variable must be a symbol, got {var}")
             pairs.append((var.name, seq_expr))
 
         # Helper to iterate through nested bindings recursively
@@ -2542,8 +2599,8 @@ class ExprEvaluator:
             var_name, seq_expr = pairs[pairs_idx]
             seq = self.eval(seq_expr, current_env)
             if not isinstance(seq, (list, tuple)):
-                raise EvalError(
-                    f"'for' sequence must be a list, got {type(seq).__name__}"
+                raise GrueTypeError(
+                    f"'for' sequence must be a list, got {type_name(seq)}"
                 )
 
             result = []
@@ -2567,7 +2624,7 @@ class ExprEvaluator:
             (doseq (?obj (contents @player)) (print (desc ?obj)))
         """
         if len(form) != 3:
-            raise EvalError(
+            raise ArityError(
                 f"'doseq' expects 2 arguments (bindings body), got {len(form) - 1}"
             )
 
@@ -2575,23 +2632,23 @@ class ExprEvaluator:
         body = form[2]
 
         if not isinstance(bindings_expr, SList):
-            raise EvalError(f"'doseq' bindings must be a list, got {bindings_expr}")
+            raise GrueTypeError(f"'doseq' bindings must be a list, got {bindings_expr}")
 
         # Parse binding pairs: (?var seq ?var2 seq2 ...)
         bindings_list = list(bindings_expr.items)
         if len(bindings_list) % 2 != 0:
-            raise EvalError(
+            raise ArityError(
                 "'doseq' bindings must have even number of elements (var seq pairs)"
             )
         if len(bindings_list) == 0:
-            raise EvalError("'doseq' requires at least one binding pair")
+            raise ArityError("'doseq' requires at least one binding pair")
 
         pairs = []
         for i in range(0, len(bindings_list), 2):
             var = bindings_list[i]
             seq_expr = bindings_list[i + 1]
             if not isinstance(var, Symbol):
-                raise EvalError(f"'doseq' binding variable must be a symbol, got {var}")
+                raise GrueTypeError(f"'doseq' binding variable must be a symbol, got {var}")
             pairs.append((var.name, seq_expr))
 
         # Helper to iterate through nested bindings recursively
@@ -2604,8 +2661,8 @@ class ExprEvaluator:
             var_name, seq_expr = pairs[pairs_idx]
             seq = self.eval(seq_expr, current_env)
             if not isinstance(seq, (list, tuple)):
-                raise EvalError(
-                    f"'doseq' sequence must be a list, got {type(seq).__name__}"
+                raise GrueTypeError(
+                    f"'doseq' sequence must be a list, got {type_name(seq)}"
                 )
 
             for item in seq:
@@ -2628,18 +2685,18 @@ class ExprEvaluator:
             (some (fn (?x) (> ?x 10)) '(1 3 7 9)) ; => nil
         """
         if len(form) != 3:
-            raise EvalError(f"'some' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'some' expects 2 arguments, got {len(form) - 1}")
 
         pred = self.eval(form.items[1], env)
         collection = self.eval(form.items[2], env)
 
         if not isinstance(pred, GrueFn):
-            raise EvalError(
-                f"'some' first argument must be a function, got {type(pred).__name__}"
+            raise GrueTypeError(
+                f"'some' first argument must be a function, got {type_name(pred)}"
             )
         if not isinstance(collection, (list, tuple)):
-            raise EvalError(
-                f"'some' second argument must be a sequence, got {type(collection).__name__}"
+            raise GrueTypeError(
+                f"'some' second argument must be a sequence, got {type_name(collection)}"
             )
 
         for item in collection:
@@ -2656,18 +2713,18 @@ class ExprEvaluator:
             (every? (fn (?x) (> ?x 5)) '(1 3 7 9))  ; => false
         """
         if len(form) != 3:
-            raise EvalError(f"'every?' expects 2 arguments, got {len(form) - 1}")
+            raise ArityError(f"'every?' expects 2 arguments, got {len(form) - 1}")
 
         pred = self.eval(form.items[1], env)
         collection = self.eval(form.items[2], env)
 
         if not isinstance(pred, GrueFn):
-            raise EvalError(
-                f"'every?' first argument must be a function, got {type(pred).__name__}"
+            raise GrueTypeError(
+                f"'every?' first argument must be a function, got {type_name(pred)}"
             )
         if not isinstance(collection, (list, tuple)):
-            raise EvalError(
-                f"'every?' second argument must be a sequence, got {type(collection).__name__}"
+            raise GrueTypeError(
+                f"'every?' second argument must be a sequence, got {type_name(collection)}"
             )
 
         for item in collection:
@@ -2683,260 +2740,6 @@ class ExprEvaluator:
         # Create a new environment with the binding
         new_env = (env or Environment()).extend({name: value})
         return self.eval(expr, new_env)
-
-
-class EffectExecutor:
-    """
-    Execute effects (state mutations) against a world state.
-
-    Supports user-defined functions via (defn name (params) body):
-        executor.execute(parse("(defn at-lobby? () (= (loc PLAYER) LOBBY))"))
-        evaluator.eval(parse("(at-lobby?)"))  # Uses shared function registry
-    """
-
-    def __init__(
-        self,
-        state: MutableWorldState,
-        functions: dict[str, GrueFn] | None = None,
-        include_builtins: bool = True,
-    ):
-        self.state = state
-        # Shared function registry between evaluator and executor
-        # If functions dict provided, use it directly (allows sharing between instances)
-        # Otherwise, create a new dict with built-in functions
-        if functions is not None:
-            self._functions = functions  # Use the provided dict (shared)
-            # Add builtins to the shared dict if requested
-            if include_builtins:
-                builtins = _get_cached_builtin_functions()
-                for name, fn in builtins.items():
-                    if name not in self._functions:
-                        self._functions[name] = fn
-        elif include_builtins:
-            self._functions = dict(_get_cached_builtin_functions())
-        else:
-            self._functions = {}
-        self._predicates = ExprEvaluator(state, self._functions, allow_mutations=True)
-        self._effects: dict[str, Callable[..., None]] = {
-            "move": self._exec_move,
-            "set": self._exec_set,  # (set @obj :prop value)
-            "inc": self._exec_inc,
-            "seq": self._exec_seq,
-            "when": self._exec_when,
-            "defn": self._exec_defn,
-            "queue": self._exec_queue,
-            "dequeue": self._exec_dequeue,
-            "take": self._exec_take,
-        }
-        # Current environment for variable lookups (set by execute())
-        self._env: Optional[Environment] = None
-
-    def execute(self, expr: SExpr, env: Optional[Environment] = None) -> None:
-        """Execute an effect expression.
-
-        Args:
-            expr: The effect expression to execute
-            env: Optional lexical environment for resolving local variables
-        """
-        self._env = env  # Store for use by effect handlers
-        try:
-            if not isinstance(expr, SList):
-                raise EvalError(f"Effect must be a list, got: {expr}")
-            if len(expr) == 0:
-                raise EvalError("Empty effect")
-
-            head = expr[0]
-            if not isinstance(head, Symbol):
-                raise EvalError(f"Expected effect name, got: {head}")
-
-            name = head.name
-            if name in self._effects:
-                self._effects[name](expr)
-            elif name in self._functions:
-                # Call user-defined function (for side effects)
-                self._predicates.eval(expr, env)
-            else:
-                raise EvalError(f"Unknown effect: {name}")
-        finally:
-            self._env = None
-
-    def _eval(self, expr: SExpr) -> Any:
-        """Evaluate a value expression using the current environment."""
-        return self._predicates.eval(expr, self._env)
-
-    def _exec_move(self, form: SList) -> None:
-        """(move OBJ DEST)
-
-        When moving the player to a room, this also triggers the room's
-        :on-enter behavior (if any), mirroring the behavior of "go" movement.
-        """
-        if len(form) != 3:
-            raise EvalError(f"'move' expects 2 arguments, got {len(form) - 1}")
-        obj = self._eval(form[1])
-        dest = self._eval(form[2])
-
-        # Track from_room if we're moving the player to a room
-        # self.state may be a GrueRuntime (which has these methods) or a plain state
-        player_name = getattr(self.state, "player_name", "@player")
-        from_room = None
-        is_room = getattr(self.state, "is_room", None)
-        get_loc = getattr(self.state, "get_object_location", None)
-        check_enter = getattr(self.state, "_check_room_on_enter", None)
-
-        if obj == player_name and dest and is_room and get_loc and check_enter:
-            if is_room(dest):
-                from_room = get_loc(player_name)
-
-        self.state.move_object(obj, dest)
-
-        # Trigger on-enter if we moved the player to a room
-        if from_room is not None and check_enter:
-            check_enter(dest, from_room, player_name)
-
-    def _exec_set(self, form: SList) -> None:
-        """(set @obj :prop value) - Set an object property.
-
-        Clojure-style property setter. Property must be a keyword.
-
-        Examples:
-            (set @microwave :timer 120)
-            (set @food :heat 5)
-        """
-        if len(form) != 4:
-            raise EvalError(
-                f"'set' expects 3 arguments: (set @obj :prop value), got {len(form) - 1}"
-            )
-        obj = self._eval(form[1])
-        prop_arg = form[2]
-        if not isinstance(prop_arg, Keyword):
-            raise EvalError(f"'set' property must be a keyword, got: {prop_arg}")
-        prop = prop_arg.name
-        value = self._eval(form[3])
-        self.state.set_object_property(obj, prop, value)
-
-    def _exec_inc(self, form: SList) -> None:
-        """(inc @obj :prop) or (inc @obj :prop amount)
-
-        Increment an entity property. Property must be a keyword.
-        """
-        if len(form) < 3 or len(form) > 4:
-            raise EvalError(
-                f"'inc' expects 2-3 arguments: (inc @obj :prop [amount]), got {len(form) - 1}"
-            )
-
-        obj = self._eval(form[1])
-        prop_arg = form[2]
-        if not isinstance(prop_arg, Keyword):
-            raise EvalError(f"'inc' property must be a keyword, got: {prop_arg}")
-        prop = prop_arg.name
-
-        amount = 1
-        if len(form) == 4:
-            amount = self._eval(form[3])
-
-        current = self.state.get_object_property(obj, prop)
-        self.state.set_object_property(obj, prop, current + amount)
-
-    def _exec_seq(self, form: SList) -> None:
-        """(seq EFFECT ...)"""
-        for effect in form.items[1:]:
-            self.execute(effect)
-
-    def _exec_when(self, form: SList) -> None:
-        """(when COND EFFECT)"""
-        if len(form) != 3:
-            raise EvalError(f"'when' expects 2 arguments, got {len(form) - 1}")
-
-        condition = form[1]
-        effect = form[2]
-
-        if self._eval(condition):
-            self.execute(effect)
-
-    def _exec_defn(self, form: SList) -> None:
-        """
-        (defn NAME (PARAMS) BODY)
-
-        Define a user function that can be called in expressions.
-
-        Example:
-            (defn at-lobby? () (= (loc PLAYER) LOBBY))
-            (defn door-open? (door) (not (has-flag door LOCKED)))
-        """
-        if len(form) != 4:
-            raise EvalError(
-                f"'defn' expects 3 arguments (name, params, body), got {len(form) - 1}"
-            )
-
-        # Extract function name
-        name_expr = form[1]
-        if not isinstance(name_expr, Symbol):
-            raise EvalError(f"'defn' name must be a symbol, got: {name_expr}")
-        name = name_expr.name
-
-        # Extract parameter list
-        params_expr = form[2]
-        if not isinstance(params_expr, SList):
-            raise EvalError(f"'defn' params must be a list, got: {params_expr}")
-        params: list[str] = []
-        for p in params_expr.items:
-            if not isinstance(p, Symbol):
-                raise EvalError(f"'defn' parameter must be a symbol, got: {p}")
-            params.append(p.name)
-
-        # Body is kept as-is (not evaluated until called)
-        body = form[3]
-
-        # Register in shared function dictionary as GrueFn
-        self._functions[name] = GrueFn(params=params, body=body)
-
-    def _exec_queue(self, form: SList) -> None:
-        """(queue EVENT) or (queue EVENT COUNTDOWN)
-
-        Event name is implicitly quoted if it's a symbol.
-        """
-        if len(form) < 2 or len(form) > 3:
-            raise EvalError(f"'queue' expects 1-2 arguments, got {len(form) - 1}")
-
-        # Implicitly quote symbol event names
-        event_arg = form[1]
-        if isinstance(event_arg, Symbol):
-            event = event_arg.name
-        else:
-            event = self._eval(event_arg)
-
-        countdown = None
-        if len(form) == 3:
-            countdown = self._eval(form[2])
-
-        self.state.queue_event(event, countdown)
-
-    def _exec_dequeue(self, form: SList) -> None:
-        """(dequeue EVENT)
-
-        Event name is implicitly quoted if it's a symbol.
-        """
-        if len(form) != 2:
-            raise EvalError(f"'dequeue' expects 1 argument, got {len(form) - 1}")
-
-        # Implicitly quote symbol event names
-        event_arg = form[1]
-        if isinstance(event_arg, Symbol):
-            event = event_arg.name
-        else:
-            event = self._eval(event_arg)
-
-        self.state.dequeue_event(event)
-
-    def _exec_take(self, form: SList) -> None:
-        """(take OBJ) - Move object to player's inventory."""
-        if len(form) != 2:
-            raise EvalError(f"'take' expects 1 argument, got {len(form) - 1}")
-
-        obj = self._eval(form[1])
-        # Move to player - state is the runtime which has player_name
-        player = getattr(self.state, "player_name", "@player")
-        self.state.move_object(obj, player)
 
 
 def get_builtin_functions() -> dict[str, GrueFn]:
@@ -3010,17 +2813,3 @@ def eval_predicate(
     evaluator = ExprEvaluator(state, functions)
     result = evaluator.eval(expr)
     return is_truthy(result)
-
-
-def execute_effect(expr: str | SExpr, state: MutableWorldState) -> None:
-    """
-    Convenience function to execute an effect expression.
-
-    Args:
-        expr: S-expression string or parsed expression
-        state: Mutable world state to modify
-    """
-    if isinstance(expr, str):
-        expr = parse(expr)
-    executor = EffectExecutor(state)
-    executor.execute(expr)

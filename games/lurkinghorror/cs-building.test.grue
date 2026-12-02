@@ -76,7 +76,7 @@
 )
 
 (test-group "freezing event"
-  :setup ((move @player @smith-st) (set @player :freeze-count 0) (queue freezing))
+  :setup ((move @player @smith-st) (set @player :freeze-count 0) (queue @freezing))
 
   (test "freezing advances when outside"
     (wait)
@@ -84,12 +84,12 @@
     (assert (> (:freeze-count @player) 0)))
 
   (test "freezing dequeues when player goes inside then events process"
-    :setup ((move @player @smith-st) (set @player :freeze-count 2) (queue freezing 0))
+    :setup ((move @player @smith-st) (set @player :freeze-count 2) (queue @freezing 0))
     (go :direction south)
     (assert (loc? @player @comp-center)))
 
   (test "freezing event dequeues when player is inside"
-    :setup ((move @player @comp-center) (set @player :freeze-count 2) (queue freezing 0))
+    :setup ((move @player @comp-center) (set @player :freeze-count 2) (queue @freezing 0))
     (wait)
     (assert (= (:freeze-count @player) 0))
     (assert (not (queued? freezing))))

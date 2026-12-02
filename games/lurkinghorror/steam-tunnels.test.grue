@@ -163,7 +163,7 @@
 )
 
 (test-group "steam kills rats"
-  :setup ((move @player @tunnel-west) (move @rats @tunnel-west) (set @pressure-valve :open false) (queue rats-go-away))
+  :setup ((move @player @tunnel-west) (move @rats @tunnel-west) (set @pressure-valve :open false) (queue @rats-go-away))
 
   (test "valve kills rats and spawns dead rat"
     :setup ((set @pressure-valve :open true))

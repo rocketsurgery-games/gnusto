@@ -28,10 +28,10 @@ _BROKEN = """
 # Fixed by re-queuing in the advancing branches (the chain idiom).
 _FIXED = _BROKEN.replace(
     '(set @p :comp-cnt 1) (narrate "page1")',
-    '(set @p :comp-cnt 1) (queue compulsion 1) (narrate "page1")',
+    '(set @p :comp-cnt 1) (queue @compulsion 1) (narrate "page1")',
 ).replace(
     '(set @p :comp-cnt 2) (narrate "page2")',
-    '(set @p :comp-cnt 2) (queue compulsion 1) (narrate "page2")',
+    '(set @p :comp-cnt 2) (queue @compulsion 1) (narrate "page2")',
 )
 
 # Fixed by queuing indefinitely (fires every turn until it dequeues itself).
