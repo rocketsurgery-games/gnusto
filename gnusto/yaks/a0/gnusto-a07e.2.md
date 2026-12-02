@@ -8,6 +8,7 @@ created: '2026-06-21T20:29:49Z'
 parent: gnusto-a07e
 depends_on:
 - gnusto-a07e.1
+- gnusto-0c74
 tags:
 - render
 - image
