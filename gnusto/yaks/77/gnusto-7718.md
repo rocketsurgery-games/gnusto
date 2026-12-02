@@ -1,7 +1,7 @@
 ---
 id: gnusto-7718
 title: Extract eval-level pytest cases into a shared golden table
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:25Z'
@@ -71,3 +71,15 @@ Evidence. Before: `uv run pytest -q` 889 passed, 6 skipped; `uv run grue-test . 
 After: `uv run pytest -q` 970 passed, 6 skipped (889 - 165 moved - 27 walkthrough + 273 conformance [272 cases + 1 hygiene test]); `uv run grue-test . -q` "All 720 tests passed" (693 + 27 walkthrough steps).
 Moved from pytest (tests deleted / still in file): test_expr.py 83 moved, 56 kept (of 139); test_grue_language.py 46 moved, 7 kept (of 53); test_sexpr.py 36 moved, 16 kept (of 52); test_walkthrough.py 27 -> deleted, ported to grue-test.
 Table: 272 cases, 39 tagged :quirk. By origin (grep -cE '^\(case "prefix/'): expr-derived 126, language-derived 55, sexpr-derived 38, new pins 53 (quirk/truthy/edge). Multi-assertion pytests became several cases, so case counts exceed moved-test counts.
+
+#### 2026-12-02T05:27:00Z
+
+*golden-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI1bXpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T05:27:00Z
+
+*golden-1 · kind: change · section: none*
+
+No user-facing change.
