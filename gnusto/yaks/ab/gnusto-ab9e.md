@@ -24,3 +24,9 @@ Also owns evaluate-once constants (spec §2): top-level `def` evaluated once at 
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T09:38:08Z
+
+*rust-port-planner*
+
+Claim: worker `engine-1` on `main`, landing 2fe7 then ab9e, one commit each. Evidence: suites green, frotz lint clean, trace diff against `~/.local/share/gnusto-traces/baseline-cdb3e2f` explained, and the spec's pending markers for this yak removed. Judge: coordinator.
