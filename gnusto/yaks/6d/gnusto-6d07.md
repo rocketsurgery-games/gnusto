@@ -1,7 +1,7 @@
 ---
 id: gnusto-6d07
 title: Port gnusto to Rust
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:24Z'
@@ -67,3 +67,9 @@ Decision: all new feature work moves to Rust (option A, made stricter: nothing n
 
 - Each open non-port yak gets a `depends_on` edge to the port yak that builds the code it touches, plus a note saying where it will be built.
 - The embedding API is deferred. It will look much like gnusto's own use of the runtime, with a different game interface. [gnusto-f27b](/gnusto/yaks/f2/gnusto-f27b.md) drops to p3 and no longer blocks anything.
+
+#### 2026-12-02T04:11:09Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
