@@ -94,3 +94,20 @@ Decision: quoted symbols become `sexpr.Symbol` (already an AST type, equal only 
 Decision: `?` is part of the name. params/let/for/match bindings keyed by exact spelling; `GrueFn.params`/`GrueBehavior.params`/`param_types` keep the `?`. Action bindings (?self ?actor ?with ?on ?in ?to ?topic ?direction ?value) read nil when unset; any other unbound name is `unbound`.
 Decision: typed behavior params are coerced at the action boundary (`GrueRuntime.do`): `:symbol` -> Symbol, `:string` -> str (so `(do @pc :login xyzzy)` still works), `@names` -> Entity. One place where the text/LLM interface (strings) meets the typed language.
 Decision: type errors / overflow are small EvalError subclasses (GrueTypeError, GrueOverflowError); the table driver maps by class. gnusto-ab9e generalizes error kinds.
+
+#### 2026-12-02T06:52:19Z
+
+*values-1*
+
+Done (commit follows). Evidence, on the final tree:
+- `uv run pytest -q`: 1043 passed, 6 skipped (base 970/6; +73 = the new eval-table cases and tests/grue/test_values.py).
+- `uv run grue-test . -q`: All 720 tests passed.
+- `uv run frotz lint games/lurkinghorror` and `games/zork1`: no lint issues (identical to base). `frotz reach` / `analyze` smoke runs give the same result as base.
+- Golden trace diff vs baseline-585a54a (6587 steps; compared against a full-state trace of HEAD so state is diffed field by field, not just by digest). Every difference, explained:
+  1. `state/objects/@mummified-hand/properties/last-pointed-room`: `"nil"` (string) -> `null`. 4481 steps (+ the state digest of those steps). LH's `:last-pointed-room nil` property list used to turn the symbol `nil` into the *string* "nil" (the `:symbols-are-strings` quirk); it is now a real nil. The only reader, lair.grue:920 `(not (= (loc @player) (:last-pointed-room ...)))`, is true either way (a room is never equal to nil or to "nil"). Behaviour unchanged.
+  2. `context` value `(death true)` / `(victory true)`: `"True"` (string) -> `true` (bool). 7 steps. Context values used to be stringified through `str(val)` for non-expression literals; they are now evaluated, so `true` is a boolean. The runtime's death/victory detection and the harness's `(death? ...)` accept exactly `true` now (the `"True"`/`"true"` string shims are gone).
+  No outcome, output text, effects, redirects or event firing changed on any step. Entities need no trace change: the encoder now tags real `Entity` values instead of `@`-strings, producing identical JSON.
+- Game edits (same commit): 6 comparisons that matched an entity against a string, `(= ?target "@menu-box")` etc. in lurkinghorror/terminal-room.grue and alchemy.grue, now compare with the entity `@menu-box`. Nothing else in the games changed: no ALL-CAPS self-evaluation, no bool=int, no mixed ordering (0 hits, as the audit said). `?verb`/direction `?target` stay strings (the runtime passes verbs and directions as text) so `(= ?verb "go")` is unchanged. kitchen.grue `(= ?level 'warm)` works because `:symbol` params arrive as symbols (`do` coerces at the action boundary); `(do @pc :login xyzzy)` still gives `:string` params a string.
+- Conformance table: flipped every `:bool-is-int`, `:symbols-are-strings`, `:python-type-error`, `:bigint` case and dropped those tags; added cases for variadic `=`/`not=`/ordering, type errors, `i64` overflow (add/sub/mul/negate/div, read-time literal range), `?x` vs `x`, unset action bindings. Kept `:str-uses-python` (gnusto-5026) and `:self-evaluating-names` for the `@unknown` cases only (gnusto-ab9e: unknown-entity).
+Spec: dropped the five `(pending: gnusto-8e81)` markers in docs/grue-semantics.md. Docs: docs/grue.md, docs/conformance.md, tests/conformance/README.md and the translate-zil skill (new "Value types" section).
+Follow-ups (not done, other yaks): `@unknown` entities still evaluate to themselves (gnusto-ab9e); EffectInterpreter still does the in-quote `?var` substitution/evaluation (gnusto-70f5), adapted to Symbol/Entity but not removed; `str`/`join` still use Python formatting (gnusto-5026, next).
