@@ -30,3 +30,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `engine-1` on `main`, landing 2fe7 then ab9e, one commit each. Evidence: suites green, frotz lint clean, trace diff against `~/.local/share/gnusto-traces/baseline-cdb3e2f` explained, and the spec's pending markers for this yak removed. Judge: coordinator.
+
+#### 2026-12-02T09:40:29Z
+
+*engine-1*
+
+Start (queued behind 2fe7): Wed Dec  2 09:40:29 UTC 2026; toplevel: /Users/joel/Library/Application Support/delta/worktrees/1xh776pqs384/gnusto; base cdb3e2f
