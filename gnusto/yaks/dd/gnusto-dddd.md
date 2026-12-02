@@ -1,7 +1,7 @@
 ---
 id: gnusto-dddd
 title: 'Delete dead Python before the port: frotz/deferred, unused deps'
-status: shaving
+status: shorn
 type: task
 priority: 3
 created: '2026-12-02T03:20:28Z'
@@ -42,3 +42,15 @@ Evidence:
 uv run pytest -q         -> 889 passed, 6 skipped
 uv run grue-test . -q    -> All 693 tests passed
 ```
+
+#### 2026-12-02T04:33:14Z
+
+*rust-port-planner · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T04:33:14Z
+
+*rust-port-planner · kind: change · section: none*
+
+No user-facing change.
