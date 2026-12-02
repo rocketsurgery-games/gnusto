@@ -25,3 +25,10 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `analysis-1` on `rust-port`, in a new `crates/grue-analysis`. Evidence: per module, Rust output identical to Python on every game (reduce: the test_reduce cases as golden pairs; lint/mapgraph/render: CLI output fixtures from `frotz lint/map/render`). `scripts/check` green. Judge: coordinator.
+
+#### 2026-12-02T13:14:09Z
+
+*analysis-1*
+
+Start: Wed Dec  2 13:14:09 UTC 2026 in /Users/joel/Library/Application Support/delta/worktrees/19ryhw35t2x8/gnusto, branch rust-port at 49284fa.
+Plan: crates/grue-analysis, src/reduce.rs; Reducer owns a clone of the world interner (outputs resolve through Reducer::names). Golden: scripts/analysis_fixtures.py dumps the test_reduce cases (input defs/expr/max_depth -> to_string + stats) plus every behavior/event/function body reduced for every game.
