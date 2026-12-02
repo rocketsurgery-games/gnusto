@@ -59,3 +59,9 @@ Plan / Decisions (recorded early, will repeat in the summary):
 - Decision: queue/dequeue take an entity: (queue @dam-flood 2) (spec: events are entities). `queued?` left as is (accepts symbol or entity) - follow-up.
 - Decision: set-prop is deleted (it was an alias of set; 8 sites in kitchen.grue).
 - Scope note: pick-direction (elevator.grue) mutates inline. With move/set/inc as pure constructors an inline (set ...) would silently be a no-op, so it blocks me: I make it a pure (pick-direction) returning the direction and thread it into the effects. Remaining inline-mutation machinery (allow_mutations, EffectExecutor) is left to gnusto-2fe7 except that ExprEvaluator no longer dispatches move/set/inc to inline mutators.
+
+#### 2026-12-02T09:08:10Z
+
+*effects-1*
+
+Milestone 2: runtime (effects.py, errors.py, EffectInterpreter on typed values), codemod over 39 game files + builtins.grue, pick-direction -> pure next-direction in elevator.grue. grue-test . : 720/720. Still to do: trace diff, pytest fixups, frotz/reduce/lint/render, docs, conformance cases.
