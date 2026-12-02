@@ -42,3 +42,14 @@ Start (queued behind 2fe7): Wed Dec  2 09:40:29 UTC 2026; toplevel: /Users/joel/
 *engine-1*
 
 Milestone 0: yak 1 landed as 4e32cab. Starting 2: audit of raise sites/EvalError usages done; design = GrueError root with ClassVar kind, one subclass per spec kind, ActionResult.error_kind, trace error field = kind, depth counter in call_fn + high python recursion limit, constants evaluated in GrueRuntime.__init__ in definition order, @name checked against world (unknown-entity).
+
+#### 2026-12-02T10:40:25Z
+
+*engine-1*
+
+Design (survey done, before coding):
+- Decision: keep the root class name `EvalError` (tests/grue/test_save.py, owned by save-1, imports it) but make it kind-bearing: `EvalError.kind` is a ClassVar, one subclass per spec kind, and `EvalError` itself can no longer be raised bare. The 126 `raise EvalError("...")` sites become specific classes.
+- Decision: special-form shape errors fold into the closed set: wrong count = `arity`, wrong piece type = `type-error`; calling a non-function / evaluating `()` = `type-error`; `Unknown function` = `unbound`. The table kinds `syntax-error` and `eval-error` go away; `div-zero` is renamed `div-by-zero` (spec).
+- Decision: a redirect loop / too many redirects is `recursion-limit`; a malformed redirect action, a body that is not an effect list, or a missing body is `bad-effect`.
+- Decision: REPL usage errors (`ReplError(EvalError)`, kind `repl-error`) are front-end only, outside spec section 8, because the save test needs `EvalError`.
+- `@name` unknown -> `unknown-entity` via `WorldState.has_entity` (rooms, objects, events, and the engine pseudo-entity `@movement`). Game code that referenced undefined entities (`@key-1..4`, `@maint-descend`) is fixed.
