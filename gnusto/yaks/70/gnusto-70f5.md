@@ -1,7 +1,7 @@
 ---
 id: gnusto-70f5
 title: 'Effects as constructor calls: (effects (move ...) (success)), no quoted effect lists'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:26Z'
@@ -28,3 +28,9 @@ Per [docs/grue-semantics.md](code:docs/grue-semantics.md) §6, decided on [gnust
 - `grue-test . -q` passes everywhere, and pytest passes.
 - `frotz lint` is clean on every game.
 - The trace diff ([gnusto-cb68](/gnusto/yaks/cb/gnusto-cb68.md)) before and after shows outcomes, output and state unchanged on every step; only the internal effect encoding differs.
+
+#### 2026-12-02T07:35:19Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
