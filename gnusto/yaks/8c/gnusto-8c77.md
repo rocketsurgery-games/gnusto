@@ -7,6 +7,7 @@ priority: 3
 created: '2026-02-24T12:00:00Z'
 depends_on:
 - gnusto-6ba8
+- gnusto-54d5
 ---
 
 A map that builds as the player explores. Lives in the left sidebar (or expands to
