@@ -15,11 +15,22 @@ reduce (``fixtures/reduce/``)
     reduce (behaviors, events, defaults, functions, victory, defeat), reduced
     in order by one shared ``Reducer`` as frotz does, with the cumulative
     counters after each.
+
+lint (``fixtures/lint/``)
+    ``cases.json``: lint sources (the cases of ``tests/grue/test_lint.py`` plus
+    cases for every lint rule) with the exact ``frotz lint`` text and failure
+    status for ``--strict`` off and on. ``games.json``: ``frotz lint`` run
+    through ``frotz.cli.main`` on every directory under ``games/``: stdout and
+    exit status for both ``--strict`` settings.
 """
 
+import contextlib
+import io
 import json
+import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from grue import load_grue
@@ -34,6 +45,16 @@ OUT = ROOT / "crates" / "grue-analysis" / "tests" / "fixtures"
 
 def game_dirs() -> list[Path]:
     return sorted(d for d in GAMES.iterdir() if d.is_dir() and any(d.glob("*.grue")))
+
+
+@contextlib.contextmanager
+def chdir(path):
+    old = os.getcwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(old)
 
 
 def write_json(path: Path, data) -> None:
@@ -306,12 +327,215 @@ def gen_reduce(dirs: list[Path]) -> str:
     return f"reduce: {len(REDUCE_CASES)} cases, {bodies} bodies in {len(dirs)} games"
 
 
+# --- lint -------------------------------------------------------------------
+
+_LINT_BROKEN = """
+(world :name "t" :player @p)
+(room @r :description "R")
+(object @p :location @r :properties (:comp-cnt 0))
+(object @paper :location @r
+  :behaviors (:read (fn () (effects (queue @compulsion 2) (success)))))
+(event compulsion :location @r
+  :on-turn (condp = (:comp-cnt @p)
+    0 (effects (set @p :comp-cnt 1) (narrate "page1") (success))
+    1 (effects (set @p :comp-cnt 2) (narrate "page2") (success))
+    (effects (dequeue @compulsion) (success))))
+"""
+_LINT_FIXED = _LINT_BROKEN.replace(
+    '(set @p :comp-cnt 1) (narrate "page1")',
+    '(set @p :comp-cnt 1) (queue @compulsion 1) (narrate "page1")',
+).replace(
+    '(set @p :comp-cnt 2) (narrate "page2")',
+    '(set @p :comp-cnt 2) (queue @compulsion 1) (narrate "page2")',
+)
+_LINT_BAD_WRITES = """
+(world :name "t" :player @p)
+(room @r :description "R")
+(object @p :location @r :properties (:comp-cnt 0))
+(object @npc :location @r :properties (:person true))
+(object @door :location @r :properties (:openable true)
+  :behaviors (:kick (fn () (effects (set ?self :dented true) (success)))))
+(event surprise :location @r
+  :on-turn (effects (set @npc :invisible true) (success)))
+"""
+_LINT_READ_WORLD = """
+(world :player @p)
+(room @r :description "r")
+(object @p :location @r)
+(object @a :location @r :properties (:open true)
+  :behaviors (:look (fn () (success (str %s)))))
+(object @b :location @r :properties (:open false))
+"""
+
+LINT_CASES: list[tuple[str, str]] = [
+    ("events: broken chain", _LINT_BROKEN),
+    ("events: self requeue", _LINT_FIXED),
+    ("events: indefinite queue", _LINT_BROKEN.replace("(queue @compulsion 2)", "(queue @compulsion)")),
+    ("events: negative countdown", _LINT_BROKEN.replace("(queue @compulsion 2)", "(queue @compulsion -1)")),
+    ("events: computed countdown", _LINT_BROKEN.replace("(queue @compulsion 2)", "(queue @compulsion ?n)")),
+    ("events: never queued", _LINT_BROKEN.replace("(queue @compulsion 2)", "(success)")),
+    (
+        "events: queued only from victory",
+        _LINT_BROKEN.replace("(queue @compulsion 2)", "(success)")
+        + "(victory :when (queue @compulsion 3))",
+    ),
+    (
+        "events: one finite site among indefinite",
+        _LINT_BROKEN
+        + "(object @pen :location @r :behaviors (:read (fn () (queue @compulsion))))",
+    ),
+    (
+        "events: counter not advanced",
+        _LINT_BROKEN.replace("(set @p :comp-cnt 1)", "(set @p :other 1)").replace(
+            "(set @p :comp-cnt 2)", "(set @p :other 2)"
+        ),
+    ),
+    ("writes: undeclared", _LINT_BAD_WRITES),
+    (
+        "writes: declared and implied",
+        """
+(world :name "t" :player @p)
+(room @r :description "R")
+(object @p :location @r)
+(object @door :location @r :properties (:openable true :dented false)
+  :behaviors (:kick (fn () (effects (set ?self :dented true) (set ?self :open true) (success)))))
+""",
+    ),
+    (
+        "writes: implied by flag, falsy capability, inc and dec",
+        """
+(world :name "t" :player @p)
+(room @r :description "R" :flags (lightable))
+(object @p :location @r)
+(object @coat :location @r :flags (wearable) :properties (:openable false)
+  :behaviors (:wear (fn () (effects (set ?self :worn true) (inc ?self :open 1) (dec @r :lit 1) (dec @r :zap 1) (success)))))
+""",
+    ),
+    (
+        "writes: unresolvable targets skipped",
+        """
+(world :name "t" :player @p)
+(room @r :description "R")
+(object @p :location @r)
+(object @thing :location @r
+  :behaviors (:zap (fn () (effects (set ?actor :zapped true) (set @nowhere :x 1) (success)))))
+""",
+    ),
+    (
+        "writes: owner scoped, duplicates reported once, nested defn and exit when",
+        """
+(world :name "t" :player @p)
+(room @r :description "R"
+  (defn helper () (set ?self :helped true))
+  :exits ((north :to @r :when (set ?self :gated true))))
+(object @p :location @r)
+(object @box :location @r
+  :description (fn () (set ?self :d 1))
+  (def shared '(set @p :nope 1))
+  :behaviors (:look (fn () (effects (set ?self :a 1) (set ?self :a 2) (set @p :a 3)))))
+(defn free-fn () (set ?self :ignored 1))
+(default poke (set ?self :ignored 1))
+""",
+    ),
+    ("reads: literal", _LINT_READ_WORLD % "(:locked @b)"),
+    ("reads: self", _LINT_READ_WORLD % "(:locked ?self)"),
+    ("reads: declared", _LINT_READ_WORLD % "(:open @a)"),
+    ("reads: default given", _LINT_READ_WORLD % "(:locked @b false)"),
+    ("reads: actor", _LINT_READ_WORLD % "(:locked ?actor)"),
+    ("reads: map", _LINT_READ_WORLD % "(:locked {:locked 1})"),
+    ("reads: room property", _LINT_READ_WORLD % "(:dark @r)"),
+    (
+        "refs: unknown evaluated and quoted",
+        """
+(world :player @p)
+(room @r :description "r")
+(object @p :location @r)
+(def friends '(@alice @bob))
+(def boss @carol)
+(object @a :location @r
+  :behaviors (:look (fn () (effects (move @ghost @r) (move @ghost @r) (queue @tick 1) (redirect @movement :go "north") `(@quasi ,@dave)))))
+(event tick :on-turn (success))
+""",
+    ),
+    (
+        "refs: all known",
+        """
+(world :player @p)
+(room @r :description "r")
+(object @p :location @r)
+(event tick :on-turn (move @p @r))
+(victory :when (= (:location @p) @r))
+""",
+    ),
+    (
+        "mixed: errors and warnings together",
+        _LINT_BAD_WRITES
+        + "(def friends '(@alice))\n"
+        + "(object @paper :location @r :behaviors (:read (fn () (queue @compulsion 2))))\n"
+        + "(event compulsion :on-turn (condp = (:comp-cnt @p) 0 (set @p :comp-cnt 1) (success)))\n",
+    ),
+]
+
+
+def run_frotz_lint(game: str, strict: bool) -> dict:
+    from frotz.cli import main as frotz_main
+
+    argv = ["lint", game] + (["--strict"] if strict else [])
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        status = frotz_main(argv)
+    assert err.getvalue() == "", err.getvalue()
+    return {"stdout": out.getvalue(), "status": status}
+
+
+def gen_lint(dirs: list[Path]) -> str:
+    from grue.lint import lint_world
+
+    cases = []
+    for name, source in LINT_CASES:
+        world = parse_grue(source)
+        findings = lint_world(world)
+        # Write the source to a temp file so the real CLI produces the text.
+        # Run from a scratch directory with a relative path, so a world
+        # without a :name prints the label ``case.grue``.
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            Path("case.grue").write_text(source, encoding="utf-8")
+            normal = run_frotz_lint("case.grue", False)
+            strict = run_frotz_lint("case.grue", True)
+        cases.append(
+            {
+                "name": name,
+                "source": source,
+                "findings": [
+                    [f.entity, f.severity, f.message] for f in findings
+                ],
+                "stdout": normal["stdout"],
+                "status": normal["status"],
+                "strict_stdout": strict["stdout"],
+                "strict_status": strict["status"],
+            }
+        )
+    write_json(OUT / "lint" / "cases.json", cases)
+
+    games = {}
+    with chdir(ROOT):
+        for d in dirs:
+            rel = f"games/{d.name}"
+            games[d.name] = {
+                "normal": run_frotz_lint(rel, False),
+                "strict": run_frotz_lint(rel, True),
+            }
+    write_json(OUT / "lint" / "games.json", games)
+    n_findings = sum(len(c["findings"]) for c in cases)
+    return f"lint: {len(cases)} cases ({n_findings} findings), {len(games)} games"
+
+
 def main() -> int:
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     dirs = game_dirs()
-    for line in [gen_reduce(dirs)]:
+    for line in [gen_reduce(dirs), gen_lint(dirs)]:
         print(line)
     return 0
 
