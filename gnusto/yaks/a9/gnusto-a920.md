@@ -1,7 +1,7 @@
 ---
 id: gnusto-a920
 title: 'grue-analysis: render manifest and briefs'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:35Z'
@@ -13,3 +13,9 @@ tags:
 ---
 
 Port `src/grue/render.py` (`build_render_manifest`, `assemble_brief`, `assemble_style`, `resolve_asset_key`, `lint_render`). Golden: `frotz render` output per game; `test_render.py` (64).
+
+#### 2026-12-02T13:06:36Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
