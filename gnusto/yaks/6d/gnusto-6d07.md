@@ -142,3 +142,22 @@ Batch 4 (the last Python prep):
 - `save-1`: [gnusto-24cf](/gnusto/yaks/24/gnusto-24cf.md), confined to `save.py`
 
 Both run on `main`, with no overlapping files. After this the Rust evaluator ([gnusto-f217](/gnusto/yaks/f2/gnusto-f217.md)) is unblocked.
+
+#### 2026-12-02T11:19:34Z
+
+*rust-port-planner*
+
+Batch 4 landed. Port prep ([gnusto-aef4](/gnusto/yaks/ae/gnusto-aef4.md)) is complete.
+
+- `save-1`: commit:88ab31d (fast-forward)
+- `engine-1`: commit:9508efa and commit:9141631 (rebased over the save landing with `yaks land`)
+- spec status: commit:7160c85
+
+`rust-port` is merged with `main` at bcd7b2a, gate green. Baseline: `~/.local/share/gnusto-traces/baseline-9141631`.
+
+Batch 5 (Rust core):
+
+- `core-1`: [gnusto-f217](/gnusto/yaks/f2/gnusto-f217.md) → [gnusto-e662](/gnusto/yaks/e6/gnusto-e662.md) → [gnusto-0183](/gnusto/yaks/01/gnusto-0183.md), plus a Rust conformance-table driver
+- `zilch-1`: [gnusto-01b9](/gnusto/yaks/01/gnusto-01b9.md) in `crates/zilch`
+
+`lm` ([gnusto-748d](/gnusto/yaks/74/gnusto-748d.md)) still waits on somation being attached to a thread.
