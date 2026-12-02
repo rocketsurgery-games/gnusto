@@ -25,3 +25,14 @@ This is the oracle every Rust crate is diffed against. Today `grue-test` asserti
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T04:33:56Z
+
+*rust-port-planner*
+
+Claim: worker `oracle-1` (Delta subthread), coordinated by `rust-port-planner`.
+
+- **Scope:** `src/grue/test/` (`cli.py`, `harness.py`, `dsl.py`) gets a `--trace DIR` option. A new `docs/conformance.md` documents the format. Python only, on `main`.
+- **Out of scope:** any change to Grue semantics or to test outcomes, and any edit to the games.
+- **Evidence:** `grue-test games/ --trace A` and `--trace B` produce byte-identical directories (`diff -r`). `grue-test . -q` still passes all 693. Attach one sample `.jsonl` (head) to the yak.
+- **Judge:** the coordinator re-runs both commands at landing.
