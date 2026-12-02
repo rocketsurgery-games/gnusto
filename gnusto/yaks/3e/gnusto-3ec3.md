@@ -9,7 +9,6 @@ parent: gnusto-aef4
 tags:
 - rust
 - lang
-needs: agent
 ---
 
 The value-semantics answer on [gnusto-8e81](/gnusto/yaks/8e/gnusto-8e81.md) widened the goal: use the port to make Grue's semantics sound and coherent on their own terms, so neither VM's quirks define the language.
@@ -90,3 +89,18 @@ Four decisions need you:
 2. agreed.
 3. Yup.
 4. Yup.
+
+#### 2026-12-02T04:51:48Z
+
+*rust-port-planner · kind: pickup*
+
+picked up
+
+Decision (Joel's answers to the four-part ask):
+
+1. **Effects are constructor calls (B).** `move`, `set`, `inc`, `queue`, ... are pure functions that return effect values. `(effects E ...)` builds a validated effect list with exactly one terminator. Quoted effect lists and in-quote substitution and evaluation go away. Rejected: quasiquote-only (A, noisy) and formalising the in-quote rule (C, keeps the heuristic).
+2. **`?` is part of the name (A).** `?x` and `x` are different variables. Only the action bindings (`?self`, `?actor`, `?with`, `?on`, `?in`, `?to`, `?topic`, `?direction`, `?value`) read as `nil` when unset; any other unbound name is an error. Rejected: `?` reserved for action bindings (B, a large rewrite for no semantic gain).
+3. **A real map literal `{:k v}`.** Keyword lists stop working as maps.
+4. **Undeclared property reads are errors** unless a default is given: `(:p @obj default)`.
+
+The rest of the draft follows from "Clojure-like and sound" with no open choices. The spec goes into the code repo as `docs/grue-semantics.md`.
