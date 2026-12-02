@@ -83,3 +83,9 @@ moved: shaving -> shorn
 *golden-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T05:27:35Z
+
+*rust-port-planner · kind: landed · commit: 585a54ace0fb53f6df08fb8cad814804361e0cee · source: b0c29212e51b784da9900e3f53e166f60faf9c85 · branch: main*
+
+landed: [585a54a](https://github.com/rocketsurgery-games/gnusto/commit/585a54ace0fb53f6df08fb8cad814804361e0cee) gnusto-7718: extract eval-level cases into tests/conformance golden table; port walkthrough to grue-test
