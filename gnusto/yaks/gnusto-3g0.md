@@ -13,3 +13,9 @@ The decomposer misses preconditions when behaviors check action arguments like (
 1. Filter achievers more precisely - don't match None values when we have specific targets
 2. Track action argument constraints - when (= ?arg @foo) appears, infer held? @foo
 3. Deeper conditional analysis - extract actual required values from cond branches
+
+#### 2026-12-02T03:49:48Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Build it in Rust on the ported backward analyzer [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md).
