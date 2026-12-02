@@ -12,6 +12,7 @@ depends_on:
 - gnusto-8e81
 - gnusto-ab9e
 - gnusto-3ec3
+- gnusto-70f5
 tags:
 - rust
 ---
