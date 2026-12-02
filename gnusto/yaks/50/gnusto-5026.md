@@ -36,3 +36,17 @@ Claim: worker `values-1` (Delta subthread) takes the values arc on `main` in ord
 *values-1*
 
 Start: Wed Dec  2 06:14:38 UTC 2026 · toplevel /Users/joel/Library/Application Support/delta/worktrees/xs9wtjyt6qaj/gnusto · worker values-1 on main @ 585a54a (works after the earlier yaks in the arc: 8e81 -> 5026 -> 024c -> 3e7e)
+
+#### 2026-12-02T06:57:35Z
+
+*values-1*
+
+Decision: one printer in `grue.values` (`display(v)` / `readable(v)`, both over `type_name`), used everywhere a value becomes text: `str`/`join`/output effects/`:description`/`:ldesc` results/blocked-message extraction = display; the new `pr-str`, `print`, REPL results, `effects_applied` descriptions, agent debug lines = readable. Collections always print elements readable. Replaced the three ad-hoc formatters (`str()` calls, `repl._format_value`, `ExprEvaluator._print_value`); `print` no longer inspects world state (it used to print `@room (room)` / object locations; nothing used it).
+Decision: added `(pr-str ...)` (Clojure name) so the readable mode is reachable from Grue and testable in the conformance table. Not in the yak text, tiny, and the table needs it.
+Done (commit follows). Evidence, final tree:
+- `uv run pytest -q`: 1051 passed, 6 skipped.
+- `uv run grue-test . -q`: All 720 tests passed.
+- `frotz lint` on lurkinghorror and zork1: no lint issues.
+- Table: the six `:str-uses-python` quirk cases flipped (and the tag retired); 25 new `str/` `join/` `pr-str/` cases (nil, bools, ints, keywords, symbols, entities, nested lists, escaping, function, no-args).
+- Trace diff vs baseline (full-state), differences added by THIS yak on top of gnusto-8e81's: only `effects_applied` descriptions, 354 result entries + 112 per-turn entries: `set @x locked = False` -> `= false` (and `True` -> `true`). Cause: those strings interpolated the value with Python formatting; they now use the readable printer. Nothing else moved: no output text, outcome, context or state difference. The 40 `str` calls in the games are all on integers/strings (confirmed by the trace: zero output-text diffs). No test or consumer matches on the `= True`/`= False` text.
+Spec: dropped the `(pending: gnusto-5026)` marker and added the str/pr-str sentence in docs/grue-semantics.md section 4. docs/grue.md: new "Printing" section with the display-vs-readable table, `str`/`pr-str`/`join` rows.
