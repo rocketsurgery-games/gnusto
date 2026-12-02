@@ -1,0 +1,353 @@
+; The Lurking Horror - walkthrough steps (ported from tests/test_walkthrough.py)
+;
+; One test per step of Doug Bolden's walkthrough (wyrmis.com), written for
+; `grue-test` so the Python and Rust implementations run the same steps. These
+; are short, mostly-independent steps: each begins from a fresh game and travels
+; to its starting point by player-accessible moves where that is cheap, and by
+; setup effects where the original pytest handed the player an item directly.
+; The full end-to-end path lives in walkthrough.test.grue.
+;
+; Differences from the pytest this replaced are listed in
+; tests/conformance/README.md ("Walkthrough port").
+;
+; Not ported (the pytest had empty stubs for them): Part 6 Steam Tunnels, Part 7
+; Maze, Part 8 Final Battle. walkthrough.test.grue covers them.
+
+; =============================================================================
+; ROUTES (action lists reused by several steps)
+; =============================================================================
+
+; terminal-room -> kitchen
+(def wt/to-kitchen
+  '((go :direction south)    ; cs-2nd
+    (go :direction west)))   ; kitchen
+
+; terminal-room -> aero-basement, by the stairs
+(def wt/to-aero-basement
+  '((go :direction south)    ; cs-2nd
+    (go :direction down)     ; comp-center
+    (go :direction down)     ; cs-basement
+    (go :direction west)))   ; aero-basement
+
+; terminal-room -> inf-1 (the west end of the infinite corridor)
+(def wt/to-inf-1
+  '((go :direction south)    ; cs-2nd
+    (go :direction down)     ; comp-center
+    (go :direction down)     ; cs-basement
+    (go :direction west)     ; aero-basement
+    (go :direction west)     ; aero-stairs
+    (go :direction up)       ; aero-lobby
+    (go :direction south)))  ; inf-1
+
+; Get the carton out of the fridge, heat the food, take the hot carton back.
+(def wt/heat-food
+  '((do @refrigerator :open)
+    (do @carton :take)
+    (do @microwave :open)
+    (do @carton :put @microwave)
+    (do @microwave :set-timer 300)
+    (do @microwave :close)
+    (do @microwave :start)))
+
+; Dip the mummified hand in the vat: the player is in the lab with the hand.
+(def wt/dip-hand-setup
+  '((move @mummified-hand @player)
+    (set @alchemy-lab :lit true)
+    (move @player @alchemy-lab)))
+
+; =============================================================================
+; PART 1: TERMINAL ROOM
+; =============================================================================
+
+(test "walkthrough-api-part1-initial-state"
+  (assert (player-at? @terminal-room)))
+
+(test "walkthrough-api-part1-hacker-present"
+  (assert (visible? @hacker)))
+
+(test "walkthrough-api-part1-pc-present"
+  (assert (visible? @pc)))
+
+(test "walkthrough-api-part1-room-has-description"
+  ; "" is truthy in Grue, so test the length rather than the string.
+  (assert (> (count (room-description)) 0)))
+
+(test "walkthrough-api-part1-examine-hacker"
+  (do @hacker :examine)
+  (assert (outcome? success))
+  ; (output? "") holds only when the action emitted some text.
+  (assert (output? "")))
+
+(test "walkthrough-api-part1-login-to-pc"
+  (do @pc :turn-on)
+  (assert (outcome? success)))
+
+; =============================================================================
+; PART 2: MASTER KEY
+; =============================================================================
+
+(test "walkthrough-api-part2-navigate-to-kitchen"
+  (go :direction south)
+  (assert (outcome? success))
+  (assert (player-at? @cs-2nd))
+  (go :direction west)
+  (assert (outcome? success))
+  (assert (player-at? @kitchen)))
+
+(test "walkthrough-api-part2-food-from-fridge"
+  (run wt/to-kitchen)
+  (do @refrigerator :open)
+  (assert (outcome? success))
+  (assert (visible? @carton))
+  (do @carton :take)
+  (assert (outcome? success))
+  (assert (held? @carton)))
+
+(test "walkthrough-api-part2-heat-food-in-microwave"
+  (run wt/to-kitchen)
+  (do @refrigerator :open)
+  (do @carton :take)
+  (do @microwave :open)
+  (do @carton :put @microwave)
+  (assert (outcome? success))
+  (do @microwave :set-timer 300)
+  (assert (outcome? success))
+  (do @microwave :close)
+  (do @microwave :start)
+  (assert (outcome? success))
+  (advance 10)
+  (assert (>= (prop @chinese-food heat) 12)))
+
+(test "walkthrough-api-part2-master-key-trade"
+  (run wt/to-kitchen)
+  (run wt/heat-food)
+  (advance 10)
+  ; Take the hot food and go back to the hacker.
+  (do @microwave :open)
+  (do @carton :take)
+  (go :direction east)
+  (go :direction north)
+  (do @hacker :ask-about @keyring)
+  (assert (outcome? success))
+  (do @hacker :trade @carton @master-key)
+  (assert (outcome? success))
+  (do @hacker :give @carton)
+  (assert (outcome? success))
+  (assert (held? @master-key)))
+
+; =============================================================================
+; PART 3: BASEMENT
+; =============================================================================
+
+; Regression for gnusto-f95a.1: the elevator used to soft-lock once its doors
+; opened (a fired one-shot was never dequeued, so the doors never shut). Fixed by
+; the ZIL-faithful queue contract (gnusto-aab0).
+(test "walkthrough-api-part3-ride-elevator-to-basement"
+  (go :direction south)
+  (assert (player-at? @cs-2nd))
+  (do @down-button :push)
+  (assert (outcome? success))
+  ; The car arrives at floor 2 and its doors open (no soft-lock).
+  (until (:open @elevator-door-2) (wait))
+  ; Board, pick the basement, ride down.
+  (go :direction south)
+  (assert (player-at? @cs-elevator-room))
+  (do @basement-button :push)
+  ; The doors close, the car descends 2 -> 1 -> 0 and opens at the basement.
+  (until (:open @elevator-door-b) (wait))
+  (go :direction north)
+  (assert (player-at? @cs-basement)))
+
+(test "walkthrough-api-part3-reach-aero-basement"
+  (run wt/to-aero-basement)
+  (assert (player-at? @aero-basement))
+  (assert (visible? @forklift)))
+
+(test "walkthrough-api-part3-reach-infinite-corridor"
+  (run wt/to-inf-1)
+  (assert (player-at? @inf-1)))
+
+; The floor waxer patrols the corridor: wait for it to pass before each step.
+(test "walkthrough-api-part3-traverse-infinite-corridor"
+  (run wt/to-inf-1)
+  (until (loc? @player @inf-5)
+    (go :direction east)
+    (wait))
+  (assert (player-at? @inf-5))
+  (until (loc? @player @chemistry-bldg)
+    (go :direction south)
+    (wait))
+  (assert (player-at? @chemistry-bldg)))
+
+; =============================================================================
+; PART 4: CHEMISTRY LAB AND THE CEREMONY
+; =============================================================================
+
+(def wt/to-chemistry
+  '((go :direction south)
+    (go :direction down)
+    (go :direction down)
+    (go :direction west)
+    (go :direction west)
+    (go :direction up)
+    (go :direction south)))
+
+(test "walkthrough-api-part4-knock-on-alchemy-door"
+  (run wt/to-chemistry)
+  (until (loc? @player @inf-5)
+    (go :direction east)
+    (wait))
+  (until (loc? @player @chemistry-bldg)
+    (go :direction south)
+    (wait))
+  (do @alchemy-door :knock)
+  (assert (outcome? success))
+  ; The professor answers after three turns.
+  (advance 4)
+  (assert (player-at? @alchemy-dept))
+  (assert (visible? @professor)))
+
+(test "walkthrough-api-part4-professor-blocks-lab-without-note"
+  (run wt/to-chemistry)
+  (until (loc? @player @inf-5)
+    (go :direction east)
+    (wait))
+  (until (loc? @player @chemistry-bldg)
+    (go :direction south)
+    (wait))
+  (do @alchemy-door :knock)
+  (advance 4)
+  (go :direction south)
+  (assert (outcome? blocked)))
+
+(test "walkthrough-api-part4-show-note-to-professor"
+  (run wt/to-chemistry)
+  (until (loc? @player @inf-5)
+    (go :direction east)
+    (wait))
+  (until (loc? @player @chemistry-bldg)
+    (go :direction south)
+    (wait))
+  ; In the real game the note comes from the PC.
+  (move @note @player)
+  (do @alchemy-door :knock)
+  (advance 4)
+  (do @professor :show @note)
+  (assert (outcome? success))
+  (go :direction south)
+  (assert (outcome? success))
+  (assert (player-at? @alchemy-lab)))
+
+; =============================================================================
+; PART 5: THE HAND
+; =============================================================================
+
+(def wt/to-brown-top-floor
+  '((go :direction south)    ; cs-2nd
+    (go :direction down)     ; comp-center
+    (go :direction down)     ; cs-basement
+    (go :direction west)     ; aero-basement
+    (go :direction west)     ; aero-stairs
+    (go :direction up)       ; aero-lobby
+    (go :direction south)))  ; inf-1
+
+(test "walkthrough-api-part5-navigate-to-brown-building"
+  (run wt/to-brown-top-floor)
+  (until (loc? @player @inf-5)
+    (go :direction east)
+    (wait))
+  (until (loc? @player @nutrition-bldg)
+    (go :direction north)
+    (wait))
+  (go :direction down)     ; brown-tunnel
+  (go :direction se)       ; brown-basement
+  (go :direction up)       ; brown-building
+  (go :direction up)       ; brown-top-floor
+  (assert (player-at? @brown-top-floor)))
+
+(test "walkthrough-api-part5-roof-door-is-locked"
+  :setup ((move @player @brown-top-floor))
+  (do @roof-door :open)
+  (assert (outcome? blocked)))
+
+(test "walkthrough-api-part5-unlock-roof-door-with-master-key"
+  :setup ((move @master-key @player)
+          (move @player @brown-top-floor))
+  (do @roof-door :unlock @master-key)
+  (assert (outcome? success))
+  (do @roof-door :open)
+  (assert (outcome? success))
+  (go :direction west)
+  (assert (outcome? success))
+  (assert (player-at? @brown-roof)))
+
+(test "walkthrough-api-part5-reach-inside-dome"
+  :setup ((move @master-key @player)
+          (move @player @brown-top-floor))
+  (do @roof-door :unlock @master-key)
+  (do @roof-door :open)
+  (go :direction west)
+  (go :direction up)
+  (assert (player-at? @inside-dome))
+  ; The tub is scenery (not listed), so check it through an action.
+  (do @tub :examine)
+  (assert (outcome? success)))
+
+(test "walkthrough-api-part5-find-hand-in-tub"
+  :setup ((move @master-key @player)
+          (move @player @brown-top-floor))
+  (do @roof-door :unlock @master-key)
+  (do @roof-door :open)
+  (go :direction west)
+  (go :direction up)
+  (do @tub :search)
+  (assert (outcome? success))
+  (assert (output? "hand"))
+  (assert (loc? @mummified-hand @tub)))
+
+(test "walkthrough-api-part5-take-mummified-hand"
+  :setup ((move @master-key @player)
+          (move @player @brown-top-floor))
+  (do @roof-door :unlock @master-key)
+  (do @roof-door :open)
+  (go :direction west)
+  (go :direction up)
+  (do @tub :search)
+  (do @mummified-hand :take)
+  (assert (outcome? success))
+  (assert (held? @mummified-hand)))
+
+(test "walkthrough-api-part5-dip-hand-in-elixir"
+  :setup ((move @mummified-hand @player)
+          (set @alchemy-lab :lit true)
+          (set @professor :dead true)
+          (move @player @alchemy-lab))
+  (do @vat :put @mummified-hand)
+  (assert (outcome? success))
+  ; The animation event is queued.
+  (assert (queued? animate-hand)))
+
+(test "walkthrough-api-part5-hand-animates-after-dipping"
+  :setup ((move @mummified-hand @player)
+          (set @alchemy-lab :lit true)
+          (set @professor :dead true)
+          (move @player @alchemy-lab))
+  (do @vat :put @mummified-hand)
+  ; The animation takes three turns.
+  (advance 4)
+  (assert (:person @mummified-hand)))
+
+(test "walkthrough-api-part5-ring-goes-on-animated-hand"
+  :setup ((move @mummified-hand @player)
+          (set @mummified-hand :person true)
+          (move @ring @player))
+  (do @ring :put-on @mummified-hand)
+  (assert (outcome? success))
+  (assert (loc? @ring @mummified-hand)))
+
+(test "walkthrough-api-part5-ring-cannot-go-on-mummified-hand"
+  :setup ((move @mummified-hand @player)
+          (move @ring @player)
+          (set @mummified-hand :person false))
+  (do @ring :put-on @mummified-hand)
+  (assert (outcome? blocked)))
