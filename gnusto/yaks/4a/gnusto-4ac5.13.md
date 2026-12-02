@@ -8,6 +8,7 @@ created: '2026-06-21T00:10:00Z'
 parent: gnusto-4ac5
 depends_on:
 - gnusto-54d5
+- gnusto-f4f4
 ---
 
 Follow-on from [gnusto-4ac5.4](/gnusto/yaks/4a/gnusto-4ac5.4.md). The shipped pagination uses PROGRAMMATIC candidates
