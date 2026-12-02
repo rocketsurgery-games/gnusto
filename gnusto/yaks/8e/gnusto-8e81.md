@@ -123,3 +123,9 @@ moved: shaving -> shorn
 *values-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T07:35:21Z
+
+*rust-port-planner*
+
+Landed (coordinator): fast-forwarded `main` to commit:55d398b (8e81 commit:15ddefe, 5026 commit:e751718, 024c commit:61b867a, 3e7e commit:55d398b). Re-verified: pytest 1165 passed / 6 skipped, grue-test 720, frotz lint clean on LH, Zork and testgame. New trace baseline: `~/.local/share/gnusto-traces/baseline-55d398b`.
