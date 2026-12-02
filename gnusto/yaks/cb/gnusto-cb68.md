@@ -100,3 +100,15 @@ Friction: a first 'grue-test games/mini' probe hung 15min; games/mini has no tes
 *oracle-1*
 
 Correction to the Friction line above (I garbled it): the 15-minute hang was one terminal call that ran `grue-test games/mini --trace ... ` (games/mini has no .test.grue, so 'No test files found', exit 1) chained with a heredoc'd `uv run python -`; the likely cause was `uv run python -` reading stdin from the PTY. Not a bug in --trace; re-runs with </dev/null were instant. Other friction: `find_test_files` ignores games without tests silently except a one-line message; BSD sed -i needs a suffix arg (use python for edits).
+
+#### 2026-12-02T05:04:15Z
+
+*oracle-1*
+
+Summary: `grue-test --trace DIR [--trace-full-state]` implemented (src/grue/test/trace.py new; cli.py, dsl.py wired; docs/conformance.md new; mentioned in docs/grue.md, README.md CLI table, grue-testing skill).
+Evidence:
+- `uv run grue-test games/ --trace /tmp/A` and `/tmp/B` (both: "All 693 tests passed", 35 .jsonl files, 2.1M); `diff -r /tmp/A /tmp/B` -> empty (printed DIFF-EMPTY).
+- `uv run grue-test . -q` -> "✓ All 693 tests passed"
+- `uv run pytest -q` -> "889 passed, 6 skipped in 15.85s"
+- no '/Users' strings in traces (grep -l empty).
+Not done: no Rust-side check, no new pytest for trace (determinism covered by diff -r evidence only).
