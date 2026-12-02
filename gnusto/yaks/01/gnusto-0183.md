@@ -15,3 +15,9 @@ tags:
 ---
 
 Port `EffectInterpreter` (`expr.py:335-631`): terminator validation (exactly one), ordered application of mutations, output-effect collection, terminator kwargs → `context`. Effect heads parse into `enum Mutation` once; there is no string matching downstream.
+
+#### 2026-12-02T11:18:38Z
+
+*rust-port-planner*
+
+Scope note (coordinator): port `src/grue/effects.py` (typed effect and outcome values, `MutationKind`, `(effects ...)` validation) as a Rust `enum Mutation` and outcome types. Application to state belongs to the runtime yak; this yak covers construction and validation. Acceptance: the `effects/` cases in the conformance table.
