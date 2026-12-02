@@ -94,3 +94,9 @@ Decision: wait/advance record the DSL-returned result AND `turns` = per-turn lis
 Decision: files at DIR/<test path relative to cwd, no ..>.jsonl with .grue -> .jsonl; test_file field uses the same relative POSIX path. Canonical JSON = sort_keys, compact separators, ensure_ascii, "\n" newline forced.
 Decision: tracing is an optional TraceWriter passed through run_tests/TestRunner (zero behavior change when absent); new module src/grue/test/trace.py. Group tests are named "GROUP / TEST" in the trace (same as the report).
 Friction: a first 'grue-test games/mini' probe hung 15min; games/mini has no tests so it printed 'No test files found' only after... (actually timeout was my shell/uv call; re-run was instant). --trace-full-state is ~100KB/step on lurkinghorror (12MB for kitchen alone), so documented as single-file debugging only.
+
+#### 2026-12-02T05:04:09Z
+
+*oracle-1*
+
+Correction to the Friction line above (I garbled it): the 15-minute hang was one terminal call that ran `grue-test games/mini --trace ... ` (games/mini has no .test.grue, so 'No test files found', exit 1) chained with a heredoc'd `uv run python -`; the likely cause was `uv run python -` reading stdin from the PTY. Not a bug in --trace; re-runs with </dev/null were instant. Other friction: `find_test_files` ignores games without tests silently except a one-line message; BSD sed -i needs a suffix arg (use python for edits).
