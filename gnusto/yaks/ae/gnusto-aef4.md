@@ -20,3 +20,18 @@ Each cleanup is a language change: per AGENTS.md it gets discussed, documented i
 *rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-dddd · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T11:18:03Z
+
+*rust-port-planner*
+
+Port prep complete. Every rule in [docs/grue-semantics.md](code:docs/grue-semantics.md) is implemented in Python on `main` (status line updated in commit:7160c85).
+
+Landed: dead code (commit:d6e32c2), trace oracle (commit:8a9d24a), golden table (commit:585a54a), spec (commit:02a1a16), value types / printing / maps / undeclared reads (commit:15ddefe..commit:55d398b), effects as constructor calls (commit:cdb3e2f), lossless saves (commit:88ab31d), one effect engine (commit:9508efa), error kinds (commit:9141631).
+
+Final numbers on `main`:
+
+- pytest: 1364 passed, 6 skipped (889 at the start)
+- grue-test: 720
+- conformance table: 531 cases
+- frotz lint: clean on all games
