@@ -275,4 +275,21 @@ Tests and the conformance suite match on the kind, never on message text.
 
 Saving and loading is the identity on every value Grue can hold: types,
 keywords inside collections, empty maps and keyword-led lists all round-trip
-exactly. (pending: `gnusto-24cf`)
+exactly, as do the integers at both ends of the 64-bit range and strings with
+quotes, newlines and non-ASCII text.
+
+A save is a single `(save ...)` form in the language's own syntax. It is
+written with the readable printer (§4) and read back with the ordinary reader,
+as quoted data; a save has no syntax or parser of its own. It records every
+entity's location and property map, the event queue in firing order with each
+countdown (`nil` for indefinite), and optionally the agent's history and
+summaries. It carries a `:version`; a file of any other version is rejected
+(no migration), and so is a file that is not a well-formed save. A bad file is
+rejected before the running game is touched.
+
+Only data is saved: nil, booleans, integers, strings, keywords, symbols,
+entities, and lists and maps of those. A function, an effect, or a symbol or
+keyword the reader would not read back as itself is a `SaveError`, raised
+before anything is written; a save is never silently altered. The text is a
+function of the state alone (no timestamp), so saving, loading and saving again
+produces identical bytes.
