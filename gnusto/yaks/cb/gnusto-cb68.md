@@ -124,3 +124,9 @@ moved: shaving -> shorn
 *oracle-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T05:04:49Z
+
+*rust-port-planner · kind: landed · commit: 8a9d24aa19b5e94672754efd7dfb4e9105f98cad · source: 5df4c082888ecb9001739756b7746f204ba60740 · branch: main*
+
+landed: [8a9d24a](https://github.com/rocketsurgery-games/gnusto/commit/8a9d24aa19b5e94672754efd7dfb4e9105f98cad) gnusto-cb68: grue-test --trace: golden per-step JSONL trace with state digests; docs/conformance.md
