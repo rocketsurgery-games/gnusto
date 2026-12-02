@@ -11,6 +11,7 @@ depends_on:
 - gnusto-cb68
 tags:
 - rust
+needs: human
 ---
 
 Port the `grue-test` DSL, harness and CLI (`src/grue/test/`, ~1.8k lines) to a `grue-test` binary that emits the same `--trace` JSONL as Python, plus a script that runs both on every game and diffs the traces (the gate for every later merge of `main` into `rust-port`).
@@ -66,3 +67,14 @@ Decision: the conformance script compares the printed output as a set of per-sui
 Decision: the edge world's tests avoid two Python behaviours recorded below (so the diff can run), and `prop?`/`context?` with a list or map form compare as never-equal (Python compares an unevaluated SList to a value).
 Decision: message text of malformed-test failures that embeds Python reprs (`Symbol(quote)`, `[Symbol(a), ...]`) is not reproduced; those messages only appear in failure lists of tests that fail, and every real test passes. Messages that embed text the runtime owns were matched anyway (declared-property list, setup message).
 Python bugs found while diffing (asks on this yak): (1) a bare `(test)` nested in a `test-group` crashes the whole file with a host `IndexError` (`dsl.py:1023`), Rust reports the nested test as an error and continues; (2) a `:describe` behavior is evaluated through `_evaluate_behavior`, which applies its effect list: `get_room_description` on a room with `:describe` increments the player's `moves` (a query that mutates; Rust evaluates it purely); (3) `:on-enter` success counts a move in `_process_effect_list` and again in `_do_go`: one `go` into a room with a succeeding `:on-enter` adds 4 moves in Python (go 1, on-enter 1, plus two more through the room's `:describe`/effects path above: measured 4); Rust matches the first two (2 moves) and not the `:describe` one.
+
+#### 2026-12-02T17:32:12Z
+
+*runtime-1 · kind: ask · needs: human*
+
+asked: needs human
+
+Python bugs the Rust port deliberately does NOT copy, found while writing the edge-case diff (nothing in the 720 real tests hits them, so the traces are identical anyway). Lean on each, one line to flip:
+1. `(test)` with no name nested in a `(test-group ...)` crashes the whole test file in Python with a host `IndexError` (dsl.py:1023 `test_form[1]`; the rule is "no host exception is a Grue error"). Lean: fix Python to report it as a test error like a top-level `(test)` ("Test form too short"), as Rust does.
+2. `get_room_description` / `get_object_fdesc` evaluate a `:describe` behavior through `_evaluate_behavior`, which APPLIES its effect list (a query that mutates the world: a `:describe` that increments `moves` would change state every time a room is described; a bare `(room-description)` assert in a test would change the state digest). Lean: describing is pure; Python should evaluate the behavior without applying (Rust does). No game's :describe has mutations today, so this is latent.
+3. `moves` is counted twice for one `go` into a room whose `:on-enter` succeeds (`_do_go` increments, then the on-enter result goes through `_process_effect_list`, which increments again on success). Rust matches Python here (the edge world pins it: 2 moves), so this is a language-rule question: lean that a movement counts one move, and `:on-enter` is not a separate action. If you agree, fix Python first and Rust follows with a one-line change in `apply.rs`.
