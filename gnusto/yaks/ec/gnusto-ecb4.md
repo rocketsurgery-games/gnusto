@@ -1,7 +1,7 @@
 ---
 id: gnusto-ecb4
 title: grue-test runner and Python-vs-Rust conformance diff
-status: shaving
+status: shorn
 type: task
 priority: 1
 created: '2026-12-02T03:20:32Z'
@@ -78,3 +78,15 @@ Python bugs the Rust port deliberately does NOT copy, found while writing the ed
 1. `(test)` with no name nested in a `(test-group ...)` crashes the whole test file in Python with a host `IndexError` (dsl.py:1023 `test_form[1]`; the rule is "no host exception is a Grue error"). Lean: fix Python to report it as a test error like a top-level `(test)` ("Test form too short"), as Rust does.
 2. `get_room_description` / `get_object_fdesc` evaluate a `:describe` behavior through `_evaluate_behavior`, which APPLIES its effect list (a query that mutates the world: a `:describe` that increments `moves` would change state every time a room is described; a bare `(room-description)` assert in a test would change the state digest). Lean: describing is pure; Python should evaluate the behavior without applying (Rust does). No game's :describe has mutations today, so this is latent.
 3. `moves` is counted twice for one `go` into a room whose `:on-enter` succeeds (`_do_go` increments, then the on-enter result goes through `_process_effect_list`, which increments again on success). Rust matches Python here (the edge world pins it: 2 moves), so this is a language-rule question: lean that a movement counts one move, and `:on-enter` is not a separate action. If you agree, fix Python first and Rust follows with a one-line change in `apply.rs`.
+
+#### 2026-12-02T17:32:12Z
+
+*runtime-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAI-2CpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T17:32:12Z
+
+*runtime-1 · kind: change · section: none*
+
+No user-facing change.
