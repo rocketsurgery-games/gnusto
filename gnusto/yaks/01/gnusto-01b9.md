@@ -47,3 +47,9 @@ Decision: port zilch. Ports will carry on long after cutover, and a future zilch
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-02T11:18:43Z
+
+*rust-port-planner*
+
+Claim: worker `zilch-1` on `rust-port`, in a new `crates/zilch` crate only. Evidence: `scripts/check` green; Rust zilch output byte-identical to Python `zilch --stdout` on every ZIL source tree available (tests/zil fixtures plus any game `source/` dirs); `tests/zil` cases ported. Judge: coordinator.
