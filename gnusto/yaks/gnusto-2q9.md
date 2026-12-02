@@ -7,6 +7,7 @@ priority: 4
 created: '2026-01-17T23:42:42.527111-05:00'
 depends_on:
 - gnusto-ntr
+- gnusto-f217
 tags:
 - lang
 ---
