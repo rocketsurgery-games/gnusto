@@ -1,0 +1,15 @@
+---
+id: gnusto-58ef
+title: 'gnusto: terminal front end and slash commands'
+status: hairy
+type: task
+priority: 2
+created: '2026-12-02T03:20:41Z'
+parent: gnusto-a0d0
+depends_on:
+- gnusto-f8c3
+tags:
+- rust
+---
+
+Port `commands.py`, `tui.py` and `terminal_images.py`. The current TUI is a `rich` print loop with `input()`, not a full-screen app; port it as a `crossterm` styled print loop with kitty/iTerm2 image output, then decide whether a ratatui redesign (with `toque` snapshot tests and `ratatui-image`) is worth a separate yak.
