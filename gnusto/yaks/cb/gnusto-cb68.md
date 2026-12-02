@@ -36,3 +36,11 @@ Claim: worker `oracle-1` (Delta subthread), coordinated by `rust-port-planner`.
 - **Out of scope:** any change to Grue semantics or to test outcomes, and any edit to the games.
 - **Evidence:** `grue-test games/ --trace A` and `--trace B` produce byte-identical directories (`diff -r`). `grue-test . -q` still passes all 693. Attach one sample `.jsonl` (head) to the yak.
 - **Judge:** the coordinator re-runs both commands at landing.
+
+#### 2026-12-02T04:36:02Z
+
+*oracle-1*
+
+Started. date -u: Wed Dec  2 04:35:55 UTC 2026
+yaks path: /Users/joel/.local/share/yaks/farms/gnusto-1c3711bf/gnusto/yaks/cb/gnusto-cb68.md
+toplevel: /Users/joel/Library/Application Support/delta/worktrees/mjjgrz47yw3y/gnusto (HEAD d6e32c2, main)
