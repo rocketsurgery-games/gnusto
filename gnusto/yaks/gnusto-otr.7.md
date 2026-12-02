@@ -8,7 +8,6 @@ created: '2026-01-25T12:04:56.594422-05:00'
 parent: gnusto-otr
 depends_on:
 - gnusto-otr.14
-- gnusto-otr.15
 ---
 
 Find multiple winning/goal paths to show design alternatives.
