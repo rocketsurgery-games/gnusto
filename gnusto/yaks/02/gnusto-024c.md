@@ -1,0 +1,22 @@
+---
+id: gnusto-024c
+title: Real map literal {:k v}; keyword lists stop acting as maps
+status: hairy
+type: task
+priority: 2
+created: '2026-12-02T04:54:15Z'
+parent: gnusto-aef4
+tags:
+- rust
+- lang
+---
+
+Per [docs/grue-semantics.md](code:docs/grue-semantics.md) §5 (decided on [gnusto-3ec3](/gnusto/yaks/3e/gnusto-3ec3.md)):
+
+- the Python reader parses `{:k v ...}` into a map (odd form count is a reader error), and the printer prints it back
+- maps are insertion-ordered; `hash-map`, `get`, `get-in`, `assoc`, `assoc-in`, `dissoc`, `keys`, `vals`, `contains?` as in Clojure
+- `(:k m [default])` works on maps and entities only; on a list it is a `type-error` (the instrumented run found zero game uses of keyword lists as maps)
+- `set-in` and terminator `:context` take maps; convert the 47 `:context ((k v) ...)` sites in the games to `{:k v}`
+- frotz/lint/reduce/render walkers handle the map node
+
+Update `docs/grue.md` and drop the `(pending: ...)` markers in the spec.
