@@ -161,3 +161,22 @@ Batch 5 (Rust core):
 - `zilch-1`: [gnusto-01b9](/gnusto/yaks/01/gnusto-01b9.md) in `crates/zilch`
 
 `lm` ([gnusto-748d](/gnusto/yaks/74/gnusto-748d.md)) still waits on somation being attached to a thread.
+
+#### 2026-12-02T13:07:26Z
+
+*rust-port-planner*
+
+Batch 5 landed on `rust-port`:
+
+- `zilch-1`: commit:864c050 (fast-forward)
+- `core-1`: commit:445ec38, commit:616682b, commit:91b088c, merged as 49284fa
+
+Conformance is 530/530 in Rust. Follow-ups:
+
+- [gnusto-a65f](/gnusto/yaks/a6/gnusto-a65f.md): zilch TABLE property bug
+- [gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md): align Python with core-1's spec-gap leans, after Joel answers the ask on [gnusto-e662](/gnusto/yaks/e6/gnusto-e662.md)
+
+Batch 6:
+
+- `runtime-1`: [gnusto-190e](/gnusto/yaks/19/gnusto-190e.md) → [gnusto-6600](/gnusto/yaks/66/gnusto-6600.md) → [gnusto-ecb4](/gnusto/yaks/ec/gnusto-ecb4.md); the gate is a byte-identical trace diff over all 720 tests
+- `analysis-1`: [gnusto-94d6](/gnusto/yaks/94/gnusto-94d6.md) → [gnusto-d020](/gnusto/yaks/d0/gnusto-d020.md) → [gnusto-5759](/gnusto/yaks/57/gnusto-5759.md) → [gnusto-a920](/gnusto/yaks/a9/gnusto-a920.md)
