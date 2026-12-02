@@ -7,6 +7,7 @@ created: '2026-09-14T03:43:51Z'
 parent: gnusto-266.5
 depends_on:
 - gnusto-266.5.2
+- gnusto-43a5
 tags:
 - tooling
 ---
