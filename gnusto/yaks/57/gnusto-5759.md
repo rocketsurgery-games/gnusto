@@ -47,3 +47,9 @@ moved: shaving -> shorn
 *analysis-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T14:44:09Z
+
+*rust-port-planner*
+
+Landed (coordinator): `rust-port` fast-forwarded to commit:fc3caac, which carries 80c22a7, 06039c5, 167cdfb and fc3caac. Re-ran `scripts/check` on that tree: exit 0, 23 test-result lines with no failures.
