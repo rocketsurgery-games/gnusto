@@ -42,3 +42,17 @@ Claim: `rust-port-planner` (coordinator) does the audit itself and brings each d
 [semantics-draft](gnusto-3ec3/semantics-draft.md)
 
 [semantics-quirks-probe](gnusto-3ec3/semantics-quirks-probe.py)
+
+#### 2026-12-02T04:39:27Z
+
+*rust-port-planner*
+
+Audit draft written: [semantics-draft.md](gnusto-3ec3/semantics-draft.md). It's based on about 120 evaluator probes plus an instrumented run of all 693 tests ([probe script](gnusto-3ec3/semantics-quirks-probe.py)).
+
+The headline: the games barely depend on the Python quirks.
+
+- **No dependence at all:** ALL-CAPS self-evaluation, `bool`=`int`, mixed-type equality, and keyword-list maps (0 hits each).
+- **Easy to rewrite:** the effect-argument heuristic (18 hits) and inline mutation (15, all in one function, LH `pick-direction`).
+- **Test-only:** `EffectExecutor` is used only by test setup and the REPL.
+
+Most of the rules can therefore land as hard cutovers with tiny game diffs. The real design choices are in the ask.
