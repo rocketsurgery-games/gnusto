@@ -25,3 +25,9 @@ Implementation notes:
 - Build on existing backward.py constraint analysis
 - Format output as readable tree or DOT graph
 - Show bottlenecks (single required states)
+
+#### 2026-12-02T03:49:41Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. `frotz requires` already exists in Python, so this is partly done. What's left (a readable tree or DOT, bottleneck highlighting) gets built on the Rust backward analyzer [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md). Check what remains before picking it up.
