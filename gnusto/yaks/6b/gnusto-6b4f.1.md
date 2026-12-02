@@ -5,6 +5,8 @@ status: hairy
 type: task
 priority: 4
 created: '2026-07-12T18:51:05Z'
+depends_on:
+- gnusto-ecb4
 tags:
 - design
 ---
