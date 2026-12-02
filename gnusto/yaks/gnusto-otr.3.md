@@ -26,3 +26,9 @@ Implementation notes:
 - Find goal state via backward analysis
 - Identify which preconditions are not met
 - Suggest actions to unblock
+
+#### 2026-12-02T03:49:37Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Build it in Rust on the ported backward analyzer [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md).
