@@ -72,3 +72,9 @@ moved: shaving -> shorn
 *world-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-02T06:47:45Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:e678e8c into `rust-port` (merge d83256e; the worker had branched from 3fd38c4). I re-ran `scripts/check` on the merged tree: green, with world dumps identical for 4/4 games, 12 loader tests and 82 syntax tests. Next: the Rust evaluator waits on the Python semantics cleanups ([gnusto-f217](/gnusto/yaks/f2/gnusto-f217.md) deps).
