@@ -25,3 +25,9 @@ ACCEPTANCE:
 2. differential() against the kernel over all 8 corpus games in tests/frotz/corpus.py reports ZERO unsound disagreements. Over-approximation is allowed; a false NO is not.
 3. BOOKKEEPING_PROPS falls out as a computed result rather than a hand-coded constant.
 4. Measured state-count reduction on Mini, and on as much of Zork as finishes (baseline: 2000-state cap in ~42s without finishing).
+
+#### 2026-12-02T03:49:44Z
+
+*rust-port-planner*
+
+Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Build it in Rust on the ported kernel and differential harness [gnusto-43a5](/gnusto/yaks/43/gnusto-43a5.md). The Python corpus anchors carry over.
