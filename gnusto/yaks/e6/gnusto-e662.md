@@ -11,6 +11,7 @@ depends_on:
 - gnusto-5026
 tags:
 - rust
+needs: human
 ---
 
 Port the ~100 builtins (`expr.py` dispatch tables at `1018-1114`): arithmetic, comparison, collections (`list-set`, `cons`, `assoc-in`, `get-in`, keyword-list-as-map lookups), strings, `map`/`filter`/`reduce`, predicates. Every case in the golden eval table passes.
@@ -55,3 +56,17 @@ Decision: `MemoryWorld::room_description` returns the room's string `:ldesc`/`:d
 Decision: `desc`/`ldesc` evaluate a computed description in a fresh environment with only `?self` bound (Python used `parent=env`, leaking the caller's lexical variables into a description). Documented in `describe`.
 Decision: `print` has no stdout; it records readable lines retrievable with `Interp::take_output` (embedder-friendly, testable).
 Decision: Python's `inside?` depth cap of 10 is kept (documented), `visible?`/`loc`/... accept nil (an unset binding) and answer false/nil.
+
+#### 2026-12-02T12:57:35Z
+
+*core-1 · kind: ask · needs: human*
+
+asked: needs human
+
+Spec gaps found while porting (non-blocking: I went with the lean on each and kept going; please confirm or overrule, each is one line to flip):
+1. `nil` as the empty sequence in map/filter/remove/keep/reduce/some/every?/for/doseq/rest/nth/list-set. Spec section 5 says sequence functions accept nil; Python raises type-error for most. Lean: spec (Rust returns the empty result; `(nth nil 0)` is `index`, `(list-set nil 0 x)` is `index`). Option B: match Python.
+2. Bare names of builtins/global functions are values (`(map first xs)`, `(reduce + 0 xs)`), and a lexical function variable shadows a global of the same name in head position. Python: unbound for the first, global wins for the second. Lean: values and lexical shadowing (spec section 2 order). The conformance table does not pin either.
+3. A `nil` pattern in `match` matches nil (Python: never matches). Lean: matches.
+4. `(fn (x) a b)` wraps several body forms in `do` (Python silently drops all but the first). Lean: wrap.
+5. `desc`/`ldesc` evaluate in a fresh environment with only ?self (Python leaked the caller's lexical environment). Lean: fresh.
+6. Bare `score`/`moves` (Python's get_global reads them from the player) are not in the spec; the Rust port does not implement them. Lean: drop them (no game uses them: grep shows none).
