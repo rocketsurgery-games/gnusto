@@ -23,3 +23,9 @@ Open question this yak owns: how to reintroduce BOUNDED, ANALYZABLE variety so c
   - Frotz support for probabilistic transitions (bounded branching) if we keep any RNG.
 
 Concrete instance: [gnusto-6b4f.1](/gnusto/yaks/6b/gnusto-6b4f.1.md) (richer analyzable thief) is reparented under this. Cross-ref: [gnusto-5818](/gnusto/yaks/58/gnusto-5818.md) (defhazard design), the grue hazard event, and the LH freezing pattern.
+
+#### 2026-12-02T03:49:53Z
+
+*rust-port-planner*
+
+Port note: a design question, not code. Any answer that adds randomness to the language (seeded RNG, probabilistic transitions) is built in Rust ([gnusto-f4f4](/gnusto/yaks/f4/gnusto-f4f4.md), [gnusto-43a5](/gnusto/yaks/43/gnusto-43a5.md)). Pure game-content patterns don't need the runtime.
