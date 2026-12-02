@@ -1,7 +1,7 @@
 ---
 id: gnusto-aef4
 title: 'Port prep: conformance oracle and Python-ism cleanups on main'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:24Z'
@@ -35,3 +35,15 @@ Final numbers on `main`:
 - grue-test: 720
 - conformance table: 531 cases
 - frotz lint: clean on all games
+
+#### 2026-12-02T11:18:04Z
+
+*rust-port-planner · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-02T11:18:04Z
+
+*rust-port-planner · kind: change · section: changed*
+
+Grue's semantics are now defined by a written spec and implemented in Python: distinct value types, real maps, effects as constructor calls, one effect engine, closed error kinds and lossless saves.
