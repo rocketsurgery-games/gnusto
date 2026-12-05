@@ -43,3 +43,9 @@ Decision: goals include every victory (`--victory`, +`-q`), the docs/frotz.md go
 Decision: `parse_constraint_expr` and `requires()` live in this crate (library text, no CLI); parse-error text is translated from the Rust reader's wording to Python's for the messages a goal can reach (RPAREN token enum, `Unexpected '}'`, unterminated string position, integer range, map arity) in requires.rs `parse_error_text`, rather than changing grue-syntax's messages.
 Decision: Python crashes are not reproduced: `(= (f) (g))` victory comparison (RecursionError) yields no constraint; `>=` against a non-number is false instead of TypeError. The fixture goals avoid both.
 Decision: `ConstraintNode::children`/`ConstraintTree::nodes` added so the test can dump trees in creation order; engine-action preconditions are matched exhaustively on `EngineAction` and effect heads on `MutationKind` (take/set-in/inc/dec/expose listed as "not tracked", as in Python).
+
+#### 2026-12-05T04:52:41Z
+
+*static-1*
+
+Summary: crates/frotz-analysis gains backward.rs (Constraint/Op, ConstraintTree as an arena DAG, BackwardAnalyzer, build_victory/defeat_constraints, collect_constraint_refs/collect_navigation_refs) and requires.rs (`requires()` -> exact stdout/stderr/status, `parse_constraint_expr`). Evidence: scripts/check green; 14 synthetic worlds (114 goals) + 4 games (481 goals) = 595 `frotz requires` runs byte-identical to Python (stdout, stderr, status), plus victory/defeat trees node by node, tree satisfiability/unsatisfied leaves/state refs, collect_* refs and initial state identical. Python's hash-order nondeterminism is fixed to insertion order on both sides (see Decision above); Python unchanged.
