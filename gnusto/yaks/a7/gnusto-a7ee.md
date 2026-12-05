@@ -1,7 +1,7 @@
 ---
 id: gnusto-a7ee
 title: 'frotz: backward analyzer and requires'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:37Z'
@@ -49,3 +49,15 @@ Decision: `ConstraintNode::children`/`ConstraintTree::nodes` added so the test c
 *static-1*
 
 Summary: crates/frotz-analysis gains backward.rs (Constraint/Op, ConstraintTree as an arena DAG, BackwardAnalyzer, build_victory/defeat_constraints, collect_constraint_refs/collect_navigation_refs) and requires.rs (`requires()` -> exact stdout/stderr/status, `parse_constraint_expr`). Evidence: scripts/check green; 14 synthetic worlds (114 goals) + 4 games (481 goals) = 595 `frotz requires` runs byte-identical to Python (stdout, stderr, status), plus victory/defeat trees node by node, tree satisfiability/unsatisfied leaves/state refs, collect_* refs and initial state identical. Python's hash-order nondeterminism is fixed to insertion order on both sides (see Decision above); Python unchanged.
+
+#### 2026-12-05T04:52:41Z
+
+*static-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJzzCZIBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T04:52:41Z
+
+*static-1 · kind: change · section: none*
+
+No user-facing change.
