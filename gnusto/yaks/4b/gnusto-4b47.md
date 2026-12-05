@@ -47,3 +47,9 @@ Unblocked. Joel answered all six (e662) and all three (ecb4) questions. Scope: a
 *rust-port-planner*
 
 Unblocked. Joel answered all six questions on gnusto-e662 and all three on gnusto-ecb4. Align Python on main with the answers above, pin each with a conformance case, document in docs/grue-semantics.md, and rewrite walkthrough.test.grue's bare score use.
+
+#### 2026-12-05T03:47:38Z
+
+*rust-port-planner*
+
+Unblocked. Joel answered: gnusto-e662 (six decisions, recorded there) and gnusto-ecb4 (three decisions, recorded there). Python work scope: align expr.py, runtime.py, dsl.py and builtins.grue to those answers, pin each with a conformance case, update docs/grue-semantics.md, and rewrite walkthrough.test.grue's bare score use. The moves and describe fixes are the ecb4 follow-up.
