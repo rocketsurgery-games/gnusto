@@ -1,7 +1,7 @@
 ---
 id: gnusto-7602
 title: grue-repl in Rust
-status: shaving
+status: shorn
 type: task
 priority: 3
 created: '2026-12-02T03:20:33Z'
@@ -54,3 +54,15 @@ Friction (not fixed, not mine): three evaluator/reader message differences betwe
 Summary: crates/grue-repl (lib `Repl` + `grue-repl GAME` bin; rustyline on a TTY, plain lines with Python's `grue> ` prompt text otherwise; verified on a pty: editing, up-arrow history, Ctrl-D). Every command ported (quit help look inventory exits state reset go do wait/advance queues save load saves) plus the effect and expression fallback, event loop and victory/defeat messages. scripts/repl_fixtures.py + crates/grue-repl/tests/session.rs + scripts/check wiring; fixtures gitignored.
 Evidence: `scripts/check` exit 0 on the committed tree (full gate incl. trace conformance). `cargo test -p grue-repl -- --nocapture` last lines: `repl conformance: 11 sessions, 1562 lines, identical` / `test result: ok. 1 passed`. Sessions (output lines, exit status): testgame-tour 251/0, mini-win 70/0, endings 145/0, edge-actions 314/0, edge-events 177/0, zork1-tour 327/0, lurkinghorror-tour 274/0, amfv/bureaucracy/enchanter-noplayer 1/1 each (Python dies: no :player), missing-game 1/1; 316 stdin lines.
 grue-testing skill: not changed; grue-repl usage (piping scripts, (queues), (wait N), save slots under ~/.gnusto/saves) is identical in the Rust binary.
+
+#### 2026-12-05T05:23:58Z
+
+*repl-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJ4CoJIBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T05:23:58Z
+
+*repl-1 · kind: change · section: none*
+
+No user-facing change.
