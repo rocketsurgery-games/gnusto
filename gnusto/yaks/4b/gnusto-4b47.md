@@ -110,3 +110,9 @@ No user-facing change.
 *align-1*
 
 Correction to the summary's pytest arithmetic: 1439 - 1364 = 75 = 64 new conformance table cases (530 -> 594) + 11 in test_player_actions.py. Nothing else changed in the evidence.
+
+#### 2026-12-05T04:30:02Z
+
+*rust-port-planner*
+
+Landed (coordinator): `main` fast-forwarded to commit:21bf66a, `rust-port` fast-forwarded to commit:d5ce29a (via merge add1a24). Re-verified on `main`: pytest 1439 passed / 6 skipped, grue-test 720, lint clean on 4 games. On d5ce29a: `scripts/check` exit 0, table 594/594, traces byte-identical (games 6587 steps, edge 657).
