@@ -35,3 +35,9 @@ Unblocked. Joel answered: gnusto-e662 (six decisions, recorded there) and gnusto
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-05T04:00:14Z
+
+*rust-port-planner*
+
+Claim: worker `align-1`. Two commits: Python on `main` (the six gnusto-e662 decisions, the three gnusto-ecb4 fixes including the moves rule, a conformance case pinning each, docs), then the Rust follow-up on `rust-port` after merging `main` (drop the bare score/moves globals, moves counts player actions). The trace gate stays green. Judge: coordinator.
