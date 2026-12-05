@@ -37,3 +37,9 @@ start: Sat Dec  5 05:06:42 AM UTC 2026; toplevel /home/joel/src/rs/gnusto/.delta
 *harness-1*
 
 milestone 1: crates/gnusto lib compiles (state, blocks, results, scene, knowledge). Next: scripts/harness_fixtures.py + Rust conformance + ported unit cases. Decision: GameState inventory uses definition order (Python builds it from a set => hash order, nondeterministic); fixtures script patches Python to ordered. Decision: undescribed objects have description "" (Python None prints 'None' and crashes KnowledgeGraph.search); script patches get_object_description.
+
+#### 2026-12-05T05:28:47Z
+
+*harness-1*
+
+milestone 2: scripts/harness_fixtures.py (4 games, 726 scenarios, 8,000+ steps, 85k compared outputs) + tests/conformance.rs identical on first full run (one wording-only diff class: engine error text, masked per docs/conformance.md: kinds not wording). Ported unit tests: state (23), blocks (26), knowledge (29). Clippy/fmt clean. Remaining: scripts/check run, docs, summary.
