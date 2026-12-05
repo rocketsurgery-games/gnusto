@@ -1,7 +1,7 @@
 ---
 id: gnusto-6602
 title: 'frotz: reachability core (room graph, gated BFS, SCCs)'
-status: shaving
+status: shorn
 type: task
 priority: 3
 created: '2026-12-02T03:20:37Z'
@@ -43,3 +43,15 @@ Decision: petgraph is declared in the crate's Cargo.toml, not [workspace.depende
 Decision: dark_rooms follows Python truthiness of the room's `:lit` literal (false, 0, "", () are dark; no :lit = lit); flags (`:flags`) are not consulted, as in Python.
 Evidence: scripts/frotz_fixtures.py now also writes reach/<game>.json for every game directory that has .grue files (mini, testgame, zork1, lurkinghorror; amfv/bureaucracy/enchanter have no .grue yet): rooms, edges, barriers, dark rooms, per-room reach counts, and from the player's start under 3 gate states (open / ungated / every other barrier closed) reach sets, SCC partitions, and required barriers for every target. tests/reachability_conformance.rs: 4 games, 193 rooms, 130 required-barrier entries, 410 queries identical to Python (zork1: 110 rooms, 315 edges, 19 barriers; lurkinghorror: 71 rooms, 196 edges, 32 barriers).
 Evidence: tests/reachability.rs ports test_reachability.py (all 6 Python tests, plus unknown start, gate-state SCCs, a 20 000-room ring) = 10 tests; 1 doctest. Not wired into the kernel or any CLI. scripts/check green (3m25s), exit 0.
+
+#### 2026-12-05T04:35:02Z
+
+*explore-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJzxb5IBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T04:35:02Z
+
+*explore-1 · kind: change · section: none*
+
+No user-facing change.
