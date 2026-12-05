@@ -19,3 +19,9 @@ Port `state.py` (runtime → LLM context), the result → block mapping (`_block
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-05T04:58:32Z
+
+*rust-port-planner*
+
+Claim: worker `harness-1` on `rust-port`, in a new `crates/gnusto` (library only for now). Evidence: the state-extraction, result-to-block and knowledge-graph outputs are golden-identical to Python for scripted sessions on every game (`test_state`, `test_parse_only_blocks` and `test_knowledge` as fixtures). `scripts/check` green. Judge: coordinator.
