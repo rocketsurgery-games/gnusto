@@ -1,7 +1,7 @@
 ---
 id: gnusto-17dd
 title: Python skips multi-form entity-scoped defn silently; use the fn_body rule
-status: hairy
+status: shaving
 type: bug
 priority: 2
 created: '2026-12-05T04:30:02Z'
@@ -16,3 +16,9 @@ Found by `align-1` ([gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md)): an entity-sc
 Joel's rule (gnusto-e662, item 4): silently dropping forms is the worst option; multi-form bodies are an implicit `do`.
 
 Fix: Python's entity-scope builder uses the same `fn_body` rule. Add a conformance case (an entity-scoped multi-form `defn`) so both implementations are pinned, and make malformed scoped forms a load error rather than a silent skip.
+
+#### 2026-12-05T04:58:32Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
