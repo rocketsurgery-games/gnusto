@@ -186,3 +186,34 @@ Batch 6:
 *rust-port-planner*
 
 Batch 6 landed on `rust-port` (fast-forward to e45c131): runtime-1's runtime (f902c9b), saves (88ff135) and Rust grue-test with a byte-identical trace gate (e45c131); analysis-1's four analysis modules (fc3caac). The full gate passes on the branch. Open asks: the three Python-behaviour questions on gnusto-ecb4 (a bare `(test)` in a group; `:describe` applying effects; the `moves` counting rule).
+
+#### 2026-12-05T03:59:44Z
+
+*rust-port-planner*
+
+Recovery and integration (coordinator), after the thread moved to Joel's Linux machine.
+
+What I found:
+
+- This machine's Delta clone is **shallow**: it borrows objects from `/home/joel/src/rs/gnusto`, and older commits such as 616682b and bcd7b2a are not present. Its `rust-port` branch had been created fresh at 6fe66d7.
+- **My mistake from the previous session:** I had "fast-forwarded" `rust-port` to e45c131 (runtime-1) without noticing that e45c131 does not contain fc3caac (analysis-1); my ancestry check printed nothing and I missed it. So that move dropped the `grue-analysis` crate from the branch.
+- The bad turn on 2026-12-05 also wrote duplicate decision and pickup notes under a mis-set actor. I reverted those with `yaks undo` (6 commits) and redid the pickups cleanly.
+
+What I did:
+
+- Fetched every worker tip from `refs/delta/*` in the local repo. Both e45c131 and fc3caac have complete trees, and their common base is 49284fa.
+- Rebuilt `rust-port` = merge of e45c131 and fc3caac (clean), plus a cherry-pick of main's 7160c85 (91fbdde), plus an integration fix for the new `Interp` API (commit:b22a5c3), plus a no-content merge commit recording `main` as merged (b6fc63d).
+- Added the two commits with missing parents (864c050, 91b088c) to this clone's shallow file, so `git merge-base main rust-port` works (it is 7160c85).
+
+Evidence: `scripts/check` on the rebuilt tree exits 0.
+
+- eval table: 530/530
+- world dumps: 4 games
+- reduce: 74 cases and 1032 bodies
+- lint, map and render: identical to Python
+- zilch: 134 outputs
+- `[games] 36 trace files, 6587 steps, byte-identical`
+- `[edge] 621 steps, byte-identical`
+- `trace_conformance: ok`
+
+**Machine note:** this machine has no `uv` and no `pip`. I ran the gate with `uv` installed into a throwaway venv in the turn's scratch directory (`python3 -m venv`, then `pip install uv`). `somation` is not checked out here, so the `lm` yaks stay blocked.
