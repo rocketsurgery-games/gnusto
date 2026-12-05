@@ -41,3 +41,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `align-1`. Two commits: Python on `main` (the six gnusto-e662 decisions, the three gnusto-ecb4 fixes including the moves rule, a conformance case pinning each, docs), then the Rust follow-up on `rust-port` after merging `main` (drop the bare score/moves globals, moves counts player actions). The trace gate stays green. Judge: coordinator.
+
+#### 2026-12-05T04:06:01Z
+
+*align-1*
+
+Start: 2026-12-05T04:05Z (date -u); toplevel /home/joel/src/rs/gnusto/.delta/worktrees/5jvfs96jcxf4/gnusto; main @ 7160c85, rust-port @ b6fc63d. Plan: Python on main first (e662 1-6, ecb4 1-3, conformance cases, docs), then merge main into rust-port and align Rust.
