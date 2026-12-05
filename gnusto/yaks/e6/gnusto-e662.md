@@ -11,7 +11,6 @@ depends_on:
 - gnusto-5026
 tags:
 - rust
-needs: agent
 ---
 
 Port the ~100 builtins (`expr.py` dispatch tables at `1018-1114`): arithmetic, comparison, collections (`list-set`, `cons`, `assoc-in`, `get-in`, keyword-list-as-map lookups), strings, `map`/`filter`/`reduce`, predicates. Every case in the golden eval table passes.
@@ -99,3 +98,11 @@ Landed (coordinator): merged commit:91b088c into `rust-port` as 49284fa (resolve
 4. Silently dropping is the worst possible solution. I dig the idea of resolving that through wrapping. Keeps the syntax a little simpler for free.
 5. Whoops, yeah. Fresh.
 6. SG -- let's err on the side of keeping it simpler.
+
+#### 2026-12-05T03:46:30Z
+
+*delta:Plan porting gnusto engine to Rust · kind: pickup*
+
+picked up
+
+Decision (Joel's answers, rust-port's leans confirmed): (1) nil is the empty sequence in sequence functions. (2) builtins and global functions are values; a lexical binding shadows a global in head position. (3) nil matches nil in match. (4) multi-form fn bodies wrap in do. (5) desc/ldesc evaluate with only ?self bound. (6) bare score/moves are removed, except that walkthrough.test.grue asserts (= score 100): that assertion must be rewritten to (:score @player) in the same change. Lean on (6) was 'keep it simpler'; follow-up is gnusto-4b47.
