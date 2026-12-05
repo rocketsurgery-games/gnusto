@@ -31,3 +31,18 @@ Claim: worker `repl-1` on `rust-port`, in a new `crates/grue-repl`. Evidence: a 
 *repl-1*
 
 Start: Sat Dec  5 05:04:38 AM UTC 2026 ; toplevel /home/joel/src/rs/gnusto/.delta/worktrees/1mpmb0kxgs68/gnusto; branch rust-port @ 8e0cc9f
+
+#### 2026-12-05T05:15:11Z
+
+*repl-1*
+
+Milestone: crates/grue-repl (lib + rustyline bin) and scripts/repl_fixtures.py written; session test passes: 11 sessions, 1562 lines identical to Python. scripts/check wired; full gate running.
+
+Decision: Scrubbing is only the temporary $HOME (in `[Saved to ...]`) and ISO save timestamps (`(saves)`); both sides apply the same function (script `scrub`, Rust test `scrub`). Sessions run with TZ=UTC and a fresh HOME seeded with two save files of fixed mtimes (old-a, old-b), so `(saves)` order is deterministic; a session lists at most one save written during the session (Python orders same-second ties by directory order, Rust by slot name). One session (`endings`) runs unseeded to cover `[No saves]`.
+Decision: `grue::Runtime::read_property` made `pub` (visibility only): the `(state)` command needs Python's strict `get_object_property`, whose undeclared-property error is part of its output (testgame/mini have no `score`).
+Decision: `chrono` (clock feature only) for Python's local-time `isoformat(timespec="seconds")` of a save's mtime (`unsafe` is forbidden, so no libc localtime); `rustyline` with default-features off.
+Decision: queue keys print without the `@` (Python keys its queue by bare event name; Rust's queue holds `@name`).
+Decision: victory `:context` values are printed as `readable(Value::from_datum(expr))`: Python reads them as quoted data, so `'(a b)` prints `(quote (a b))` and `(+ 1 2)` prints as a list.
+Decision: plain (non-TTY) mode writes the `grue> ` prompt to stdout, because Python's `input("grue> ")` does; EOF prints `\nGoodbye!`. The `(help)` text is a copy of Python's module docstring (`src/help.txt`, from `grue.repl.__doc__`).
+Decision: `amfv`, `bureaucracy`, `enchanter` define no `:player`, so Python's REPL dies with a traceback after `Loading ...`; those sessions pin Python's stdout (just the Loading line) and exit status 1; the Rust binary prints the error on stderr. Games without victory context (all of them) cannot cover the victory-context print, so sessions also run the grue-test edge world (`crates/grue-test/tests/fixtures/edge/`: redirects, vehicles, darkness, events, say/focus/..., errors) and a new `crates/grue-repl/tests/worlds/endings/` world.
+Friction (not fixed, not mine): three evaluator/reader message differences between Python and Rust, all in free text, kept out of the sessions: `(@key)` -> Python `Unbound function: @key` vs Rust `Cannot call non-function: @key`; a stray `)` -> Python `Unexpected token: TokenType.RPAREN` (a Python enum-repr artifact) vs Rust `Unexpected token: ')'`; an unterminated string reports Python col = end of input (`col 16`), Rust col = string start (`col 2`).
