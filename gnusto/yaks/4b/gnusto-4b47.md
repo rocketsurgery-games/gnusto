@@ -23,3 +23,9 @@ The Rust evaluator ([gnusto-e662](/gnusto/yaks/e6/gnusto-e662.md), core-1) took 
 6. bare `score`/`moves` globals are removed
 
 Work: update Python on `main` to the answers, add conformance-table cases pinning each one (so Rust and Python are both held to it), and write the answers into `docs/grue-semantics.md`.
+
+#### 2026-12-05T03:46:30Z
+
+*delta:Plan porting gnusto engine to Rust*
+
+Unblocked: Joel answered the six questions on gnusto-e662 (all leans confirmed). Work: align Python to the answers above, pin each one with a conformance case, document in docs/grue-semantics.md. Note item 6 touches walkthrough.test.grue (uses bare score).
