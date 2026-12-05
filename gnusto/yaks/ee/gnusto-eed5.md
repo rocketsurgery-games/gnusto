@@ -25,3 +25,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `static-1` on `rust-port`, in a new library crate `crates/frotz-analysis` (effects analyzer with an exhaustive Mutation match, then the backward analyzer). Evidence: effect analysis and `frotz requires` output identical to Python on every game; `scripts/check` green. Judge: coordinator.
+
+#### 2026-12-05T04:06:44Z
+
+*static-1*
+
+static-1 start: Sat Dec  5 04:06:44 AM UTC 2026 toplevel /home/joel/src/rs/gnusto/.delta/worktrees/zqrfz5m5rcab/gnusto branch rust-port HEAD b6fc63d
