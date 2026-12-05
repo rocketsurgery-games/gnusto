@@ -47,3 +47,17 @@ Claim: worker `align-1`. Two commits: Python on `main` (the six gnusto-e662 deci
 *align-1*
 
 Start: 2026-12-05T04:05Z (date -u); toplevel /home/joel/src/rs/gnusto/.delta/worktrees/5jvfs96jcxf4/gnusto; main @ 7160c85, rust-port @ b6fc63d. Plan: Python on main first (e662 1-6, ecb4 1-3, conformance cases, docs), then merge main into rust-port and align Rust.
+
+#### 2026-12-05T04:16:52Z
+
+*align-1*
+
+Milestone: Python on main done, gates green (pytest 1364+new, grue-test 720, lint clean x4), about to commit.
+Decision: a builtin is a first-class `GrueFn(native=name)`; a call through a value re-enters the same builtin handler with the evaluated args quoted back into a form. A head symbol that nothing shadows still calls the handler directly (a shortcut, same result).
+Decision: resolution order (head and value position alike): lexical, bindings/constants, unset action binding = nil, global `defn`, builtin. This matches Rust's `resolve`, so a global `defn` shadows a builtin of the same name (Python used to let the builtin win).
+Decision: special forms (not values, not shadowable) = fn defn if when cond let match condp and or do -> ->> cond-> cond->> quote quasiquote for doseq prop queued?. This is Rust's list minus `not`: `not` is an ordinary builtin function in both (so `(map not xs)` works; Rust to follow).
+Decision: `moves` is +1 per outermost successful `do`/`go` (in `GrueRuntime.do`, after rollback), nothing else. A blocked/default/error action does not count (that part is today's rule; ecb4 only removed the over-counting). See the ask below.
+Decision: `:describe` evaluates through `_evaluate_behavior(..., apply=False)` -> `EffectInterpreter.outcome_only`, which reads the outcome context and applies nothing.
+Decision: nameless nested `(test)` yields TestResult `"<group> / <invalid>"`, error "Test form too short", not traced (as top-level). Rust's run_test_group must match (today it runs the empty test).
+Decision: one helper `sexpr.fn_body(forms)` is the single rule for fn bodies; used by `fn`, behavior parsing, `:ldesc`/`:description` fns, render selectors and reduce. Entity-scoped `(defn ...)` with several body forms is still silently skipped by `_build_entity_scope` (len != 4): untouched, follow-up.
+moves effect on the 720 game tests (instrumented `_increment_moves`, base vs new): 1519 increments -> 888. Removed 631: 196 event bodies, 162 `:on-enter` fired because a behavior's effects moved the player, 140 `:through` barrier successes, 83 `:on-enter` inside `go`, 50 room `:before-action` successes. Kept 888 = 381 `go` + 495 behavior + 12 after a redirect. No test asserts `moves`; pass/fail unchanged (720 pass); only the state digests in --trace change.
