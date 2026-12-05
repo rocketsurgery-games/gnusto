@@ -2,7 +2,8 @@
 Effect analysis pass for Grue games.
 
 Scans world definitions to build:
-- modifies: property -> set[behavior] - which behaviors can modify each property
+- modifies: property -> [behavior] - which behaviors can modify each property, in
+  the order the analysis found them (never hash order: see ``doors_in_exit_order``)
 - reads: property -> set[behavior] - which behaviors depend on each property
 - constants: set[property] - properties that never change
 
@@ -123,12 +124,25 @@ class BehaviorRef:
         return f"{self.object}:{self.verb}"
 
 
+def doors_in_exit_order(world: Any) -> list[str]:
+    """The ``:via`` doors of every room exit, each once, in the order the rooms
+    name them (rooms in definition order, exits in written order)."""
+    doors: dict[str, None] = {}
+    for room in world.rooms.values():
+        for exit_info in room.exits:
+            if hasattr(exit_info, 'via') and exit_info.via:
+                doors[exit_info.via] = None
+    return list(doors)
+
+
 @dataclass
 class EffectAnalysis:
     """Results of effect analysis on a world."""
 
     # What can modify each piece of state
-    modifies: dict[StateRef, set[BehaviorRef]] = field(default_factory=dict)
+    # (a list in discovery order: ``frotz requires`` walks it, and its output must
+    # not depend on string hashing)
+    modifies: dict[StateRef, list[BehaviorRef]] = field(default_factory=dict)
 
     # What target values each behavior sets for each state ref
     # modifies_to[state][behavior] = set of possible target values
@@ -158,9 +172,9 @@ class EffectAnalysis:
             target_value: The value being set (None means unknown/variable)
         """
         self.all_state.add(state)
-        if state not in self.modifies:
-            self.modifies[state] = set()
-        self.modifies[state].add(behavior)
+        achievers = self.modifies.setdefault(state, [])
+        if behavior not in achievers:
+            achievers.append(behavior)
 
         # Track target value
         if state not in self.modifies_to:
@@ -178,9 +192,9 @@ class EffectAnalysis:
             target_values: Set of possible values (None in set means unknown/variable)
         """
         self.all_state.add(state)
-        if state not in self.modifies:
-            self.modifies[state] = set()
-        self.modifies[state].add(behavior)
+        achievers = self.modifies.setdefault(state, [])
+        if behavior not in achievers:
+            achievers.append(behavior)
 
         # Track target values
         if state not in self.modifies_to:
@@ -326,7 +340,7 @@ class PathEffectAnalysis:
     """
 
     # What can modify each piece of state
-    modifies: dict["StatePath", set[BehaviorRef]] = field(default_factory=dict)
+    modifies: dict["StatePath", list[BehaviorRef]] = field(default_factory=dict)
 
     # What target values each behavior sets for each state path
     modifies_to: dict["StatePath", dict[BehaviorRef, set[Any]]] = field(
@@ -439,16 +453,8 @@ class EffectAnalyzer:
         """
         runtime_go = BehaviorRef("runtime", "go")
 
-        # Collect all doors used in :via exits
-        doors_used: set[str] = set()
-        for room in self.world.rooms.values():
-            for exit_info in room.exits:
-                # exit_info is an Exit with via attribute
-                if hasattr(exit_info, 'via') and exit_info.via:
-                    doors_used.add(exit_info.via)
-
         # For each door, find what its :through behavior reads
-        for door_name in doors_used:
+        for door_name in doors_in_exit_order(self.world):
             if door_name in self.world.objects:
                 door = self.world.objects[door_name]
                 if hasattr(door, 'behaviors') and door.behaviors:

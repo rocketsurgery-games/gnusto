@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from copy import deepcopy
 
+from .forms import read_def, read_defn
 from .parser import GrueWorld, GrueBehavior
 from .expr import (
     ExprEvaluator, EffectInterpreter, GrueFn, Environment, quote_to_data,
@@ -213,44 +214,18 @@ class GrueRuntime:
         scoped_functions: dict[str, GrueFn] = {}
         scoped_values: dict[str, Any] = {}
 
+        # parse_entity_body already read every nested form at load with these
+        # same readers, so none of them can fail here.
         for form in nested_forms:
-            if not isinstance(form, SList) or len(form) < 1:
-                continue
-            if not isinstance(form[0], Symbol):
-                continue
+            if form[0].name == "defn":
+                fn = read_defn(form)
+                scoped_functions[fn.name] = GrueFn(params=fn.params, body=fn.body)
 
-            form_type = form[0].name
-
-            if form_type == "defn":
-                # (defn name (params) body)
-                if len(form) != 4:
-                    continue
-                name_sym = form[1]
-                if not isinstance(name_sym, Symbol):
-                    continue
-                name = name_sym.name
-
-                params_expr = form[2]
-                params: list[str] = []
-                if isinstance(params_expr, SList):
-                    for p in params_expr.items:
-                        if isinstance(p, Symbol):
-                            params.append(p.name)
-
-                body = form[3]
-                scoped_functions[name] = GrueFn(params=params, body=body)
-
-            elif form_type == "def":
+            else:
                 # (def name value)
-                if len(form) != 3:
-                    continue
-                name_sym = form[1]
-                if not isinstance(name_sym, Symbol):
-                    continue
-                name = name_sym.name
+                name, value_expr = read_def(form)
 
                 # Evaluate value statically
-                value_expr = form[2]
                 if isinstance(value_expr, (str, int, bool)):
                     scoped_values[name] = value_expr
                 elif isinstance(value_expr, Symbol):
