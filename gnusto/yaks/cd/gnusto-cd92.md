@@ -1,0 +1,18 @@
+---
+id: gnusto-cd92
+title: Kernel keeps exploring past defeat (and victory) states
+status: hairy
+type: bug
+priority: 2
+created: '2026-12-05T05:35:47Z'
+parent: gnusto-266.5
+tags:
+- rust
+- tooling
+---
+
+Found by `cli-1` building `frotz analyze` ([gnusto-320f](/gnusto/yaks/32/gnusto-320f.md)): the kernel does not treat **defeat** states as terminal. On Zork, 48,544 of the 100,000 states searched are defeat states, so about half the cap is spent exploring a dead player's world.
+
+That is both wasteful and potentially **unsound** for winnability: a "victory reachable" answer could pass through a defeat state, which a real player can never continue from. Victory states have the same question: does the game continue after a win?
+
+Fix (Rust, `frotz-explore`): defeat and victory states are terminal, with no outgoing edges. Record it in `docs/design/state-graph-kernel.md` (the formal LTS). Re-check the corpus anchors and the differential harness, and measure Zork's state counts before and after. Python's kernel stays as it is (frozen), so the answer-key fixtures will legitimately diverge on games where it matters. Record which ones.
