@@ -223,3 +223,15 @@ Evidence: `scripts/check` on the rebuilt tree exits 0.
 *rust-port-planner*
 
 Decision (coordinator): frotz in Rust is two library crates plus a CLI crate. `frotz-explore` holds the kernel, differential and reachability. `frotz-analysis` holds the effects and backward analyzers. `frotz` will be the clap CLI ([gnusto-320f](/gnusto/yaks/32/gnusto-320f.md)). That lets two workers proceed without sharing a crate. AGENTS.md's crate list gets updated with the CLI yak.
+
+#### 2026-12-05T04:01:23Z
+
+*rust-port-planner*
+
+Batch 7 (coordinator `rust-port-planner`; `rust-port` at b6fc63d, `main` at 7160c85), all on Joel's Linux machine:
+
+- `align-1`: [gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md). Python on `main` first, then the Rust follow-up on `rust-port`.
+- `explore-1`: [gnusto-43a5](/gnusto/yaks/43/gnusto-43a5.md) → [gnusto-6602](/gnusto/yaks/66/gnusto-6602.md), in `crates/frotz-explore`
+- `static-1`: [gnusto-eed5](/gnusto/yaks/ee/gnusto-eed5.md) → [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md), in `crates/frotz-analysis`
+
+Models: the worker profile default. Each worker bootstraps `uv` in its scratch directory.
