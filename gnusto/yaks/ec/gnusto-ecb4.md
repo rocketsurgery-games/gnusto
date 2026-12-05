@@ -115,3 +115,15 @@ All sounds reasonable to me. Those seem like straightforward bugs.
 picked up
 
 Decision (Joel's answers): (1) fix Python: a bare (test) in a test-group reports a test error, not a host IndexError. (2) fix Python: :describe is pure (evaluated without applying effects), as Rust does. (3) moves counts PLAYER ACTIONS (one per do/go), not behavior successes; :on-enter and behavior-level successes do not count. Order: Python first on main (dsl.py, _process_effect_list/_do_go), then Rust follows in apply.rs and the edge world's pinned move counts are updated in the same change.
+
+#### 2026-12-05T03:47:38Z
+
+*rust-port-planner*
+
+Decisions (Joel, 2026-12-05: "All sounds reasonable to me. Those seem like straightforward bugs."):
+
+1. **Fix Python.** A nameless `(test)` inside a `test-group` reports a test error ("Test form too short"), not a host `IndexError`.
+2. **Fix Python.** `:describe` is pure. It is evaluated without applying its effect list. This matches Rust.
+3. **`moves` counts player actions**, one per `do` or `go`. `:on-enter`, `:before-action` and behaviour-level successes do not count. Python changes first, in `_process_effect_list` and `_do_go`. Rust follows in `apply.rs`, and the edge world's pinned move counts change in the same change.
+
+Python changes land in [gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md) and its follow-up. Rust follows on `rust-port`.
