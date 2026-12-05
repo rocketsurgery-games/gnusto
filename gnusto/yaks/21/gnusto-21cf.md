@@ -1,7 +1,7 @@
 ---
 id: gnusto-21cf
 title: Python frotz requires depends on string hashing; fix its iteration order
-status: hairy
+status: shaving
 type: bug
 priority: 3
 created: '2026-12-05T04:58:10Z'
@@ -19,3 +19,9 @@ Found by `static-1` porting `requires` ([gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7e
 The Rust port fixes the order (behaviors in effect-analysis order, doors as the rooms name them). `scripts/frotz_analysis_fixtures.py` monkeypatches Python into the same order.
 
 Fix on `main`: iterate in that same deterministic order in `src/frotz/backward.py`, then delete the monkeypatch from the fixture script (on `rust-port` after merging `main`), keeping the 595 goals identical.
+
+#### 2026-12-05T04:58:32Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
