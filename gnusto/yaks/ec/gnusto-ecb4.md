@@ -11,7 +11,7 @@ depends_on:
 - gnusto-cb68
 tags:
 - rust
-needs: human
+needs: agent
 ---
 
 Port the `grue-test` DSL, harness and CLI (`src/grue/test/`, ~1.8k lines) to a `grue-test` binary that emits the same `--trace` JSONL as Python, plus a script that runs both on every game and diffs the traces (the gate for every later merge of `main` into `rust-port`).
@@ -102,3 +102,9 @@ Correction to item 3 of the ask above (I had measured it sloppily). `moves` is i
 *rust-port-planner*
 
 Landed (coordinator): `rust-port` fast-forwarded to commit:e45c131 (carries f902c9b, 88ff135, e45c131). Re-ran `scripts/check` on that tree: exit 0, Rust grue-test reports 720 passed, and the Python-vs-Rust trace gate reports `trace_conformance: ok`.
+
+#### 2026-12-05T03:40:03Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+All sounds reasonable to me. Those seem like straightforward bugs.
