@@ -9,6 +9,9 @@
 //! * [`corpus`]: eight tiny games with hand-verified anchor facts, for
 //!   differential-testing a layer the moment it exists
 //!   (`tests/frotz/corpus.py`).
+//! * [`reachability`]: the gated room graph (reachable rooms, required
+//!   barriers, strongly connected regions) on `petgraph`
+//!   (`src/frotz/reachability.py`); unwired.
 //!
 //! The design is in `docs/design/state-graph-kernel.md`; the kernel is the
 //! oracle every abstraction layer must agree with.
@@ -16,6 +19,7 @@
 pub mod corpus;
 pub mod differential;
 pub mod kernel;
+pub mod reachability;
 
 pub use differential::{
     Analysis, Answer, Atom, DEFAULT_MAX_STATES, DiffResult, Disagreement, GameReport,

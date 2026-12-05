@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 grue = { path = "../grue" }
 grue-syntax = { path = "../grue-syntax" }
+petgraph = { version = "0.8", default-features = false }
 rustc-hash.workspace = true
 
 [dev-dependencies]
