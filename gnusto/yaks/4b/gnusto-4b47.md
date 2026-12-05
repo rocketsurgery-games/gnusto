@@ -74,3 +74,9 @@ Today only a `success` counts (`_process_effect_list` incremented on success; ec
 A. Count only successful `do`/`go` (lean: keeps today's rule for the one-behavior case, so the only changes are the removed over-counts).
 B. Count every `do`/`go` the player attempts, blocked or not (ZIL's MOVES counts every parsed command).
 Flipping to B is one line in `GrueRuntime.do` (drop the `outcome == "success"` test) and Rust's `apply.rs`, plus edge-world counts.
+
+#### 2026-12-05T04:17:36Z
+
+*align-1*
+
+Python commit 21bf66a on main (pytest 1439 passed 6 skipped; grue-test 720; lint clean x4). Starting Rust on rust-port.
