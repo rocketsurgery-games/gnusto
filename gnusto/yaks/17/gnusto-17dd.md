@@ -1,0 +1,18 @@
+---
+id: gnusto-17dd
+title: Python skips multi-form entity-scoped defn silently; use the fn_body rule
+status: hairy
+type: bug
+priority: 2
+created: '2026-12-05T04:30:02Z'
+parent: gnusto-f4f4
+tags:
+- rust
+- lang
+---
+
+Found by `align-1` ([gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md)): an entity-scoped `(defn name (params) a b)` with several body forms is silently skipped by `GrueRuntime._build_entity_scope` in Python. The function just isn't defined. Rust's loader accepts it and wraps the body in `do` (the one `fn_body` rule).
+
+Joel's rule (gnusto-e662, item 4): silently dropping forms is the worst option; multi-form bodies are an implicit `do`.
+
+Fix: Python's entity-scope builder uses the same `fn_body` rule. Add a conformance case (an entity-scoped multi-form `defn`) so both implementations are pinned, and make malformed scoped forms a load error rather than a silent skip.
