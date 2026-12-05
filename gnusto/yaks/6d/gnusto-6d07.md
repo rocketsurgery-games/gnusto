@@ -235,3 +235,22 @@ Batch 7 (coordinator `rust-port-planner`; `rust-port` at b6fc63d, `main` at 7160
 - `static-1`: [gnusto-eed5](/gnusto/yaks/ee/gnusto-eed5.md) → [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md), in `crates/frotz-analysis`
 
 Models: the worker profile default. Each worker bootstraps `uv` in its scratch directory.
+
+#### 2026-12-05T04:59:52Z
+
+*rust-port-planner*
+
+Batch 7 landed on `rust-port`:
+
+- `align-1` [gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md): `main` 21bf66a, `rust-port` d5ce29a (both fast-forwards)
+- `explore-1` [gnusto-43a5](/gnusto/yaks/43/gnusto-43a5.md) and [gnusto-6602](/gnusto/yaks/66/gnusto-6602.md): merged as 8df57f0
+- `static-1` [gnusto-eed5](/gnusto/yaks/ee/gnusto-eed5.md) and [gnusto-a7ee](/gnusto/yaks/a7/gnusto-a7ee.md): merged as 8e0cc9f, with keep-both conflicts resolved
+
+The gate is green on 8e0cc9f. Follow-ups filed: [gnusto-17dd](/gnusto/yaks/17/gnusto-17dd.md), [gnusto-4755](/gnusto/yaks/47/gnusto-4755.md), [gnusto-21cf](/gnusto/yaks/21/gnusto-21cf.md). Open ask: blocked actions and `moves`, on [gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md).
+
+Batch 8 (base 8e0cc9f / 21bf66a):
+
+- `cli-1`: [gnusto-320f](/gnusto/yaks/32/gnusto-320f.md), the `frotz` CLI
+- `repl-1`: [gnusto-7602](/gnusto/yaks/76/gnusto-7602.md)
+- `harness-1`: [gnusto-375f](/gnusto/yaks/37/gnusto-375f.md)
+- `fixes-1`: [gnusto-17dd](/gnusto/yaks/17/gnusto-17dd.md) and [gnusto-21cf](/gnusto/yaks/21/gnusto-21cf.md)
