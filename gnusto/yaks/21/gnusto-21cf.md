@@ -1,7 +1,7 @@
 ---
 id: gnusto-21cf
 title: Python frotz requires depends on string hashing; fix its iteration order
-status: shaving
+status: shorn
 type: bug
 priority: 3
 created: '2026-12-05T04:58:10Z'
@@ -51,3 +51,15 @@ Decision: the monkeypatch also replaced effects.py internals (modifies as an Ord
 *fixes-1*
 
 rust-port 09b4729 (merge main) + c0420e7: install_deterministic_order, OrderedSet and _doors_in_room_order are gone from scripts/frotz_analysis_fixtures.py (plus two now-unused imports). Regenerated fixtures: `requires: 14 cases, 4 games, 595 goals`, and `diff -r` against fixtures made by the old script on the old Python (8e0cc9f) reports IDENTICAL. scripts/check exit 0.
+
+#### 2026-12-05T05:17:53Z
+
+*fixes-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJ4FyZIBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T05:17:53Z
+
+*fixes-1 · kind: change · section: none*
+
+No user-facing change.
