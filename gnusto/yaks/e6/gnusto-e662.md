@@ -11,7 +11,6 @@ depends_on:
 - gnusto-5026
 tags:
 - rust
-needs: agent
 ---
 
 Port the ~100 builtins (`expr.py` dispatch tables at `1018-1114`): arithmetic, comparison, collections (`list-set`, `cons`, `assoc-in`, `get-in`, keyword-list-as-map lookups), strings, `map`/`filter`/`reduce`, predicates. Every case in the golden eval table passes.
@@ -114,3 +113,11 @@ Decisions (Joel, 2026-12-05):
 6. **Bare `score` and `moves` are removed.** Joel: "let's err on the side of keeping it simpler." The one consumer, `walkthrough.test.grue`'s `(= score 100)`, becomes `(= (:score @player) 100)`.
 
 Python changes land in [gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md). Rust follows on `rust-port`.
+
+#### 2026-12-05T03:51:09Z
+
+*rust-port-planner · kind: pickup*
+
+picked up
+
+Answers read; recorded as the Decision note above. Python alignment is gnusto-4b47; the Rust side follows on rust-port.
