@@ -180,7 +180,9 @@ until cutover; the Rust crates are built one at a time and diffed against Python
     Python's; `crates/grue-test/tests/fixtures/` holds an edge-case world that the conformance
     gate runs too, and that `grue-test` discovery skips)
   - `grue-repl`: the REPL
-  - `frotz`: kernel, differential, effects, backward reachability, CLI
+  - `frotz-analysis`: frotz's effect analysis (`effects.py`, matched exhaustively against
+    `grue::MutationKind`), later its backward analyzer and `requires`
+  - `frotz`: kernel, differential, backward reachability, CLI
   - `gnusto`: agent loop, state, blocks, knowledge, TUI, web
   - `filfre`: brief/fill/generate over `grue-analysis`
   - `zilch`: ZIL reader and converter
@@ -189,9 +191,12 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   `docs/conformance.md`); a difference is a bug in one implementation, never filtered in the script.
   It also runs the edge-case world (most of its tests fail on purpose; the two must agree on every
   printed line, the exit status and every trace byte).
-- **Effects:** the effect vocabulary (`EffectInterpreter.MUTATIONS`) becomes one Rust enum in
-  `grue`, matched without a `_` arm by both the runtime and `frotz`'s effect analysis, so a
-  new effect head is a compile error in the analyzer.
+- **Effects:** the effect vocabulary is one Rust enum in `grue` (`Mutation`, with its head
+  names `MutationKind`), matched without a `_` arm by both the runtime and `frotz-analysis`'s
+  effect analysis (`crates/frotz-analysis/src/effects.rs`), so a new effect head is a compile
+  error in the analyzer. The engine default actions take/drop/put/go are `EngineAction` there.
+  This replaces `HANDLED_EFFECT_MUTATIONS` and `test_effects_completeness.py` on the Rust side;
+  until cutover keep the Python analyzer in step as the "single source of truth" rule above says.
 - Lints live in `[workspace.lints]`; each crate opts in with `[lints] workspace = true`.
 
 ## Task tracking

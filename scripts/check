@@ -21,6 +21,10 @@ uv run python scripts/zilch_fixtures.py
 # Python results for the `grue-analysis` conformance tests (reduce, lint, map, render).
 uv run python scripts/analysis_fixtures.py
 
+# Python's effect analysis (frotz.effects) as canonical JSON for small worlds and every game; the
+# `frotz-analysis` conformance tests diff against it.
+uv run python scripts/frotz_analysis_fixtures.py
+
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace

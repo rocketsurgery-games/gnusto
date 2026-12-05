@@ -1,0 +1,20 @@
+[package]
+name = "frotz-analysis"
+description = "frotz's static analyses over a loaded Grue world: effect analysis, backward constraint trees, `requires`"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+grue = { path = "../grue" }
+grue-analysis = { path = "../grue-analysis" }
+grue-syntax = { path = "../grue-syntax" }
+indexmap.workspace = true
+stacker.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
