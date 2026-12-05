@@ -49,3 +49,9 @@ Decision: rebuild `reach` and `analyze` on the kernel in Rust only, checked agai
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-05T04:58:32Z
+
+*rust-port-planner*
+
+Claim: worker `cli-1` on `rust-port`, in a new `crates/frotz` (clap binary). Evidence: `map`, `lint`, `render` and `requires` stdout and exit status byte-identical to Python on every game; `reach` and `analyze` rebuilt on the kernel and checked against the kernel answer keys; new `frotz kernel` and `frotz differential` subcommands. `scripts/check` green. Judge: coordinator.
