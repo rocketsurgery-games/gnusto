@@ -60,3 +60,9 @@ moved: shaving -> shorn
 *static-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-05T04:58:10Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:11c64c6 (with commit:7325015) into `rust-port` as 8e0cc9f, on top of explore-1's and align-1's work. Resolved keep-both conflicts in `.gitignore`, `AGENTS.md`, `scripts/check` and `Cargo.lock`. Re-ran `scripts/check`: exit 0. Effects: 16 cases, 18 mutation calls, 4 games. Requires: 595 goals byte-identical. Traces byte-identical.
