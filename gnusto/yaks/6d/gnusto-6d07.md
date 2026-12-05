@@ -217,3 +217,9 @@ Evidence: `scripts/check` on the rebuilt tree exits 0.
 - `trace_conformance: ok`
 
 **Machine note:** this machine has no `uv` and no `pip`. I ran the gate with `uv` installed into a throwaway venv in the turn's scratch directory (`python3 -m venv`, then `pip install uv`). `somation` is not checked out here, so the `lm` yaks stay blocked.
+
+#### 2026-12-05T04:00:14Z
+
+*rust-port-planner*
+
+Decision (coordinator): frotz in Rust is two library crates plus a CLI crate. `frotz-explore` holds the kernel, differential and reachability. `frotz-analysis` holds the effects and backward analyzers. `frotz` will be the clap CLI ([gnusto-320f](/gnusto/yaks/32/gnusto-320f.md)). That lets two workers proceed without sharing a crate. AGENTS.md's crate list gets updated with the CLI yak.
