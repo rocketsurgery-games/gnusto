@@ -19,3 +19,9 @@ Port `src/grue/repl.py` with `rustyline`: evaluate expressions and actions again
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-05T04:58:32Z
+
+*rust-port-planner*
+
+Claim: worker `repl-1` on `rust-port`, in a new `crates/grue-repl`. Evidence: a scripted REPL session (stdin transcript) with output identical to Python's `grue-repl` on every game, plus `scripts/check` green. Judge: coordinator.
