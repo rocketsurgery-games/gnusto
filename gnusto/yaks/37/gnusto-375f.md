@@ -6,6 +6,8 @@ type: task
 priority: 2
 created: '2026-12-02T03:20:40Z'
 parent: gnusto-a0d0
+depends_on:
+- gnusto-190e
 tags:
 - rust
 ---
