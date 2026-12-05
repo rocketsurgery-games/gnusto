@@ -31,3 +31,14 @@ Claim: worker `static-1` on `rust-port`, in a new library crate `crates/frotz-an
 *static-1*
 
 static-1 start: Sat Dec  5 04:06:44 AM UTC 2026 toplevel /home/joel/src/rs/gnusto/.delta/worktrees/zqrfz5m5rcab/gnusto branch rust-port HEAD b6fc63d
+
+#### 2026-12-05T04:17:23Z
+
+*static-1*
+
+Milestone: crates/frotz-analysis effects.rs ported; Rust output identical to Python on 16 cases + 4 games (lurkinghorror, mini, testgame, zork1; the other game dirs hold no .grue) under scripts/frotz_analysis_fixtures.py; fixtures verified stable across PYTHONHASHSEED 1/7/default. scripts/check running.
+
+Decision: the walker's exhaustive match is on `grue::MutationKind` (the head enum, `Mutation::kind()` is exhaustive over `Mutation`, so a new Mutation variant forces a new kind), because the analyzer is syntactic (walks unevaluated source calls) while `Mutation` holds evaluated values. To also match `Mutation` itself, `writes_of(&Mutation)` states each variant's effect (no `_` arm), and the `every_mutation_agrees` test requires walker and writes_of to agree for every MutationKind (evaluating samples with a real Runtime).
+Decision: engine default actions are `EngineAction {Take, Drop, Put, Go}` in frotz-analysis (grue has no such enum); `model_engine_action` matches it with no `_`. They run as 4 world-wide passes (Go, Take, Drop, Put) rather than Python's per-object interleave; per-ref insertion order is identical (take<drop<put) and nothing else observes the difference.
+Decision: not ported from state.py/effects.py: `BuiltinRegistry`/`BuiltinSpec`/`BuiltinFunc` (never used by any analyzer; only state.py's own tests), `DomainConstraint`, `PathEffectAnalysis`, `get_one_way_flags`, `to_paths` (used only by explorer.py / domains.py, which are not being ported). `StatePath` is `StateRef::path()` (typed enum is the unified reference).
+Decision: fixture JSON sorts every set/map so it is independent of Python's hash order; Python's `{1, True}` set collapse is reproduced (`ValueSet`, `Val::py_eq`).
