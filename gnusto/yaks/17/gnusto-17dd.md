@@ -28,3 +28,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `fixes-1`: Python on `main` first, then the `rust-port` follow-up after merging `main`. Judge: coordinator.
+
+#### 2026-12-05T05:06:53Z
+
+*fixes-1*
+
+Start: Sat Dec  5 05:06:53 AM UTC 2026; toplevel: /home/joel/src/rs/gnusto/.delta/worktrees/447dxkbr1k4h/gnusto; branch main @ 21bf66a
