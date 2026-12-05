@@ -55,3 +55,9 @@ No user-facing change.
 *rust-port-planner*
 
 Landed (coordinator): `rust-port` fast-forwarded to commit:fc3caac, which carries 80c22a7, 06039c5, 167cdfb and fc3caac. Re-ran `scripts/check` on that tree: exit 0, 23 test-result lines with no failures.
+
+#### 2026-12-05T03:59:44Z
+
+*rust-port-planner*
+
+Integration (coordinator): `grue-analysis` was written against the pre-runtime `Interp<'a>` with a borrowed `MemoryWorld`; runtime-1 removed both. commit:b22a5c3 makes `resolve_asset_key` take `&mut Interp`, and the render tests evaluate selectors in a `grue::Runtime`. Render conformance is unchanged: 10 cases (227 outputs), 4 games (188), identical.
