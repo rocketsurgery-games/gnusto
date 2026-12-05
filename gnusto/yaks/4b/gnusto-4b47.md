@@ -35,3 +35,9 @@ Unblocked: Joel answered the six questions on gnusto-e662 (all leans confirmed).
 *delta:Plan porting gnusto engine to Rust · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-05T03:47:07Z
+
+*rust-port-planner*
+
+Unblocked. Joel answered all six (e662) and all three (ecb4) questions. Scope: align Python with those answers, pin each with a conformance case, document in docs/grue-semantics.md, and rewrite walkthrough.test.grue's bare score use.
