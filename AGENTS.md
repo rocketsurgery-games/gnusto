@@ -176,6 +176,11 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   (Python's effect analysis and `frotz requires` output, run in a fixed iteration order because
   Python's depends on string hashing; see `crates/frotz-analysis/src/backward.rs`) that the
   `frotz-analysis` tests compare against.
+  `scripts/harness_fixtures.py` plays scripted scenarios of every game (each test's steps, the
+  Lurking Horror walkthrough) through Python's `gnusto` and writes the gitignored
+  `crates/gnusto/tests/fixtures/` (state, context string, blocks as `block_to_dict` JSON, LLM
+  text, knowledge-graph answers per step) that the `gnusto` conformance test replays. Engine
+  error wording is masked there (conformance compares error kinds).
 - **Crates** (`crates/`):
   - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
   - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)
@@ -190,7 +195,9 @@ until cutover; the Rust crates are built one at a time and diffed against Python
     `grue::MutationKind`), the backward analyzer (`backward.py`) and the logic of
     `frotz requires`
   - `frotz`: the clap CLI over `frotz-explore` and `frotz-analysis` (not yet written)
-  - `gnusto`: agent loop, state, blocks, knowledge, TUI, web
+  - `gnusto`: agent loop, state, blocks, knowledge, TUI, web. Written so far: the
+    LLM-independent layer (`state`, the `ContentBlock` registry and result-to-blocks
+    mapping, `knowledge`); the agent loop, TUI and web server come later
   - `filfre`: brief/fill/generate over `grue-analysis`
   - `zilch`: ZIL reader and converter
 - **Conformance gate:** `scripts/trace_conformance.sh` runs Python `uv run grue-test games/ --trace A`

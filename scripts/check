@@ -27,6 +27,9 @@ uv run python scripts/frotz_fixtures.py
 # Python's effect analysis (frotz.effects) as canonical JSON for small worlds and every game; the
 # `frotz-analysis` conformance tests diff against it.
 uv run python scripts/frotz_analysis_fixtures.py
+# Python's gnusto harness output (state, blocks, knowledge graph) for scripted play of every
+# game; the `gnusto` conformance test replays the same steps through the Rust crate and diffs.
+uv run python scripts/harness_fixtures.py
 
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings

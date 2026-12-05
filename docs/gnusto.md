@@ -305,6 +305,28 @@ rather than migrated. A value that cannot be saved (a function, say) is an
 error and nothing is written. The knowledge graph is a separate
 `<slot>.knowledge.json` beside it.
 
+# The Rust port of the harness
+
+The `gnusto` crate (`crates/gnusto`) is the LLM-independent layer, ported from this package and
+checked against it (`scripts/harness_fixtures.py`, `crates/gnusto/tests/conformance.rs`):
+
+| Rust | Python |
+|---|---|
+| `game_state`, `GameState::to_context_string` | `state.py` |
+| `ContentBlock` (`#[serde(tag = "type")]`; its JSON is `block_to_dict`'s output) | `render.py` block types, `web.block_to_dict` |
+| `blocks_from_results`, `Step`, `focus_entity_for`, `result_text`, `blocks_to_text` | `agent._blocks_from_results`, `_focus_entity_for`, `_eval_and_format`, `_blocks_to_text` |
+| `build_room_block`, `build_scene_context` | `render.build_room_block`, `build_scene_context` |
+| `KnowledgeGraph` (JSON companion file, its own format) | `knowledge.py` |
+
+`ContentBlock` is the single block-vocabulary registry: a new block type is a new variant, and the
+exhaustive matches in the crate stop compiling until each consumer handles it. The LLM's block
+schema is to be derived from it (`gnusto-26e7`).
+
+Differences from Python, where Python is unstable or broken: the inventory is in definition order
+(Python builds it from a `set`, so its order changes from process to process), and an object with
+no `:description` has the description `""` (Python's `None` prints as `None` in the context and
+crashes `KnowledgeGraph.search`).
+
 # Open questions
 
 ## Result context
