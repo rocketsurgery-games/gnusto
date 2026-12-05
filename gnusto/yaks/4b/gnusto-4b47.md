@@ -80,3 +80,15 @@ Flipping to B is one line in `GrueRuntime.do` (drop the `outcome == "success"` t
 *align-1*
 
 Python commit 21bf66a on main (pytest 1439 passed 6 skipped; grue-test 720; lint clean x4). Starting Rust on rust-port.
+
+#### 2026-12-05T04:24:36Z
+
+*align-1*
+
+Summary. Two commits plus the merge, nothing from the farm staged.
+- main: 21bf66a "gnusto-4b47: Python follows the spec-gap answers (e662, ecb4)". Gates: `uv run pytest -q` -> 1439 passed, 6 skipped (base 1364; +75 = 66 new table cases/hygiene + 11 in tests/grue/test_player_actions.py, minus 2 counted differently); `uv run grue-test . -q` -> "All 720 tests passed"; `uv run frotz lint games/{lurkinghorror,zork1,testgame,mini}` -> "no lint issues" x4.
+- rust-port: add1a24 = `git merge --no-edit main` (clean, no shallow-file fix needed); d5ce29a "gnusto-4b47: Rust follows the spec-gap answers". `scripts/check` exit 0. Last lines: "[games] 36 trace files, 6587 steps, byte-identical", "[edge] 1 trace files, 657 steps, byte-identical", "trace_conformance: ok". Rust table driver: 594 cases, 594 passed, 0 failed, 0 skipped.
+Rust changes: removed `WorldState::global` and the score/moves names; `moves` counted once in `Runtime::do_action` on a successful outcome, not in `process_effect_list`/`go`; `not` is a builtin function (was a special form); `Runtime`'s behavior fn bodies (`forms.rs do_body`), `eval_description`, render selectors and `reduce` fn follow the implicit-do rule; `run_test_group` reports a nameless nested test as "Test form too short". Edge world: new `@lab` room (mutating :describe), `score and moves` test rewritten to properties, three `moves:` tests and a pure-describe test and a nameless-test group added (edge: 59 tests, 42 failing on purpose, was 52/40).
+Decision: Rust's loader used to REJECT a multi-form behavior `(fn () a b)` ("stricter than Python"); now both wrap it in `do`. `crates/grue/tests/load.rs` updated.
+Decision: grue-analysis (render selector reads/codomain, reduce `fn`) follows the implicit do too so the Python changes to render.py/reduce.py stay mirrored.
+Friction: the asked question (does a blocked do/go count?) is open; lean A (success only) is implemented in both. Follow-up: entity-scoped `(defn ...)` with several body forms is silently skipped by Python's `_build_entity_scope` (Rust loads it); not a decision item, left alone.
