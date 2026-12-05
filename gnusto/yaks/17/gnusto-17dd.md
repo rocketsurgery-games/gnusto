@@ -1,7 +1,7 @@
 ---
 id: gnusto-17dd
 title: Python skips multi-form entity-scoped defn silently; use the fn_body rule
-status: shaving
+status: shorn
 type: bug
 priority: 2
 created: '2026-12-05T04:30:02Z'
@@ -48,3 +48,15 @@ Decision: the eval table in tests/conformance/eval.grue cannot reach an entity-s
 *fixes-1*
 
 rust-port 09b4729 (merge main) + c0420e7: no Rust change needed (the Rust loader already reads scoped forms with the top-level rules and wraps in do). Pinned both sides with a case in the edge world (crates/grue-test/tests/fixtures/edge: object @gizmo with a multi-form and a docstring scoped defn, and a test). It fails on the old Python (`Unbound function: spin`) and passes on new Python and Rust; scripts/trace_conformance.sh shows `[edge] 1 trace files, 664 steps, byte-identical`. scripts/check exit 0.
+
+#### 2026-12-05T05:17:53Z
+
+*fixes-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJ4FyZIBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T05:17:53Z
+
+*fixes-1 · kind: change · section: none*
+
+No user-facing change.
