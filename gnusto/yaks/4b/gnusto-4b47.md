@@ -1,7 +1,7 @@
 ---
 id: gnusto-4b47
 title: Align Python with the Rust evaluator's spec-gap answers; pin them in the table
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T13:06:13Z'
@@ -29,3 +29,9 @@ Work: update Python on `main` to the answers, add conformance-table cases pinnin
 *rust-port-planner*
 
 Unblocked. Joel answered: gnusto-e662 (six decisions, recorded there) and gnusto-ecb4 (three decisions, recorded there). Python work scope: align expr.py, runtime.py, dsl.py and builtins.grue to those answers, pin each with a conformance case, update docs/grue-semantics.md, and rewrite walkthrough.test.grue's bare score use. The moves and describe fixes are the ecb4 follow-up.
+
+#### 2026-12-05T03:51:09Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
