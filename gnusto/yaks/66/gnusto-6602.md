@@ -55,3 +55,9 @@ moved: shaving -> shorn
 *explore-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-05T04:40:01Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:01e58a5 (with commit:631899b) into `rust-port` as 8df57f0, on top of align-1's d5ce29a. Clean merge. Re-ran `scripts/check` on the merged tree: exit 0. Answer keys: 12 games × 2 renderings identical. Reachability: 4 games, 193 rooms, 410 queries identical. Traces byte-identical.
