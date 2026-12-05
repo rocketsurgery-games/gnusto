@@ -1,0 +1,20 @@
+[package]
+name = "grue-repl"
+description = "The Grue REPL: grue-repl GAME, a line-edited session of commands, effects and expressions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono = { workspace = true, features = ["clock"] }
+grue = { path = "../grue" }
+grue-syntax = { path = "../grue-syntax" }
+rustyline.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

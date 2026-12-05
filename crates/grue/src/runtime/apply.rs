@@ -100,7 +100,7 @@ impl Runtime {
 
     /// Reads a property with the declared-property check. An entity the
     /// world holds no state for reads `nil`.
-    pub(crate) fn read_property(&self, entity: Name, prop: Name) -> Result<Value> {
+    pub fn read_property(&self, entity: Name, prop: Name) -> Result<Value> {
         use crate::state::WorldState;
         self.world.property(entity, prop).map_err(|_| {
             GrueError::new(
