@@ -21,6 +21,10 @@ uv run python scripts/zilch_fixtures.py
 # Python results for the `grue-analysis` conformance tests (reduce, lint, map, render).
 uv run python scripts/analysis_fixtures.py
 
+# Python's kernel answer keys (corpus, Mini, capped testgame/Zork/Lurking Horror); the
+# `frotz-explore` conformance test diffs the Rust kernel's keys against them.
+uv run python scripts/frotz_fixtures.py
+
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
