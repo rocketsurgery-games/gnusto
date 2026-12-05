@@ -102,6 +102,11 @@ or change an effect constructor (or a default action), update `frotz.effects` in
 same change — add a `_walk_expr` handler and update the constant — or the drift
 guard fails CI. (Mirrors the `EffectInterpreter.MUTATIONS` note in `AGENTS.md`.)
 
+In the Rust port (`crates/frotz-analysis`) the guard is the compiler: the walker matches
+`grue::MutationKind` and the engine actions (`EngineAction`: `take`, `drop`, `put`, `go`) with no
+`_` arm, so a new effect head does not build until the analyzer models it. There is no constant
+to update.
+
 ### 2. Constraint Back-Propagation
 
 Works backwards from victory to build a constraint tree:
@@ -116,6 +121,11 @@ Victory: @power-cord:severed = true
 ```
 
 The collected state refs form the **minimal fingerprint** for exploration.
+
+`frotz requires` prints this tree for a goal. Python builds it in the iteration order of `set`s,
+which depends on string hashing, so its output can differ between runs (which branch a cycle or
+the depth limit cuts). The Rust port (`crates/frotz-analysis`) fixes the order: behaviors as the
+effect analysis found them, doors as the rooms name them.
 
 See [design/constraint-backprop.md](design/constraint-backprop.md) for details.
 
