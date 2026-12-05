@@ -1,7 +1,7 @@
 ---
 id: gnusto-43a5
 title: 'frotz: kernel, differential harness and corpus'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:36Z'
@@ -52,3 +52,15 @@ Decision: no change to crates/grue was needed (Game::entities, Runtime::snapshot
 Evidence: scripts/frotz_fixtures.py dumps Python's key (abridged + full) for 12 games: 8 corpus, games/mini (cap 100000, finishes), games/testgame (cap 2000, hit_limit), games/zork1 (cap 300, hit_limit), games/lurkinghorror (cap 25, hit_limit); amfv/bureaucracy/enchanter are not playable yet (no :player). Rust test conformance.rs: 12/12 games x 2 renderings byte-identical, plus corpus sources identical. Extra one-off (not in the gate): Zork at cap 2000 key byte-identical.
 Evidence: tests: 13 kernel, 7 differential, 3 conformance, 1 doctest, all green; scripts/check green end to end (3m49s).
 Timing (kernel_report: search + answer key + game load, same cap; Rust release): mini 20 states 1 ms vs Python 23 ms; corpus (8 games) ~0 ms each vs 6-32 ms; testgame cap 2000: 0.047 s vs 4.36 s (93x); zork1 cap 300: Rust 0.04 s vs Python 8.5 s; zork1 cap 2000: 0.27 s vs 66.9 s (250x; 42 s on a quieter box). Rust zork1 cap 20000: 3.0 s; lurkinghorror cap 300: 0.44 s (Python 206 s). Tools: scripts/frotz_timing.py, cargo run --release -p frotz-explore --example time_explore -- GAME CAP [key].
+
+#### 2026-12-05T04:27:38Z
+
+*explore-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJzxb5IBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T04:27:38Z
+
+*explore-1 · kind: change · section: none*
+
+No user-facing change.
