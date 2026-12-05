@@ -11,7 +11,6 @@ depends_on:
 - gnusto-cb68
 tags:
 - rust
-needs: agent
 ---
 
 Port the `grue-test` DSL, harness and CLI (`src/grue/test/`, ~1.8k lines) to a `grue-test` binary that emits the same `--trace` JSONL as Python, plus a script that runs both on every game and diffs the traces (the gate for every later merge of `main` into `rust-port`).
@@ -120,3 +119,11 @@ Decisions (Joel, 2026-12-05: "All sounds reasonable to me. Those seem like strai
 3. **`moves` counts player actions**, one per `do` or `go`. `:on-enter`, `:before-action` and behaviour-level successes do not count. Python changes first, in `_process_effect_list` and `_do_go`. Rust follows in `apply.rs`, and the edge world's pinned move counts change in the same change.
 
 Python changes land in [gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md) and its follow-up. Rust follows on `rust-port`.
+
+#### 2026-12-05T03:51:09Z
+
+*rust-port-planner · kind: pickup*
+
+picked up
+
+Answers read; recorded as the Decision note above. Python fixes are in gnusto-4b47; the Rust moves rule follows on rust-port.
