@@ -25,3 +25,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `harness-1` on `rust-port`, in a new `crates/gnusto` (library only for now). Evidence: the state-extraction, result-to-block and knowledge-graph outputs are golden-identical to Python for scripted sessions on every game (`test_state`, `test_parse_only_blocks` and `test_knowledge` as fixtures). `scripts/check` green. Judge: coordinator.
+
+#### 2026-12-05T05:06:42Z
+
+*harness-1*
+
+start: Sat Dec  5 05:06:42 AM UTC 2026; toplevel /home/joel/src/rs/gnusto/.delta/worktrees/eft1y2b4m802/gnusto; branch rust-port @ 8e0cc9f
