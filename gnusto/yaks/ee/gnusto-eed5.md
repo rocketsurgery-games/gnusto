@@ -1,7 +1,7 @@
 ---
 id: gnusto-eed5
 title: 'frotz: effects analyzer with an exhaustive Mutation match'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:36Z'
@@ -48,3 +48,15 @@ Decision: fixture JSON sorts every set/map so it is independent of Python's hash
 *static-1*
 
 Summary: crates/frotz-analysis (library) with effects.rs: StateRef (property/location/queue/held), BehaviorRef, EffectAnalysis (modifies, modifies_to, reads, constants, required_args, summary), reducer-first walker with function inlining, exhaustive `match` on grue::MutationKind / EngineAction / Mutation (writes_of), no `_` arms. Evidence: scripts/check green (last run after final edits); effects conformance: 16 synthetic worlds + 4 games (lurkinghorror, mini, testgame, zork1) compared, identical to Python canonical JSON (incl. summary text); `every_mutation_agrees`: 17 mutation calls over all 9 MutationKinds, walker == writes_of(evaluated Mutation). Replaces test_effects_completeness.py for Rust; AGENTS.md (crates list, Effects bullet) and docs/frotz.md updated. Python unchanged.
+
+#### 2026-12-05T04:26:34Z
+
+*static-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJzzCZIBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T04:26:34Z
+
+*static-1 · kind: change · section: none*
+
+No user-facing change.
