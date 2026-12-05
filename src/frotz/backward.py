@@ -26,6 +26,7 @@ from .effects import (
     QueueRef,
     HeldRef,
     BehaviorRef,
+    doors_in_exit_order,
     queue_event_name,
 )
 
@@ -383,7 +384,7 @@ class BackwardAnalyzer:
             return
 
         # Find behaviors that can modify this state
-        all_modifiers = self.effects.modifies.get(ref, set())
+        all_modifiers = self.effects.modifies.get(ref, [])
         if not all_modifiers:
             # No way to modify - treat as constant
             node.is_constant = True
@@ -430,8 +431,8 @@ class BackwardAnalyzer:
                             node.children[precond] = tree.all_nodes[precond]
 
     def _filter_modifiers_by_target(
-        self, ref: StateRef, target_value: Any, modifiers: set[BehaviorRef], operator: str = "="
-    ) -> set[BehaviorRef]:
+        self, ref: StateRef, target_value: Any, modifiers: list[BehaviorRef], operator: str = "="
+    ) -> list[BehaviorRef]:
         """Filter modifiers to only those that set the target value.
 
         Uses modifies_to from effect analysis to determine what value each
@@ -450,7 +451,8 @@ class BackwardAnalyzer:
             operator: The constraint operator (=, >=, !=, etc.)
 
         Returns:
-            Filtered set of behaviors that can achieve the target value
+            The behaviors that can achieve the target value, in the order of
+            ``modifiers``
         """
         if ref not in self.effects.modifies_to:
             # No target value info - return all (conservative)
@@ -465,11 +467,11 @@ class BackwardAnalyzer:
         # the delay statically, but semantically queuing always makes the queue active.
         is_queue_to_true = isinstance(ref, QueueRef) and target_value is True
 
-        result = set()
+        result: list[BehaviorRef] = []
         for behavior in modifiers:
             if behavior not in self.effects.modifies_to[ref]:
                 # No info for this behavior - include conservatively
-                result.add(behavior)
+                result.append(behavior)
                 continue
 
             target_values = self.effects.modifies_to[ref][behavior]
@@ -478,20 +480,20 @@ class BackwardAnalyzer:
             if None in target_values:
                 if is_queue_to_true:
                     # Queue effects always set the queue to True, even if delay is unknown
-                    result.add(behavior)
+                    result.append(behavior)
                     continue
                 elif is_equality:
                     # For equality, skip unknown values - we need a specific value
                     continue
                 else:
                     # For other operators, include conservatively
-                    result.add(behavior)
+                    result.append(behavior)
                     continue
 
             # Check if any of the target values match what we want
             for val in target_values:
                 if self._values_match(val, target_value):
-                    result.add(behavior)
+                    result.append(behavior)
                     break
 
         return result
@@ -661,15 +663,9 @@ class BackwardAnalyzer:
         """
         preconditions: list[Constraint] = []
 
-        # Find all doors used in room exits
-        doors_used: set[str] = set()
-        for room in self.world.rooms.values():
-            for exit_info in room.exits:
-                if hasattr(exit_info, 'via') and exit_info.via:
-                    doors_used.add(exit_info.via)
-
-        # Get preconditions from each door's :through behavior
-        for door_name in doors_used:
+        # Get preconditions from each door's :through behavior, doors in the
+        # order the rooms name them
+        for door_name in doors_in_exit_order(self.world):
             if door_name in self.world.objects:
                 door = self.world.objects[door_name]
                 if hasattr(door, 'behaviors') and door.behaviors:
