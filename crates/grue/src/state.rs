@@ -143,10 +143,6 @@ pub trait WorldState {
     /// # Errors
     /// Whatever evaluating a computed description raises.
     fn room_description(&self, interp: &mut Interp, room: Option<Name>) -> Result<String>;
-
-    /// A variable the world itself provides, if `name` is one (`score` and
-    /// `moves`, which read the player's properties).
-    fn global(&self, name: Name) -> Option<Result<Value>>;
 }
 
 /// A world that defines nothing: no entities, no player, no properties.
@@ -212,9 +208,5 @@ impl WorldState for EmptyWorld {
 
     fn room_description(&self, _interp: &mut Interp, _room: Option<Name>) -> Result<String> {
         Ok(String::new())
-    }
-
-    fn global(&self, _name: Name) -> Option<Result<Value>> {
-        None
     }
 }

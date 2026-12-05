@@ -136,9 +136,8 @@ fn movement_runs_on_enter_and_counts_moves() {
     let attic = name(&mut rt, "@attic");
     assert_eq!(rt.player_room(), Some(attic));
     let moves = name(&mut rt, "moves");
-    // The move counts once, and the successful :on-enter counts again, as it
-    // does in Python.
-    assert_eq!(rt.player_property(moves), Some(Value::Int(2)));
+    // One `go` is one move, whatever its `:on-enter` returned.
+    assert_eq!(rt.player_property(moves), Some(Value::Int(1)));
     // A message-only blocked exit refuses with its message; a missing one
     // with `no-exit`.
     let mut rt = runtime();
@@ -295,10 +294,17 @@ fn snapshots_are_cheap_and_restore_is_exact() {
 }
 
 #[test]
-fn score_and_moves_are_readable_names() {
+fn score_and_moves_are_properties_not_globals() {
     let mut rt = runtime();
-    let v = rt.interp().eval_source("(+ score moves)").unwrap();
+    let v = rt
+        .interp()
+        .eval_source("(+ (:score @me) (:moves @me))")
+        .unwrap();
     assert_eq!(v, Value::Int(5));
+    let e = rt.interp().eval_source("score").unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Unbound);
+    let e = rt.interp().eval_source("moves").unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Unbound);
 }
 
 #[test]

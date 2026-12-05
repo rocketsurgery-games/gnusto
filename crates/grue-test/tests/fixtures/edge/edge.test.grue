@@ -387,12 +387,47 @@
   (assert (prop? @me creaks 1)))
 
 (test "score and moves"
-  (assert (= score 0))
-  (assert (= moves 0))
+  (assert (= (:score @me) 0))
+  (assert (= (:moves @me) 0))
   (go :direction north)
-  (assert (= moves 2))
-  (assert (= (+ score moves) 2))
+  (assert (= (:moves @me) 1))
+  (assert (= (+ (:score @me) (:moves @me)) 1))
   (assert (= nothing 1)))
+
+; `moves` counts player actions: one per successful `do` or `go`, however many
+; behaviors, barriers, redirects or events the action ran.
+(test "moves: a do and a go are one move each"
+  (do @key :take)
+  (assert (= (:moves @me) 1))
+  ; the hall's :before-action succeeds, the attic's :on-enter succeeds: one move
+  (go :direction north)
+  (assert (= (:moves @me) 2))
+  (go :direction south)
+  (assert (= (:moves @me) 3)))
+
+(test "moves: a redirect and a barrier are inside one action"
+  (do @rock :poke)
+  (assert (= (:moves @me) 1))
+  (do @door :open)
+  (assert (= (:moves @me) 2))
+  (go :direction east)
+  (assert (= (:moves @me) 3)))
+
+(test "moves: blocked actions and events are no move"
+  (do @rock :blockit)
+  (do @rock :decline)
+  (go :direction west)
+  (do @key :no-such-verb)
+  (wait 2)
+  (assert (> (:creaks @me) 0))
+  (assert (= (:moves @me) 0)))
+
+(test "describing is pure"
+  :setup ((move @me @lab))
+  (assert (= (room-description) "Lab."))
+  (assert (= (room-description @lab) "Lab."))
+  (assert (= (:creaks @me) 0))
+  (assert (= (:score @me) 0)))
 
 (test "unicode"
   (go :direction north)
@@ -531,3 +566,8 @@
   (queue @ticker)
   (queue @requeuer)
   (advance 3))
+
+(test-group "nameless tests"
+  (test)
+  (test "after the nameless one" (do @key :take) (assert (held? @key)))
+  (test))

@@ -39,6 +39,11 @@ impl Runtime {
         if result.outcome == OutcomeKind::Error {
             self.restore(snapshot);
         }
+        // `moves` counts player actions: one per successful `do` or `go`, however
+        // many behaviors, redirects or events it ran (spec section 7).
+        if result.outcome == OutcomeKind::Success {
+            self.increment_moves();
+        }
         result
     }
 
@@ -478,7 +483,6 @@ impl Runtime {
             names.resolve(mover)
         )];
         self.move_object(mover, dest);
-        self.increment_moves();
 
         let mut output = Vec::new();
         if let Some(dest) = dest

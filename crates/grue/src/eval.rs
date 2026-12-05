@@ -65,7 +65,6 @@ pub(crate) enum Special {
     Condp,
     And,
     Or,
-    Not,
     Do,
     ThreadFirst,
     ThreadLast,
@@ -79,7 +78,7 @@ pub(crate) enum Special {
     Queued,
 }
 
-const SPECIAL_FORMS: [(&str, Special); 22] = [
+const SPECIAL_FORMS: [(&str, Special); 21] = [
     ("fn", Special::Fn),
     ("defn", Special::Defn),
     ("if", Special::If),
@@ -90,7 +89,6 @@ const SPECIAL_FORMS: [(&str, Special); 22] = [
     ("condp", Special::Condp),
     ("and", Special::And),
     ("or", Special::Or),
-    ("not", Special::Not),
     ("do", Special::Do),
     ("->", Special::ThreadFirst),
     ("->>", Special::ThreadLast),
@@ -367,9 +365,6 @@ impl Interp {
         if let Some(v) = env::lookup(env, n).or_else(|| self.bindings.get(&n)) {
             return Ok(v.clone());
         }
-        if let Some(v) = self.world.global(n) {
-            return v;
-        }
         self.resolve(n, env)
             .ok_or_else(|| GrueError::unbound(format!("Unbound {what}: {}", self.names.resolve(n))))
     }
@@ -488,7 +483,6 @@ impl Interp {
             Special::Condp => self.sf_condp(items, env),
             Special::And => self.sf_and(items, env),
             Special::Or => self.sf_or(items, env),
-            Special::Not => self.sf_not(items, env),
             Special::Do => self.eval_body(&items[1..], env),
             Special::ThreadFirst => self.sf_thread(items, env, false),
             Special::ThreadLast => self.sf_thread(items, env, true),
@@ -571,7 +565,7 @@ impl Interp {
     }
 
     /// One body expression, or several wrapped in `(do ...)`.
-    fn body_expr(&mut self, body: &[Expr]) -> Expr {
+    pub(crate) fn body_expr(&mut self, body: &[Expr]) -> Expr {
         match body {
             [one] => one.clone(),
             many => {
@@ -733,16 +727,6 @@ impl Interp {
             }
         }
         Ok(result)
-    }
-
-    fn sf_not(&mut self, items: &[Expr], env: &Env) -> Result<Value> {
-        if items.len() != 2 {
-            return Err(GrueError::arity(format!(
-                "'not' expects 1 argument, got {}",
-                items.len() - 1
-            )));
-        }
-        Ok(Value::Bool(!self.eval(&items[1], env)?.is_truthy()))
     }
 
     fn sf_match(&mut self, items: &[Expr], env: &Env) -> Result<Value> {

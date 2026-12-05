@@ -111,11 +111,18 @@ fn defn_docstring_and_multiple_bodies() {
 }
 
 #[test]
+fn a_behavior_with_several_body_forms_runs_them_all() {
+    let w = load_sources(&[("t.grue", "(object @a :behaviors (:x (fn () (a) (b))))")]).unwrap();
+    let body = &w.objects["@a"].behaviors[0].body;
+    assert_eq!(w.sources.text(body.span), Some("(a) (b)"));
+}
+
+#[test]
 fn stricter_than_python_where_python_dropped_input_silently() {
     // Python's `:properties` skipped non-keyword items in a keyword list.
     assert!(err("(room @a :properties (:x 1 stray))").contains("Expected property keyword"));
-    // Python's `(fn (p) a b)` ignored the second body form.
-    assert!(err("(object @a :behaviors (:x (fn () 1 2)))").contains("Expected (fn (params) body)"));
+    // A behavior's `(fn ())` has no body to run.
+    assert!(err("(object @a :behaviors (:x (fn ())))").contains("Expected (fn (params) body)"));
     // Python's `parse_kwargs` stopped at the first positional item.
     assert!(err("(victory :when true stray)").contains("Expected a keyword argument"));
     // An undefined behaviors reference.

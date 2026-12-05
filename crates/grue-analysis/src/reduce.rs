@@ -88,6 +88,7 @@ struct Syms {
     eq: Name,
     let_: Name,
     fn_: Name,
+    do_: Name,
     quasiquote: Name,
 }
 
@@ -109,6 +110,7 @@ impl<'w> Reducer<'w> {
             eq: names.intern("="),
             let_: names.intern("let"),
             fn_: names.intern("fn"),
+            do_: names.intern("do"),
             quasiquote: names.intern("quasiquote"),
         };
         Self {
@@ -440,7 +442,14 @@ impl<'w> Reducer<'w> {
             .filter(|(k, _)| !params.contains(*k))
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
-        let body = self.go(&items[2], &inner);
+        // Several body forms are an implicit `do` (Python wraps them first).
+        let mut forms: Vec<Expr> = items[2..].iter().map(|e| self.go(e, &inner)).collect();
+        let body = if forms.len() == 1 {
+            forms.remove(0)
+        } else {
+            forms.insert(0, sym(self.syms.do_, expr.span));
+            mk(ExprKind::List(forms), expr.span)
+        };
         mk(
             ExprKind::List(vec![sym(self.syms.fn_, expr.span), items[1].clone(), body]),
             expr.span,

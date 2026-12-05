@@ -20,6 +20,7 @@ pub(super) const TABLE: &[Builtin] = &[
     Builtin::new("<=", 1, None, lte),
     Builtin::new(">=", 1, None, gte),
     Builtin::new("nil?", 1, Some(1), is_nil),
+    Builtin::new("not", 1, Some(1), not),
     Builtin::new("list", 0, None, list),
     Builtin::new("str", 0, None, str_),
     Builtin::new("pr-str", 0, None, pr_str),
@@ -153,6 +154,10 @@ fn gte(_: &mut Interp, args: &[Value]) -> Result<Value> {
 
 fn is_nil(_: &mut Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::Bool(matches!(args[0], Value::Nil)))
+}
+
+fn not(_: &mut Interp, args: &[Value]) -> Result<Value> {
+    Ok(Value::Bool(!args[0].is_truthy()))
 }
 
 fn list(_: &mut Interp, args: &[Value]) -> Result<Value> {

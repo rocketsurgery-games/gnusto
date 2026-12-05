@@ -1213,6 +1213,14 @@ impl Runner {
 
         let mut results = Vec::new();
         for test in nested {
+            // A nested `(test)` with no name is a test error, as at top level.
+            if test.len() < 2 {
+                results.push(TestResult::errored(
+                    &format!("{group_name} / <invalid>"),
+                    "Test form too short",
+                ));
+                continue;
+            }
             let test_name = test.get(1).map(|e| self.name_of(e)).unwrap_or_default();
             let full_name = format!("{group_name} / {test_name}");
             // The test's own :setup, and everything else in order.

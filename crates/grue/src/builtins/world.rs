@@ -220,13 +220,14 @@ pub(crate) fn eval_description(interp: &mut Interp, entity: Name, expr: &Expr) -
     if let ExprKind::List(parts) = &expr.kind
         && matches!(parts.first().map(|p| &p.kind), Some(ExprKind::Symbol(n)) if *n == fn_name)
     {
-        let Some(body) = parts.get(2) else {
+        if parts.len() < 3 {
             return Err(GrueError::arity(format!(
                 "'fn' requires params and body, got {}",
                 grue_syntax::to_string(expr, &interp.names)
             )));
-        };
-        return interp.eval(body, &env);
+        }
+        let body = interp.body_expr(&parts[2..]);
+        return interp.eval(&body, &env);
     }
     let value = interp.eval(expr, &env)?;
     Ok(Value::str(&print::display(&value, &interp.names)))

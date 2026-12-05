@@ -248,13 +248,14 @@ fn interpret(base: &str, value: &Value, names: &Interner) -> Result<String, Rend
     }
 }
 
-/// The body of a `(fn () body)` selector, or `None` for anything else.
-fn selector_body<'e>(spec: Option<&'e Expr>, names: &Interner) -> Option<&'e Expr> {
+/// The body forms of a `(fn () body ...)` selector, or `None` for anything
+/// else. Several forms are an implicit `do`: the last one is the value.
+fn selector_body<'e>(spec: Option<&'e Expr>, names: &Interner) -> Option<&'e [Expr]> {
     let ExprKind::List(items) = &spec?.kind else {
         return None;
     };
     match items.as_slice() {
-        [head, _, body, ..] if is_symbol(head, "fn", names) => Some(body),
+        [head, _, body @ ..] if !body.is_empty() && is_symbol(head, "fn", names) => Some(body),
         _ => None,
     }
 }
@@ -511,8 +512,8 @@ fn owner_of(expr: &Expr, names: &Interner) -> Option<String> {
 #[must_use]
 pub fn render_reads(spec: Option<&Expr>, names: &Interner) -> Vec<RenderRead> {
     let mut reads = Vec::new();
-    if let Some(body) = selector_body(spec, names) {
-        collect_reads(body, names, &mut reads);
+    for form in selector_body(spec, names).unwrap_or_default() {
+        collect_reads(form, names, &mut reads);
     }
     reads
 }
@@ -588,7 +589,7 @@ fn collect_reads(expr: &Expr, names: &Interner, reads: &mut Vec<RenderRead>) {
 /// verbatim string key contribute no tag but stay provable.
 #[must_use]
 pub fn render_codomain(spec: Option<&Expr>, names: &Interner) -> Option<BTreeSet<String>> {
-    let body = selector_body(spec, names)?;
+    let body = selector_body(spec, names)?.last()?;
     let (tags, exact) = codomain_of(body, names);
     exact.then_some(tags)
 }

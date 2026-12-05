@@ -16,6 +16,10 @@
 (room @vault :description "Vault" :properties (:lit true) :exits ((west :to @hall)))
 (room @cellar :description "Cellar" :properties (:lit false) :exits ((north :to @hall)))
 (room @balcony :description "Balcony" :properties (:lit true))
+(room @lab :description "Lab" :properties (:lit true)
+  :behaviors (:describe (fn ()
+    (effects (inc @me :creaks 7) (set @me :score 3)
+             (success :context {:description "Lab."})))))
 (room @sunroom :description "Sunroom" :properties (:lit true)
   :behaviors (:describe (fn () (success :context {:description "Bright!"}))))
 

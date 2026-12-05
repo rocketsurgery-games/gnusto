@@ -536,7 +536,7 @@ impl Builder<'_> {
                     ),
                 );
             }
-            if parts.len() != 3 {
+            if parts.len() < 3 {
                 return fail(
                     fn_expr.span,
                     format!("Expected (fn (params) body) for :{verb}"),
@@ -555,7 +555,7 @@ impl Builder<'_> {
             out.push(GrueBehavior {
                 verb,
                 params,
-                body: parts[2].clone(),
+                body: self.do_body(&parts[2..]),
             });
         }
         Ok(out)
@@ -608,8 +608,22 @@ impl Builder<'_> {
             }) => &body_exprs[1..],
             _ => body_exprs,
         };
-        let body = match body_exprs {
-            [] => return fail(form.span, "'defn' requires at least one body expression"),
+        if body_exprs.is_empty() {
+            return fail(form.span, "'defn' requires at least one body expression");
+        }
+        let body = self.do_body(body_exprs);
+        Ok(GrueFunction {
+            name,
+            params,
+            body,
+            span: form.span,
+        })
+    }
+
+    /// One body form as it is, several wrapped in `(do ...)`: no form is ever
+    /// dropped (spec section 2). `body_exprs` is not empty.
+    fn do_body(&mut self, body_exprs: &[Expr]) -> Expr {
+        match body_exprs {
             [one] => one.clone(),
             [first, .., last] => {
                 let head = Expr {
@@ -623,13 +637,8 @@ impl Builder<'_> {
                     span: first.span.cover(last.span),
                 }
             }
-        };
-        Ok(GrueFunction {
-            name,
-            params,
-            body,
-            span: form.span,
-        })
+            [] => unreachable!("a body has at least one form"),
+        }
     }
 
     /// `(def name value)`; the value is stored unevaluated.

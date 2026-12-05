@@ -236,16 +236,4 @@ impl WorldState for SharedWorld {
     fn room_description(&self, interp: &mut Interp, room: Option<Name>) -> Result<String> {
         self.describe_room(interp, room)
     }
-
-    fn global(&self, name: Name) -> Option<Result<Value>> {
-        let n = &self.game.n;
-        if name != n.score && name != n.moves {
-            return None;
-        }
-        // `score` and `moves` read the player's properties; unset reads 0.
-        Some(self.property(self.game.player, name).map(|v| match v {
-            Value::Nil | Value::Bool(false) => Value::Int(0),
-            other => other,
-        }))
-    }
 }

@@ -347,8 +347,9 @@ impl Runtime {
     }
 
     /// Applies `list`'s mutations and collects its output in list order,
-    /// then interprets its outcome; runs `:on-enter` if the player moved and
-    /// counts a move on success (`_process_effect_list`).
+    /// then interprets its outcome; runs `:on-enter` if the player moved
+    /// (`_process_effect_list`). A list is not a player action: only
+    /// [`Runtime::do_action`] counts a move.
     pub(crate) fn process_effect_list(&mut self, list: &EffectList) -> ActionResult {
         let player = self.game.player;
         let before = self.object_location(player);
@@ -375,9 +376,6 @@ impl Runtime {
                 ctx_set(&mut interpreted.context, &k, v);
             }
         }
-        if interpreted.outcome == OutcomeKind::Success {
-            self.increment_moves();
-        }
         ActionResult {
             reason: interpreted.reason,
             context: interpreted.context,
@@ -388,7 +386,7 @@ impl Runtime {
         }
     }
 
-    /// Counts a move on the player.
+    /// Counts one player action: a move on the player.
     pub(crate) fn increment_moves(&mut self) {
         let player = self.game.player;
         let moves = self.game.n.moves;
