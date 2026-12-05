@@ -42,3 +42,9 @@ Decision: the walker's exhaustive match is on `grue::MutationKind` (the head enu
 Decision: engine default actions are `EngineAction {Take, Drop, Put, Go}` in frotz-analysis (grue has no such enum); `model_engine_action` matches it with no `_`. They run as 4 world-wide passes (Go, Take, Drop, Put) rather than Python's per-object interleave; per-ref insertion order is identical (take<drop<put) and nothing else observes the difference.
 Decision: not ported from state.py/effects.py: `BuiltinRegistry`/`BuiltinSpec`/`BuiltinFunc` (never used by any analyzer; only state.py's own tests), `DomainConstraint`, `PathEffectAnalysis`, `get_one_way_flags`, `to_paths` (used only by explorer.py / domains.py, which are not being ported). `StatePath` is `StateRef::path()` (typed enum is the unified reference).
 Decision: fixture JSON sorts every set/map so it is independent of Python's hash order; Python's `{1, True}` set collapse is reproduced (`ValueSet`, `Val::py_eq`).
+
+#### 2026-12-05T04:26:34Z
+
+*static-1*
+
+Summary: crates/frotz-analysis (library) with effects.rs: StateRef (property/location/queue/held), BehaviorRef, EffectAnalysis (modifies, modifies_to, reads, constants, required_args, summary), reducer-first walker with function inlining, exhaustive `match` on grue::MutationKind / EngineAction / Mutation (writes_of), no `_` arms. Evidence: scripts/check green (last run after final edits); effects conformance: 16 synthetic worlds + 4 games (lurkinghorror, mini, testgame, zork1) compared, identical to Python canonical JSON (incl. summary text); `every_mutation_agrees`: 17 mutation calls over all 9 MutationKinds, walker == writes_of(evaluated Mutation). Replaces test_effects_completeness.py for Rust; AGENTS.md (crates list, Effects bullet) and docs/frotz.md updated. Python unchanged.
