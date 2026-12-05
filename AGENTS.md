@@ -180,6 +180,8 @@ until cutover; the Rust crates are built one at a time and diffed against Python
     Python's; `crates/grue-test/tests/fixtures/` holds an edge-case world that the conformance
     gate runs too, and that `grue-test` discovery skips)
   - `grue-repl`: the REPL
+  - `frotz-explore`: the exact state-graph kernel, differential harness and corpus, and the gated room-graph
+    reachability core (petgraph); `scripts/frotz_fixtures.py` writes Python's answer keys for its conformance test
   - `frotz`: kernel, differential, effects, backward reachability, CLI
   - `gnusto`: agent loop, state, blocks, knowledge, TUI, web
   - `filfre`: brief/fill/generate over `grue-analysis`

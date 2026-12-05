@@ -1,0 +1,197 @@
+//! The reference kernel, proven on the hand-enumerable Mini game.
+//!
+//! These assertions are the anchor for every future abstraction: an
+//! abstraction is sound iff it agrees with this concrete oracle on
+//! goal-reachability for games small enough to enumerate. A port of
+//! `tests/frotz/test_kernel.py`. Games are loaded with the runtime's default
+//! behaviors (`take`, `drop`, `put`, `go`), exactly as in real play.
+
+use std::collections::BTreeSet;
+
+use frotz_explore::corpus::{CorpusGame, corpus};
+use frotz_explore::{Action, Kernel, explore};
+use grue::Value;
+
+fn game(name: &str) -> CorpusGame {
+    corpus().into_iter().find(|g| g.name == name).unwrap()
+}
+
+fn action_texts(g: &CorpusGame) -> (Vec<Action>, BTreeSet<String>) {
+    let game = g.game();
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    let actions = kernel.enumerate_actions().unwrap();
+    let texts = actions.iter().map(|a| a.render(game.names())).collect();
+    (actions, texts)
+}
+
+#[test]
+fn mini_goal_is_reachable() {
+    let graph = explore(&game("mini").game(), None, 100_000).unwrap();
+    assert!(!graph.hit_limit);
+    assert!(graph.goal_reachable());
+}
+
+#[test]
+fn mini_is_small_and_finite() {
+    // Finite only because engine bookkeeping (the move counter) is projected
+    // out; otherwise the state space is infinite. See BOOKKEEPING_PROPS.
+    let graph = explore(&game("mini").game(), None, 100_000).unwrap();
+    assert!(!graph.hit_limit);
+    assert!((4..=64).contains(&graph.num_states()));
+    assert_eq!(graph.num_states(), 20, "the same 20 as Python");
+}
+
+#[test]
+fn permanently_locked_door_blocks_goal() {
+    // The door can never open, so the gem behind it is genuinely
+    // unreachable: the oracle must say NO, not a false YES.
+    let graph = explore(&game("sealed").game(), None, 100_000).unwrap();
+    assert!(!graph.goal_reachable());
+}
+
+#[test]
+fn fingerprint_excludes_bookkeeping_and_is_exact() {
+    let game = game("mini").game();
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    let start = kernel.runtime().snapshot();
+    let fp0 = kernel.fingerprint_of(&start);
+
+    // Taking the key and dropping it again leaves every tracked variable as
+    // it was, but bumps the move counter: the fingerprint must not move.
+    let key = game.names().get("@key").unwrap();
+    let act = |verb: &str| Action::Do {
+        target: key,
+        verb: verb.into(),
+        args: vec![],
+    };
+    let (take, drop) = (act("take"), act("drop"));
+    let held = kernel.step(&start, &take).expect("take succeeds");
+    let back = kernel.step(&held, &drop).expect("drop succeeds");
+    let moves = game.names().get("moves").unwrap();
+    let player = game.player();
+    let moves_at = |kernel: &mut Kernel| match kernel.runtime().raw_property(player, moves) {
+        Some(Value::Int(n)) => n,
+        other => panic!("moves is {other:?}"),
+    };
+    assert_eq!(moves_at(&mut kernel), 2, "the counter did move");
+    assert_eq!(kernel.fingerprint_of(&back), fp0);
+
+    // ...but moving the key must.
+    assert_ne!(kernel.fingerprint_of(&held), fp0);
+}
+
+#[test]
+fn enumerate_actions_is_nonempty_superset() {
+    let (_, acts) = action_texts(&game("mini"));
+    assert!(acts.iter().any(|a| a.starts_with("go ")));
+    assert!(acts.contains("take @key"));
+    assert!(acts.contains("open @door"));
+}
+
+#[test]
+fn enumeration_order_is_exits_then_behaviors_then_defaults_then_wait() {
+    let (actions, _) = action_texts(&game("mini"));
+    let game = game("mini").game();
+    let texts: Vec<String> = actions.iter().map(|a| a.render(game.names())).collect();
+    assert_eq!(
+        texts,
+        [
+            "go @hall east",
+            "open @door",
+            "take @key",
+            "drop @key",
+            "wait _wait"
+        ]
+    );
+}
+
+// --- Oracle honesty: value-argument and multi-argument enumeration ---
+//
+// `enumerate_actions` claims to be a sound *superset* (never omit an action
+// that could succeed). Two gaps used to violate that: value arguments (drawn
+// from neither scope nor anywhere) and multi-arg behaviors (only one argument
+// supplied). Both would make the oracle report a false NO (gnusto-266.5.1).
+
+#[test]
+fn value_argument_action_is_enumerated() {
+    // The winning value "4271" never appears in object scope; it is only
+    // enumerable because it is a literal in the guard.
+    let (_, acts) = action_texts(&game("combo"));
+    assert!(acts.contains("enter-code @safe 4271"));
+}
+
+#[test]
+fn value_argument_goal_is_reachable() {
+    let graph = explore(&game("combo").game(), None, 100_000).unwrap();
+    assert!(!graph.hit_limit);
+    assert!(graph.goal_reachable());
+}
+
+#[test]
+fn multiarg_action_is_enumerated() {
+    let (actions, acts) = action_texts(&game("twoarg"));
+    // The specific winning pair must be present...
+    assert!(acts.contains("connect @panel @wire @bulb"));
+    // ...and it must be a genuine 2-arg action, not a truncated 1-arg one.
+    assert!(actions.iter().all(|a| match a {
+        Action::Do { verb, args, .. } if &**verb == "connect" => args.len() == 2,
+        _ => true,
+    }));
+    // Python's pool: 3 entities plus the literals `true` and "no", squared.
+    assert_eq!(
+        acts.iter().filter(|a| a.starts_with("connect ")).count(),
+        25
+    );
+}
+
+#[test]
+fn multiarg_goal_is_reachable() {
+    let graph = explore(&game("twoarg").game(), None, 100_000).unwrap();
+    assert!(!graph.hit_limit);
+    assert!(graph.goal_reachable());
+}
+
+#[test]
+fn hit_limit_stops_at_exactly_the_cap() {
+    let graph = explore(&game("mini").game(), None, 7).unwrap();
+    assert!(graph.hit_limit);
+    assert_eq!(graph.num_states(), 7);
+}
+
+#[test]
+fn a_custom_goal_replaces_victory() {
+    let mut at_hall = |rt: &mut grue::Runtime| {
+        let hall = rt.interp().intern("@hall");
+        rt.player_room() == Some(hall)
+    };
+    let graph = explore(&game("sealed").game(), Some(&mut at_hall), 100_000).unwrap();
+    assert!(
+        !graph.goal_reachable(),
+        "the sealed door keeps the hall out"
+    );
+    let mut in_cell = |rt: &mut grue::Runtime| {
+        let cell = rt.interp().intern("@cell");
+        rt.player_room() == Some(cell)
+    };
+    let graph = explore(&game("sealed").game(), Some(&mut in_cell), 100_000).unwrap();
+    // The initial state qualifies, and so does every state with the player
+    // still in the cell (the key taken or dropped), and no other.
+    assert_eq!(graph.goal_ids, [0, 1]);
+    assert_eq!(graph.num_states(), 2);
+}
+
+#[test]
+fn path_to_a_goal_state_is_a_shortest_witness() {
+    let game = game("mini").game();
+    let graph = explore(&game, None, 100_000).unwrap();
+    let goal = graph.goal_ids[0];
+    let path: Vec<String> = graph
+        .path_to(goal)
+        .iter()
+        .map(|a| a.render(game.names()))
+        .collect();
+    assert_eq!(
+        path,
+        ["take @key", "open @door", "go @hall east", "take @gem"]
+    );
+}

@@ -1,0 +1,19 @@
+[package]
+name = "frotz-explore"
+description = "frotz's exact state-graph kernel, its differential harness and corpus, and the gated room-graph reachability core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+grue = { path = "../grue" }
+grue-syntax = { path = "../grue-syntax" }
+petgraph = { version = "0.8", default-features = false }
+rustc-hash.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
