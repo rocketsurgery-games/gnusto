@@ -45,3 +45,9 @@ Start: Sat Dec  5 05:06:53 AM UTC 2026; toplevel: /home/joel/src/rs/gnusto/.delt
 main 3a672d3: Python now iterates in the Rust order natively. EffectAnalysis.modifies (and PathEffectAnalysis.modifies) hold lists in discovery order (was set); doors come from effects.doors_in_exit_order (rooms in definition order, exits as written, deduped) in both _collect_navigation_dependencies and _extract_go_preconditions; _filter_modifiers_by_target returns a list in input order. Evidence: `frotz requires --victory games/lurkinghorror` md5 identical under PYTHONHASHSEED 0,1,2,3 (3667b19e...); before the change seeds 0 and 1 differed. tests/frotz/test_requires_order.py pins it. pytest 1470 passed/6 skipped, grue-test 720 passed, frotz lint clean.
 
 Decision: the monkeypatch also replaced effects.py internals (modifies as an OrderedSet, door walk in collect_navigation_dependencies), so the native fix touches effects.py as well as backward.py; modifies is a plain list with a membership check rather than a new OrderedSet class.
+
+#### 2026-12-05T05:17:52Z
+
+*fixes-1*
+
+rust-port 09b4729 (merge main) + c0420e7: install_deterministic_order, OrderedSet and _doors_in_room_order are gone from scripts/frotz_analysis_fixtures.py (plus two now-unused imports). Regenerated fixtures: `requires: 14 cases, 4 games, 595 goals`, and `diff -r` against fixtures made by the old script on the old Python (8e0cc9f) reports IDENTICAL. scripts/check exit 0.
