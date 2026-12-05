@@ -1,7 +1,7 @@
 ---
 id: gnusto-375f
 title: 'gnusto: state extraction, blocks, knowledge graph'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:40Z'
@@ -67,3 +67,15 @@ Decision: `format_behavior` is public (the Python tests call it); params keep th
 Decision: no change to crates/grue was needed.
 
 Not done / follow-ups: LLM schema + TypeScript types from ContentBlock (gnusto-26e7); `_summarize_action`, `_do_action` argument conversion (test-local helper in conformance.rs) and `_end_state` belong to the agent loop (gnusto-f8c3); computed (fn) :description is read as empty, as grue's object_description does.
+
+#### 2026-12-05T05:50:16Z
+
+*harness-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJ4EOZIBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T05:50:16Z
+
+*harness-1 · kind: change · section: none*
+
+No user-facing change.
