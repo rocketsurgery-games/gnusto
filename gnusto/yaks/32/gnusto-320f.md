@@ -55,3 +55,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `cli-1` on `rust-port`, in a new `crates/frotz` (clap binary). Evidence: `map`, `lint`, `render` and `requires` stdout and exit status byte-identical to Python on every game; `reach` and `analyze` rebuilt on the kernel and checked against the kernel answer keys; new `frotz kernel` and `frotz differential` subcommands. `scripts/check` green. Judge: coordinator.
+
+#### 2026-12-05T05:06:41Z
+
+*cli-1*
+
+Started: date -u = Sat Dec  5 05:06:32 UTC 2026; toplevel = /home/joel/src/rs/gnusto/.delta/worktrees/mkm2r7cad88j/gnusto; branch rust-port @ 8e0cc9f.
