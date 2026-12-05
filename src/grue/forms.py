@@ -338,7 +338,10 @@ def parse_entity_body(
         elif isinstance(item, SList) and len(item) > 0 and isinstance(item[0], Symbol):
             form_name = item[0].name
             if form_name in nested_form_types:
-                # It's a nested form like (def ...) or (defn ...)
+                # It's a nested form like (def ...) or (defn ...). It is read
+                # with the same rules as a top-level one, so a malformed one is
+                # a load error here, never silently skipped at run time.
+                (read_def if form_name == "def" else read_defn)(item)
                 nested_forms.append(item)
                 i += 1
             else:
@@ -949,18 +952,18 @@ def _skip_test(expr: SList, world: GrueWorld) -> None:
     pass
 
 
-@form("defn")
-def _parse_defn(expr: SList, world: GrueWorld) -> None:
-    """Parse (defn name (params) body...) or (defn name "docstring" (params) body...).
+def read_defn(expr: SList) -> GrueFunction:
+    """Read ``(defn name (params) body...)`` or ``(defn name "docstring" (params) body...)``.
 
-    Supports:
+    The one reader for a ``defn``, at top level and inside a room, object or
+    event (entity scope). It supports:
     - (defn name (params) body)                    - single body expression
     - (defn name (params) "docstring" body)        - Scheme-style docstring in body
     - (defn name "docstring" (params) body)        - Clojure-style docstring before params
     - (defn name (params) body1 body2 ...)         - multiple body expressions
 
-    If there's a docstring as first body expression, it's stripped.
-    Multiple body expressions are wrapped in (do ...).
+    A leading docstring is stripped; several body forms are an implicit
+    ``(do ...)`` (``fn_body``), so no form is ever dropped.
     """
     if len(expr) < 4:
         raise FormParseError(
@@ -994,16 +997,34 @@ def _parse_defn(expr: SList, world: GrueWorld) -> None:
     if body_exprs and isinstance(body_exprs[0], str):
         body_exprs = body_exprs[1:]
 
-    # Wrap multiple body expressions in (do ...)
-    if len(body_exprs) == 0:
-        raise FormParseError(f"'defn' requires at least one body expression")
-    elif len(body_exprs) == 1:
-        body = body_exprs[0]
-    else:
-        body = SList([Symbol("do")] + body_exprs)
+    if not body_exprs:
+        raise FormParseError("'defn' requires at least one body expression")
 
-    world.functions[name] = GrueFunction(name=name, params=params, body=body)
-    world.definitions.append(("defn", name))
+    return GrueFunction(name=name, params=params, body=fn_body(body_exprs))
+
+
+def read_def(expr: SList) -> tuple[str, SExpr]:
+    """Read ``(def name value)`` into ``(name, unevaluated value)``.
+
+    The one reader for a ``def``, at top level and in entity scope.
+    """
+    if len(expr) != 3:
+        raise FormParseError(
+            f"'def' expects 2 arguments (name, value), got {len(expr) - 1}"
+        )
+
+    name_expr = expr[1]
+    if not isinstance(name_expr, Symbol):
+        raise FormParseError(f"'def' name must be a symbol, got: {name_expr}")
+    return name_expr.name, expr[2]
+
+
+@form("defn")
+def _parse_defn(expr: SList, world: GrueWorld) -> None:
+    """Parse a top-level ``(defn ...)`` (see ``read_defn``)."""
+    fn = read_defn(expr)
+    world.functions[fn.name] = fn
+    world.definitions.append(("defn", fn.name))
 
 
 @form("def")
@@ -1014,17 +1035,7 @@ def _parse_def(expr: SList, world: GrueWorld) -> None:
     evaluates each constant exactly once, at load, in definition order (see
     ``world.definitions`` and ``GrueRuntime._init_definitions``).
     """
-    if len(expr) != 3:
-        raise FormParseError(
-            f"'def' expects 2 arguments (name, value), got {len(expr) - 1}"
-        )
-
-    name_expr = expr[1]
-    if not isinstance(name_expr, Symbol):
-        raise FormParseError(f"'def' name must be a symbol, got: {name_expr}")
-    name = name_expr.name
-
-    value = expr[2]
+    name, value = read_def(expr)
     world.constants[name] = value
     world.definitions.append(("def", name))
 

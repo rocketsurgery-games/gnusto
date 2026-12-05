@@ -144,6 +144,12 @@ load, in file and definition order, may refer only to constants and functions
 defined before it, and must be pure. A forward reference is an `unbound` error
 at load, and reading the constant later returns the stored value.
 
+A `def` or `defn` in entity scope is read with exactly the rules of a top-level
+one: `(defn name (params) FORM ...)` with an optional docstring, where several
+body forms are an implicit `do`, and `(def name value)`. A malformed one (no
+body, a name that is not a symbol, a bad parameter list, a `def` without exactly
+one value) is an error when the world loads. It is never skipped.
+
 Functions defined with `defn` see globals and their parameters; `fn` closes
 over its lexical environment.
 
