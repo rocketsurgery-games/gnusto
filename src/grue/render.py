@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from .expr import Environment, ExprEvaluator, GrueFn
-from .sexpr import Keyword, SExpr, SList, SMap, Symbol, entity
+from .sexpr import Keyword, SExpr, SList, SMap, Symbol, entity, fn_body
 
 
 class RenderError(Exception):
@@ -77,7 +77,7 @@ def _eval_selector(
         if isinstance(first, Symbol) and first.name == "fn":
             if len(spec) < 3:
                 raise RenderError(f"fn requires params and body, got {spec}")
-            body = spec[2]
+            body = fn_body(spec.items[2:])
             evaluator = ExprEvaluator(state, functions or {})
             env = Environment(bindings={"?self": entity(entity_name)})
             return evaluator.eval(body, env)
@@ -277,7 +277,7 @@ def _selector_body(spec: SExpr | None) -> SExpr | None:
     if isinstance(spec, SList) and len(spec) >= 3:
         first = spec[0]
         if isinstance(first, Symbol) and first.name == "fn":
-            return spec[2]
+            return fn_body(spec.items[2:])
     return None
 
 

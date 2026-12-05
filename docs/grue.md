@@ -258,7 +258,9 @@ with an optional leading entity.
 
 Room and object *descriptions* are a separate, structural channel: a `:describe`
 behavior returns the current description (see Behaviors), which feeds the
-establishing panel rather than the one-time output stream.
+establishing panel rather than the one-time output stream. Describing is pure:
+the `:describe` effect list is read for its `:description` and never applied, so
+describing a room or object changes nothing.
 
 ### Objects
 
@@ -742,7 +744,11 @@ interrupts running every turn.
 
 ### Time and Turns
 
-Games track turns via the `:moves` property on the player, incremented on successful actions.
+Games track turns via the `:moves` property on the player. It counts player
+actions: one for each successful `do` or `go`, however many behaviors, redirects
+and events that action ran. A room's `:before-action` or `:on-enter`, a `:through`
+barrier, an event firing and a behavior's success inside a larger action are not
+counted; neither is an action that is blocked or errors.
 
 ```scheme
 (object @player
@@ -1153,6 +1159,7 @@ depict whatever the moment needs.
 
 `score` and `moves` are stored as properties on the player object. Access them with
 `(:score @player)` and `(:moves @player)`, or use `(inc @player :score)` as an effect.
+There are no bare `score` or `moves` globals: a bare `score` is `unbound`.
 
 ### Special Forms (Custom Evaluation)
 
@@ -1169,6 +1176,12 @@ Anonymous function (lambda). Creates a closure that can be called later.
 ```
 
 The `lambda` keyword is also supported as an alias for `fn`.
+
+**Body:** a `fn` takes one or more body forms. Several are an implicit `do`: all
+run in order and the last one's value is the result; no form is dropped.
+```scheme
+(fn (?item) (print ?item) (:weight ?item))   ; same as (fn (?item) (do ...))
+```
 
 **Parameter type annotations:** Parameters may have optional type annotations
 using a keyword after the parameter name:
@@ -1309,6 +1322,7 @@ Pattern elements:
 - `_` or `?_` - Wildcard, matches anything
 - `true`/`false` - Boolean literal match
 - `?name` - Binding, captures value for use in result
+- `nil` - Matches only `nil` (not `false`)
 - Other symbols/literals - Exact match
 
 #### `(condp PRED EXPR TEST1 RESULT1 ...)`
@@ -1540,6 +1554,13 @@ For writing properties, use the `(set @obj :prop value)` effect in an `(effects 
 Functions have uniform evaluation: all arguments are evaluated before the function
 is called. Functions are pure (no side effects).
 
+Functions are values, builtins included: a bare name passes the function itself,
+as in `(map first pairs)` or `(reduce + 0 costs)`, and works for `defn` functions
+too. In head position a lexical variable holding a function shadows a global
+function or builtin of the same name. Special forms (`if`, `cond`, `let`, `and`,
+`or`, `match`, ...) are not functions and cannot be passed or shadowed. See
+`docs/grue-semantics.md` section 2.
+
 #### Predicates (Return Boolean or Value)
 
 | Function | Arguments | Returns | Description |
@@ -1547,7 +1568,7 @@ is called. Functions are pure (no side effects).
 | `(:key obj)` | - | any | Property value (error if missing) |
 | `(:key obj default)` | - | any | Property value (default if missing) |
 | `loc` | OBJ | string | Object's location |
-| `desc` | OBJ | string | Object's :description |
+| `desc` | OBJ | string | Object's :description (a computed one sees only `?self`) |
 | `visible?` | OBJ | bool | Is object visible to player? |
 | `held?` | OBJ | bool | Is object in player's inventory? |
 | `here?` | OBJ | bool | Is object in player's room? |
@@ -1660,7 +1681,16 @@ Examples:
 (for (?x '(1 2 3)) (* ?x 2))                ; => (2 4 6)
 (for (?x '(1 2) ?y '(a b)) (list ?x ?y))    ; => ((1 a) (1 b) (2 a) (2 b))
 (doseq (?obj (contents @player)) (print (desc ?obj)))  ; prints each, returns nil
+
+; Builtins and global functions are values
+(map first '((a b) (c d)))                  ; => (a c)
+(reduce + 0 '(1 2 3))                       ; => 6
 ```
+
+`nil` is the empty sequence for all of these (and for `rest`, `nth` with a
+default, `first`, `count`): `(map f nil)` is `()`, `(reduce f init nil)` is
+`init`, `(some f nil)` is `nil`, `(every? f nil)` is `true`. Other non-sequences
+are a `type-error`.
 
 #### Effects (State Mutations)
 

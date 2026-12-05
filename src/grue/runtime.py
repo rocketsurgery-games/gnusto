@@ -38,7 +38,7 @@ from .errors import (
 )
 from .effects import EffectList, Move, as_effect_list, flatten_effects
 from .values import type_name
-from .sexpr import Entity, SExpr, Symbol, SList, Keyword, entity, to_string
+from .sexpr import Entity, SExpr, Symbol, SList, Keyword, entity, fn_body, to_string
 from .values import ENGINE_ENTITIES, display
 
 
@@ -331,7 +331,7 @@ class GrueRuntime:
         return state
 
     def _increment_moves(self) -> None:
-        """Increment the moves counter on the player."""
+        """Count one player action: increment the player's ``moves``."""
         if self.player_name in self.state.objects:
             props = self.state.objects[self.player_name].properties
             props["moves"] = props.get("moves", 0) + 1
@@ -444,10 +444,6 @@ class GrueRuntime:
         # An unset action binding is resolved by the evaluator, not here.
         if name in self.bindings:
             return self.bindings[name]
-
-        # score/moves are player properties
-        if name.lower() in ("score", "moves"):
-            return self.get_object_property(self.player_name, name.lower()) or 0
 
         # Constants (top-level (def name value)), evaluated once at load
         if name in self._constants:
@@ -832,7 +828,9 @@ class GrueRuntime:
             # Evaluate the :describe behavior
             bindings = {"?self": entity(room_name)}
             entity_scope = self._build_entity_scope(room.nested_forms)
-            result = self._evaluate_behavior(describe_behavior, bindings, entity_scope)
+            result = self._evaluate_behavior(
+                describe_behavior, bindings, entity_scope, apply=False
+            )
 
             # Extract description from context
             if result.context:
@@ -900,7 +898,7 @@ class GrueRuntime:
             if isinstance(first, Symbol) and first.name == "fn":
                 # Parse and evaluate the fn
                 if len(ldesc) >= 3:
-                    body = ldesc[2]
+                    body = fn_body(ldesc.items[2:])
                     evaluator = ExprEvaluator(self, self._functions)
                     env = Environment(bindings={"?self": entity(entity_name)})
                     result = evaluator.eval(body, env)
@@ -933,7 +931,9 @@ class GrueRuntime:
             # Evaluate the :describe behavior
             bindings = {"?self": entity(obj_name)}
             entity_scope = self._build_entity_scope(obj.nested_forms)
-            result = self._evaluate_behavior(describe_behavior, bindings, entity_scope)
+            result = self._evaluate_behavior(
+                describe_behavior, bindings, entity_scope, apply=False
+            )
 
             # Extract description from context
             if result.context:
@@ -1151,7 +1151,12 @@ class GrueRuntime:
             return error_result(
                 _as_grue_error(e), f"Uncaught error in ({verb} {target})"
             )
-        return self._rollback_if_error(snapshot, result)
+        result = self._rollback_if_error(snapshot, result)
+        # `moves` counts player actions: one per successful `do` or `go`, however
+        # many behaviors, redirects or events it ran (docs/grue-semantics.md).
+        if result.outcome == "success":
+            self._increment_moves()
+        return result
 
     def _do_impl(
         self,
@@ -1630,8 +1635,6 @@ class GrueRuntime:
             self.state.objects[actor].location = dest
             effects = [f"{actor} moved to {dest}" + (f" (via {via})" if via else "")]
 
-        self._increment_moves()
-
         # Check for :on-enter behavior in destination room
         output: list = []
         on_enter_result = self._check_room_on_enter(dest, from_room, actor)
@@ -1657,7 +1660,8 @@ class GrueRuntime:
         self,
         behavior: GrueBehavior,
         bindings: dict[str, Any],
-        entity_scope: tuple[dict[str, GrueFn], dict[str, Any]] | None = None
+        entity_scope: tuple[dict[str, GrueFn], dict[str, Any]] | None = None,
+        apply: bool = True,
     ) -> ActionResult:
         """Evaluate a behavior's body and return the result.
 
@@ -1665,6 +1669,8 @@ class GrueRuntime:
             behavior: The behavior to evaluate
             bindings: Variable bindings (?self, ?actor, params)
             entity_scope: Optional (scoped_functions, scoped_values) from entity's nested forms
+            apply: Apply the effect list's mutations. False evaluates it only:
+                describing (``:describe``) is a query and never changes the world.
         """
         if behavior.body is None:
             return error_result(
@@ -1685,7 +1691,7 @@ class GrueRuntime:
         self.bindings = bindings
         try:
             evaluator = ExprEvaluator(self, merged_functions)
-            return self._evaluate_behavior_body(behavior, bindings, evaluator)
+            return self._evaluate_behavior_body(behavior, bindings, evaluator, apply)
         finally:
             self.bindings = old_bindings
 
@@ -1693,7 +1699,8 @@ class GrueRuntime:
         self,
         behavior: GrueBehavior,
         bindings: dict[str, Any],
-        evaluator: ExprEvaluator
+        evaluator: ExprEvaluator,
+        apply: bool = True,
     ) -> ActionResult:
         """Evaluate a behavior using its body expression."""
         # Create a GrueFn from the behavior with captured environment
@@ -1713,12 +1720,13 @@ class GrueRuntime:
             return error_result(e, "Error evaluating behavior")
 
         # Convert behavior result to ActionResult
-        return self._behavior_result_to_action_result(result, evaluator)
+        return self._behavior_result_to_action_result(result, evaluator, apply)
 
     def _behavior_result_to_action_result(
         self,
         result: Any,
-        evaluator: ExprEvaluator
+        evaluator: ExprEvaluator,
+        apply: bool = True,
     ) -> ActionResult:
         """Convert a behavior or event body's value to an ActionResult.
 
@@ -1732,13 +1740,16 @@ class GrueRuntime:
                 "bad-effect",
                 f"Behavior returned unexpected type: {type_name(result)}",
             )
-        return self._process_effect_list(effects)
+        return self._process_effect_list(effects, apply)
 
-    def _process_effect_list(self, effects: EffectList) -> ActionResult:
+    def _process_effect_list(
+        self, effects: EffectList, apply: bool = True
+    ) -> ActionResult:
         """Apply a built effect list with EffectInterpreter.
 
         Args:
             effects: The list a behavior or event body evaluated to
+            apply: False reports the list's outcome without applying anything
 
         Returns:
             ActionResult with outcome and applied effects
@@ -1747,7 +1758,11 @@ class GrueRuntime:
         player_loc_before = self.state.objects[self.player_name].location
 
         try:
-            outcome = EffectInterpreter(self).interpret(effects)
+            interpreter = EffectInterpreter(self)
+            if apply:
+                outcome = interpreter.interpret(effects)
+            else:
+                outcome = interpreter.outcome_only(effects)
         except EvalError as e:
             return error_result(e, "Error processing effect list")
 
@@ -1764,10 +1779,6 @@ class GrueRuntime:
                 if on_enter_result.context:
                     for key, value in on_enter_result.context:
                         outcome.context[key] = value
-
-        # Increment moves for successful actions
-        if outcome.outcome == "success":
-            self._increment_moves()
 
         # Convert EffectOutcome to ActionResult
         # EffectOutcome stores message in context dict

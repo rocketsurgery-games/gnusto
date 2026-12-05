@@ -81,6 +81,7 @@ from .sexpr import (
     SMap,
     Symbol,
     entity,
+    fn_body,
     parse,
     parse_param_list,
 )
@@ -121,6 +122,28 @@ ACTION_BINDINGS = frozenset(
         "?value",
     }
 )
+
+# The heads whose arguments are not all evaluated first (docs/grue-semantics.md
+# section 2). They are not variables: a bare ``if`` is unbound and a lexical
+# binding cannot shadow one. Every other builtin is an ordinary function value.
+SPECIAL_FORMS = frozenset(
+    {
+        "fn", "defn", "if", "when", "cond", "let", "match", "condp",
+        "and", "or", "do", "->", "->>", "cond->", "cond->>",
+        "quote", "quasiquote", "for", "doseq", "prop", "queued?",
+    }
+)
+
+# One function value per builtin, so a builtin is equal to itself.
+_NATIVE_FNS: dict[str, "GrueFn"] = {}
+
+
+def native_fn(name: str) -> "GrueFn":
+    """The function value of the builtin ``name``."""
+    fn = _NATIVE_FNS.get(name)
+    if fn is None:
+        fn = _NATIVE_FNS[name] = GrueFn(params=[], body=None, native=name)
+    return fn
 
 
 def is_truthy(value: Any) -> bool:
@@ -191,8 +214,13 @@ class GrueFn:
     # Note: This is Optional because Environment is defined later in the file.
     # At runtime, closures created via (fn ...) will always have an environment.
     captured_env: Any = None  # Actually Optional[Environment], but forward reference
+    # For a builtin (``map``, ``+``, ``desc``, ...) used as a value: its name.
+    # The function has no body; ``ExprEvaluator.call_fn`` calls the builtin itself.
+    native: str | None = None
 
     def __repr__(self) -> str:
+        if self.native is not None:
+            return f"#<builtin {self.native}>"
         param_str = " ".join(self.params)
         return f"(fn ({param_str}) ...)"
 
@@ -364,6 +392,12 @@ class EffectInterpreter:
                 self._apply_mutation(effect)
             elif isinstance(effect, Output):
                 self._collect_output(effect)
+        return self._outcome(effects.outcome)
+
+    def outcome_only(self, effects: EffectList) -> EffectOutcome:
+        """The outcome of ``effects`` with nothing applied or collected."""
+        self._effects_applied = []
+        self._output = []
         return self._outcome(effects.outcome)
 
     def interpret_setup(self, built: Any) -> list[str]:
@@ -771,8 +805,8 @@ class ExprEvaluator:
         if expr is None or isinstance(expr, (bool, int, str)):
             # nil, booleans, integers, strings and entities are self-evaluating
             return expr
-        if isinstance(expr, (tuple, list, GrueMap)):
-            # Data values (e.g., quoted lists, maps) evaluate to themselves
+        if isinstance(expr, (tuple, list, GrueMap, Effect, EffectList)):
+            # Data values (e.g., quoted lists, maps, effects) evaluate to themselves
             return expr
         if isinstance(expr, SMap):
             # {k v ...}: evaluate keys and values left to right
@@ -794,19 +828,7 @@ class ExprEvaluator:
                     raise UnknownEntityError(name)
                 return entity(name)
 
-            # A bare symbol is a variable reference, resolved in order:
-            # 1. the lexical environment (exact spelling: ?x is not x)
-            # 2. the world: action bindings, entity scope, constants
-            # 3. an unset action binding reads as nil
-            # Anything else is unbound; nothing evaluates to its own name.
-            if env is not None and env.has(name):
-                return env.lookup(name)
-            try:
-                return self.state.get_global(name)
-            except KeyError:
-                if name in ACTION_BINDINGS:
-                    return None
-                raise UnboundVariableError(name)
+            return self._resolve_variable(name, env)
         if isinstance(expr, Keyword):
             # Keywords are self-evaluating (Clojure-style)
             return expr
@@ -817,6 +839,43 @@ class ExprEvaluator:
             return expr
 
         raise GrueTypeError(f"Cannot evaluate: {expr}")
+
+    def _resolve_variable(
+        self, name: str, env: Optional[Environment], what: str = "variable"
+    ) -> Any:
+        """The value of a bare symbol, resolved in the order of spec section 2:
+
+        1. the lexical environment (exact spelling: ?x is not x)
+        2. the world: action bindings, entity scope, constants
+        3. an unset action binding reads as nil
+        4. global functions, then builtins (both are function values)
+
+        Anything else is unbound; nothing evaluates to its own name.
+        """
+        if env is not None and env.has(name):
+            return env.lookup(name)
+        try:
+            return self.state.get_global(name)
+        except KeyError:
+            pass
+        if name in ACTION_BINDINGS:
+            return None
+        fn = self._functions.get(name)
+        if fn is not None:
+            return fn
+        if name in self._builtins and name not in SPECIAL_FORMS:
+            return native_fn(name)
+        raise UnboundVariableError(name, what)
+
+    def _shadows_builtin(self, name: str, env: Optional[Environment]) -> bool:
+        """Does a variable or global function hide the builtin ``name``?"""
+        if name in self._functions or (env is not None and env.has(name)):
+            return True
+        try:
+            self.state.get_global(name)
+        except KeyError:
+            return False
+        return True
 
     def _eval_form(self, form: SList, env: Optional[Environment] = None) -> Any:
         """Evaluate a list form (function call).
@@ -832,26 +891,25 @@ class ExprEvaluator:
 
         head = form[0]
 
-        # If head is a symbol, look up builtins and user functions
+        # A symbol head is a special form, or else a variable like any other
+        # (spec section 2): a lexical function shadows a global one, which
+        # shadows a builtin.
         if isinstance(head, Symbol):
             name = head.name
 
-            if name in self._builtins:
+            if name in SPECIAL_FORMS:
                 return self._builtins[name](form, env)
 
-            # Check user-defined functions
-            if name in self._functions:
-                return self._call_function(name, form, env)
+            # A builtin nothing hides is called directly; this is only a
+            # shortcut for resolving it to its function value and calling that.
+            if name in self._builtins and not self._shadows_builtin(name, env):
+                return self._builtins[name](form, env)
 
-            # Check if the symbol is bound to a function in the environment
-            if env is not None and env.has(name):
-                fn_value = env.lookup(name)
-                if isinstance(fn_value, GrueFn):
-                    args = [self.eval(arg, env) for arg in form.items[1:]]
-                    return self.call_fn(fn_value, args)
-                # Not a function - fall through to error
-
-            raise UnboundVariableError(name, "function")
+            fn_value = self._resolve_variable(name, env, "function")
+            if not isinstance(fn_value, GrueFn):
+                raise GrueTypeError(f"Cannot call non-function: {readable(fn_value)}")
+            args = [self.eval(arg, env) for arg in form.items[1:]]
+            return self.call_fn(fn_value, args)
 
         # If head is a keyword, use it as a lookup function (Clojure-style)
         # (:key obj) => look up :key on obj
@@ -885,19 +943,6 @@ class ExprEvaluator:
             body: S-expression for function body
         """
         self._functions[name] = GrueFn(params=params, body=body)
-
-    def _call_function(
-        self, name: str, form: SList, env: Optional[Environment] = None
-    ) -> Any:
-        """Call a user-defined function with argument binding."""
-        fn = self._functions[name]
-        args = form.items[1:]
-
-        # Evaluate arguments in the current environment
-        arg_values = [self.eval(arg, env) for arg in args]
-
-        # Use call_fn which handles GrueFn properly
-        return self.call_fn(fn, arg_values)
 
     # === Arithmetic operators ===
 
@@ -1107,29 +1152,7 @@ class ExprEvaluator:
         if len(form) != 2:
             raise ArityError(f"'desc' expects 1 argument, got {len(form) - 1}")
         entity = _entity_arg("desc", self.eval(form[1], env))
-        desc = self.state.get_description(entity)
-
-        if desc is None:
-            return ""
-
-        # If it's a string, return it directly
-        if isinstance(desc, str):
-            return desc
-
-        # If it's an SList starting with 'fn', it's a function - evaluate it
-        if isinstance(desc, SList) and len(desc) >= 1:
-            first = desc[0]
-            if isinstance(first, Symbol) and first.name == "fn":
-                # Parse the fn and call it with ?self bound
-                fn = self._parse_fn(desc)
-                # Create environment with self bound
-                new_env = Environment(bindings={"?self": entity}, parent=env)
-                return self.eval(fn.body, new_env)
-
-        # Otherwise, try to evaluate it as an expression with ?self bound
-        new_env = Environment(bindings={"?self": entity}, parent=env)
-        result = self.eval(desc, new_env)
-        return display(result)
+        return self._describe(entity, self.state.get_description(entity))
 
     def _eval_ldesc(self, form: SList, env: Optional[Environment] = None) -> str:
         """(ldesc ENTITY)
@@ -1141,29 +1164,27 @@ class ExprEvaluator:
         if len(form) != 2:
             raise ArityError(f"'ldesc' expects 1 argument, got {len(form) - 1}")
         entity = _entity_arg("ldesc", self.eval(form[1], env))
-        ldesc = self.state.get_ldesc(entity)
+        return self._describe(entity, self.state.get_ldesc(entity))
 
-        if ldesc is None:
+    def _describe(self, entity: Any, desc: Any) -> str:
+        """Evaluate a ``:description`` / ``:ldesc`` value of ``entity``.
+
+        A computed description sees only ``?self`` (spec section 2): not the
+        lexical variables of the code that asked for it.
+        """
+        if desc is None:
             return ""
-
-        # If it's a string, return it directly
-        if isinstance(ldesc, str):
-            return ldesc
-
-        # If it's an SList starting with 'fn', it's a function - evaluate it
-        if isinstance(ldesc, SList) and len(ldesc) >= 1:
-            first = ldesc[0]
-            if isinstance(first, Symbol) and first.name == "fn":
-                # Parse the fn and call it with ?self bound
-                fn = self._parse_fn(ldesc)
-                # Create environment with self bound
-                new_env = Environment(bindings={"?self": entity}, parent=env)
-                return self.eval(fn.body, new_env)
-
-        # Otherwise, try to evaluate it as an expression with ?self bound
-        new_env = Environment(bindings={"?self": entity}, parent=env)
-        result = self.eval(ldesc, new_env)
-        return display(result)
+        if isinstance(desc, str):
+            return desc
+        env = Environment(bindings={"?self": entity})
+        if (
+            isinstance(desc, SList)
+            and len(desc) >= 3
+            and isinstance(desc[0], Symbol)
+            and desc[0].name == "fn"
+        ):
+            return self.eval(self._parse_fn(desc).body, env)
+        return display(self.eval(desc, env))
 
     def _parse_fn(self, form: SList) -> GrueFn:
         """Parse a (fn (params) body) form into a GrueFn."""
@@ -1171,7 +1192,7 @@ class ExprEvaluator:
             raise ArityError(f"'fn' requires params and body, got {form}")
 
         params_expr = form[1]
-        body = form[2]
+        body = fn_body(form.items[2:])
 
         params: list[str] = []
         param_types: dict[str, str] = {}
@@ -1367,7 +1388,7 @@ class ExprEvaluator:
             )
 
         params_expr = form[1]
-        body = form[2]
+        body = fn_body(form.items[2:])
 
         # Parse parameter list (with optional type annotations)
         params: list[str] = []
@@ -1598,6 +1619,10 @@ class ExprEvaluator:
                             break
                     elif name.lower() == "false":
                         if val is not False:
+                            matched = False
+                            break
+                    elif name.lower() == "nil":
+                        if val is not None:
                             matched = False
                             break
                     elif name.startswith("@"):
@@ -1836,8 +1861,12 @@ class ExprEvaluator:
 
         Uses proper lexical scoping: the function body is evaluated in an
         environment that extends the function's captured environment with
-        the parameter bindings.
+        the parameter bindings. A builtin is called through its own handler,
+        with the already evaluated arguments quoted back into a call form.
         """
+        if fn.native is not None:
+            form = SList([Symbol(fn.native), *[_quoted(a) for a in args]])
+            return self._builtins[fn.native](form, None)
         if len(args) != len(fn.params):
             raise ArityError(
                 f"Function expects {len(fn.params)} arguments, got {len(args)}"
@@ -2152,6 +2181,9 @@ class ExprEvaluator:
         if not is_int(idx):
             raise GrueTypeError(f"'nth' index must be int, got {type_name(idx)}")
 
+        if coll is None:
+            coll = []
+
         if isinstance(coll, (list, tuple)):
             if 0 <= idx < len(coll):
                 return coll[idx]
@@ -2188,6 +2220,9 @@ class ExprEvaluator:
 
         if not is_int(idx):
             raise GrueTypeError(f"'list-set' index must be int, got {type_name(idx)}")
+
+        if coll is None:
+            coll = []
 
         if isinstance(coll, (list, tuple)):
             items = list(coll)
@@ -2228,6 +2263,8 @@ class ExprEvaluator:
             raise ArityError(f"'rest' expects 1 argument, got {len(form) - 1}")
         coll = self.eval(form.items[1], env)
 
+        if coll is None:
+            return []
         if isinstance(coll, (list, tuple)):
             return list(coll[1:]) if coll else []
         elif isinstance(coll, str):
@@ -2438,6 +2475,8 @@ class ExprEvaluator:
             raise GrueTypeError(
                 f"'map' first argument must be a function, got {type_name(fn)}"
             )
+        if coll is None:
+            coll = []
         if not isinstance(coll, (list, tuple)):
             raise GrueTypeError(
                 f"'map' second argument must be a sequence, got {type_name(coll)}"
@@ -2462,6 +2501,8 @@ class ExprEvaluator:
             raise GrueTypeError(
                 f"'filter' first argument must be a function, got {type_name(pred)}"
             )
+        if coll is None:
+            coll = []
         if not isinstance(coll, (list, tuple)):
             raise GrueTypeError(
                 f"'filter' second argument must be a sequence, got {type_name(coll)}"
@@ -2486,6 +2527,8 @@ class ExprEvaluator:
             raise GrueTypeError(
                 f"'remove' first argument must be a function, got {type_name(pred)}"
             )
+        if coll is None:
+            coll = []
         if not isinstance(coll, (list, tuple)):
             raise GrueTypeError(
                 f"'remove' second argument must be a sequence, got {type_name(coll)}"
@@ -2509,6 +2552,8 @@ class ExprEvaluator:
             raise GrueTypeError(
                 f"'keep' first argument must be a function, got {type_name(fn)}"
             )
+        if coll is None:
+            coll = []
         if not isinstance(coll, (list, tuple)):
             raise GrueTypeError(
                 f"'keep' second argument must be a sequence, got {type_name(coll)}"
@@ -2541,6 +2586,8 @@ class ExprEvaluator:
             raise GrueTypeError(
                 f"'reduce' first argument must be a function, got {type_name(fn)}"
             )
+        if coll is None:
+            coll = []
         if not isinstance(coll, (list, tuple)):
             raise GrueTypeError(
                 f"'reduce' third argument must be a sequence, got {type_name(coll)}"
@@ -2598,6 +2645,8 @@ class ExprEvaluator:
 
             var_name, seq_expr = pairs[pairs_idx]
             seq = self.eval(seq_expr, current_env)
+            if seq is None:
+                seq = []
             if not isinstance(seq, (list, tuple)):
                 raise GrueTypeError(
                     f"'for' sequence must be a list, got {type_name(seq)}"
@@ -2660,6 +2709,8 @@ class ExprEvaluator:
 
             var_name, seq_expr = pairs[pairs_idx]
             seq = self.eval(seq_expr, current_env)
+            if seq is None:
+                seq = []
             if not isinstance(seq, (list, tuple)):
                 raise GrueTypeError(
                     f"'doseq' sequence must be a list, got {type_name(seq)}"
@@ -2694,6 +2745,8 @@ class ExprEvaluator:
             raise GrueTypeError(
                 f"'some' first argument must be a function, got {type_name(pred)}"
             )
+        if collection is None:
+            collection = []
         if not isinstance(collection, (list, tuple)):
             raise GrueTypeError(
                 f"'some' second argument must be a sequence, got {type_name(collection)}"
@@ -2722,6 +2775,8 @@ class ExprEvaluator:
             raise GrueTypeError(
                 f"'every?' first argument must be a function, got {type_name(pred)}"
             )
+        if collection is None:
+            collection = []
         if not isinstance(collection, (list, tuple)):
             raise GrueTypeError(
                 f"'every?' second argument must be a sequence, got {type_name(collection)}"

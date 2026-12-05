@@ -684,7 +684,7 @@ class TestRedirectFollowing:
 
 
 class TestDefaultGlobals:
-    """Test built-in runtime globals (score, moves)."""
+    """Properties are read and written through behaviors and effects."""
 
     def test_properties_in_behavior_conditions(self):
         """Object properties can be checked in behavior conditions."""

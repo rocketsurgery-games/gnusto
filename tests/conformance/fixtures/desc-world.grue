@@ -1,0 +1,31 @@
+; Conformance fixture: entities whose descriptions are computed.
+;
+; A computed :description or :ldesc is a (fn () ...) evaluated with ?self bound
+; and nothing else (docs/grue-semantics.md section 2).
+
+(world :name "Conformance desc world" :player @player)
+
+(room @hall
+  :description "A hall."
+  :properties (:lit true))
+
+(object @player
+  :location @hall
+  :properties (:score 0 :moves 0))
+
+(object @lamp
+  :location @hall
+  :description (fn () (str "lamp " ?self))
+  :ldesc (fn () (str "A lamp (" ?self ")"))
+  :properties (:takeable true))
+
+(object @probe
+  :location @hall
+  :description (fn () ?x)
+  :ldesc (fn () ?x)
+  :properties (:takeable true))
+
+(object @twice
+  :location @hall
+  :ldesc (fn () (+ 1 1) "two")
+  :properties (:takeable true))
