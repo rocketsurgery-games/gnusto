@@ -1,7 +1,7 @@
 ---
 id: gnusto-320f
 title: 'frotz CLI: reach and analyze on the kernel, plus map/lint/render/requires'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:38Z'
@@ -43,3 +43,9 @@ Yup, that makes sense to me. Let's not drag anything along that's unsound.
 picked up
 
 Decision: rebuild `reach` and `analyze` on the kernel in Rust only, checked against kernel answer keys rather than the old Python output. Nothing unsound comes along: the old explorer and its defect yaks are retired (see notes on otr.12, otr.15).
+
+#### 2026-12-05T04:58:32Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
