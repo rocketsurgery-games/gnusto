@@ -31,3 +31,9 @@ Claim: worker `harness-1` on `rust-port`, in a new `crates/gnusto` (library only
 *harness-1*
 
 start: Sat Dec  5 05:06:42 AM UTC 2026; toplevel /home/joel/src/rs/gnusto/.delta/worktrees/eft1y2b4m802/gnusto; branch rust-port @ 8e0cc9f
+
+#### 2026-12-05T05:16:47Z
+
+*harness-1*
+
+milestone 1: crates/gnusto lib compiles (state, blocks, results, scene, knowledge). Next: scripts/harness_fixtures.py + Rust conformance + ported unit cases. Decision: GameState inventory uses definition order (Python builds it from a set => hash order, nondeterministic); fixtures script patches Python to ordered. Decision: undescribed objects have description "" (Python None prints 'None' and crashes KnowledgeGraph.search); script patches get_object_description.
