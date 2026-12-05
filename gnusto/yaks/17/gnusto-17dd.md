@@ -60,3 +60,9 @@ moved: shaving -> shorn
 *fixes-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-05T05:23:12Z
+
+*rust-port-planner*
+
+Landed (coordinator): `main` fast-forwarded to commit:3a672d3 (17dd commit:66dd0b1, 21cf commit:3a672d3); `rust-port` fast-forwarded to commit:c0420e7 (via merge 09b4729). Re-verified on `main`: pytest 1470 passed / 6 skipped, grue-test 720, lint clean on 4 games, `requires --victory` on LH identical under PYTHONHASHSEED 0/1/2. On c0420e7: `scripts/check` exit 0, requires 595 goals identical, traces byte-identical (edge now 664 steps).
