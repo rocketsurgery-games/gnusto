@@ -61,3 +61,13 @@ Claim: worker `cli-1` on `rust-port`, in a new `crates/frotz` (clap binary). Evi
 *cli-1*
 
 Started: date -u = Sat Dec  5 05:06:32 UTC 2026; toplevel = /home/joel/src/rs/gnusto/.delta/worktrees/mkm2r7cad88j/gnusto; branch rust-port @ 8e0cc9f.
+
+#### 2026-12-05T05:17:17Z
+
+*cli-1*
+
+Milestone 1 (crates/frotz written, builds): clap bin `frotz` with map/lint/render/requires (thin wrappers over grue-analysis / frotz-analysis), reach/analyze on the kernel, kernel, differential. CLI conformance (binary vs Python fixtures): lint 56, map 50, render 98, requires 595 runs = 799 identical (stdout, status; requires also stderr).
+Decision: added `Kernel::explore_to`/`explore_to` (stop_at_goal) to frotz-explore, additive; `explore` unchanged. Without it reach on Zork would always run to the cap.
+Decision: reach/analyze drop `--max-depth`, `--deep`, `--from` (kernel is exhaustive so depth/tracked-refs are meaningless; Python ignored --from). Gains `--max-states` (default 100000).
+Decision: exit status for reach/analyze: 0 YES, 1 NO, 3 unknown (cap hit). Never NO on a capped search.
+Decision: goal specs error on unknown entities/properties/events instead of silently answering NO (typo guard); goals on `moves`/`score` un-project that bookkeeping prop in the kernel.
