@@ -270,6 +270,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "grue-analysis"
+version = "0.1.0"
+dependencies = [
+ "grue",
+ "grue-syntax",
+ "serde_json",
+ "stacker",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "grue-syntax"
 version = "0.1.0"
 dependencies = [
