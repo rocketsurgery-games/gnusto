@@ -4,7 +4,9 @@
 
 use std::collections::BTreeSet;
 
-use grue::{GrueWorld, Interp, MemoryWorld};
+use std::rc::Rc;
+
+use grue::{Game, GrueWorld, Runtime};
 use grue_analysis::{
     EntityKind, ReadKind, RenderError, RenderRead, Renderable, assemble_brief, assemble_style,
     asset_base, build_render_manifest, event_render_tags, lint_render, render_aspect,
@@ -14,6 +16,11 @@ use grue_syntax::{Expr, parse};
 
 fn world(source: &str) -> GrueWorld {
     grue::parse_sources(&[("t.grue", source)]).unwrap()
+}
+
+/// `world` as a game being played, for evaluating render selectors.
+fn runtime(world: GrueWorld) -> Runtime {
+    Runtime::new(Rc::new(Game::new(world).unwrap())).unwrap()
 }
 
 fn set(items: &[&str]) -> BTreeSet<String> {
@@ -36,18 +43,14 @@ fn resolve(entity: &str, text: &str) -> Result<String, RenderError> {
          (object @elevator-door)",
     );
     let spec = read(&mut w, text);
-    let mut names = w.names.clone();
-    let state = MemoryWorld::new(&w, &mut names);
-    let mut interp = Interp::load(&w, &state, names).unwrap();
-    resolve_asset_key(entity, Some(&spec), &mut interp)
+    let mut runtime = runtime(w);
+    resolve_asset_key(entity, Some(&spec), runtime.interp())
 }
 
 fn resolve_none(entity: &str) -> String {
     let w = world("(world :player @player) (object @player) (object @chair)");
-    let mut names = w.names.clone();
-    let state = MemoryWorld::new(&w, &mut names);
-    let mut interp = Interp::load(&w, &state, names).unwrap();
-    resolve_asset_key(entity, None, &mut interp).unwrap()
+    let mut runtime = runtime(w);
+    resolve_asset_key(entity, None, runtime.interp()).unwrap()
 }
 
 // --- parsing and renderability -----------------------------------------------

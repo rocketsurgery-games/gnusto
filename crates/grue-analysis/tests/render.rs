@@ -11,7 +11,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use grue::{GrueWorld, Interp, MemoryWorld};
+use std::rc::Rc;
+
+use grue::{Game, GrueWorld, Runtime};
 use grue_analysis::{
     RenderError, RenderOptions, Renderable, assemble_brief, assemble_style, build_render_manifest,
     render_aspect, render_json, render_report, resolve_asset_key,
@@ -74,13 +76,18 @@ fn frotz_render(
 }
 
 /// What `resolve_asset_key` gives for each selector, as (entity, result): the
-/// key, or the error's kind (`render-error` for a bad selector value).
-fn resolved_keys(world: &GrueWorld) -> Vec<(String, Result<String, String>)> {
-    let mut names = world.names.clone();
-    let state = MemoryWorld::new(world, &mut names);
-    let Ok(mut interp) = Interp::load(world, &state, names) else {
+/// key, or the error's kind (`render-error` for a bad selector value). Takes
+/// its own copy of the world, which becomes the played game.
+fn resolved_keys(world: GrueWorld) -> Vec<(String, Result<String, String>)> {
+    let Ok(game) = Game::new(world) else {
         return Vec::new();
     };
+    let game = Rc::new(game);
+    let Ok(mut runtime) = Runtime::new(Rc::clone(&game)) else {
+        return Vec::new();
+    };
+    let world = game.world();
+    let interp = runtime.interp();
     // Rooms, then objects, as Python walks them.
     let rooms = world
         .rooms
@@ -94,7 +101,7 @@ fn resolved_keys(world: &GrueWorld) -> Vec<(String, Result<String, String>)> {
         .chain(objects)
         .filter(|(_, render, entity)| render.is_some() && entity.is_renderable())
         .map(|(name, render, _)| {
-            let result = resolve_asset_key(name, render, &mut interp).map_err(|e| match e {
+            let result = resolve_asset_key(name, render, interp).map_err(|e| match e {
                 RenderError::Invalid(_) => "render-error".to_owned(),
                 RenderError::Eval(e) => e.kind.as_str().to_owned(),
             });
@@ -108,6 +115,7 @@ fn resolved_keys(world: &GrueWorld) -> Vec<(String, Result<String, String>)> {
 fn compare(
     label: &str,
     world: &GrueWorld,
+    reload: &dyn Fn() -> GrueWorld,
     path: &Path,
     scrub: (&str, &str),
     recorded: &Value,
@@ -166,7 +174,7 @@ fn compare(
     }
     compared += assembled.len();
 
-    let keys = resolved_keys(world);
+    let keys = resolved_keys(reload());
     let want_keys = api["keys"].as_array().unwrap();
     let have: Vec<Value> = keys
         .iter()
@@ -210,6 +218,7 @@ fn cases_match_python() {
         compared += compare(
             case["name"].as_str().unwrap(),
             &world,
+            &|| grue::load_sources(&[("case.grue", source)]).unwrap(),
             &path,
             (&tmp, "<DIR>"),
             case,
@@ -235,7 +244,15 @@ fn games_match_python() {
     for (name, recorded) in games {
         let path = root().canonicalize().unwrap().join("games").join(name);
         let world = grue::load_dir(&path).unwrap();
-        compared += compare(name, &world, &path, (&prefix, ""), recorded, &mut failures);
+        compared += compare(
+            name,
+            &world,
+            &|| grue::load_dir(&path).unwrap(),
+            &path,
+            (&prefix, ""),
+            recorded,
+            &mut failures,
+        );
     }
     println!(
         "{} games rendered ({compared} outputs), identical",

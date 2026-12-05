@@ -274,11 +274,13 @@ fn is_symbol(expr: &Expr, text: &str, names: &Interner) -> bool {
 ///
 /// A keyword tag and a string key are distinct: `:open` is `<base>-open` while
 /// `"open"` is the key `open`. The selector sees every function the world
-/// defines (build `interp` with [`Interp::load`]); `?self` stays bound in
+/// defines (take `interp` from a [`grue::Runtime`]); `?self` stays bound in
 /// `interp` afterwards.
 ///
 /// ```
-/// use grue::{Interp, MemoryWorld};
+/// use std::rc::Rc;
+///
+/// use grue::{Game, Runtime};
 /// use grue_analysis::resolve_asset_key;
 ///
 /// let world = grue::parse_sources(&[(
@@ -289,12 +291,11 @@ fn is_symbol(expr: &Expr, text: &str, names: &Interner) -> bool {
 ///        :render (fn () (if (:open ?self) :open :shut)))",
 /// )])
 /// .unwrap();
-/// let mut names = world.names.clone();
-/// let state = MemoryWorld::new(&world, &mut names);
-/// let mut interp = Interp::load(&world, &state, names).unwrap();
+/// let game = Rc::new(Game::new(world).unwrap());
+/// let mut runtime = Runtime::new(Rc::clone(&game)).unwrap();
 ///
-/// let render = world.objects["@door"].render.as_ref();
-/// assert_eq!(resolve_asset_key("@door", render, &mut interp).unwrap(), "door-open");
+/// let render = game.world().objects["@door"].render.as_ref();
+/// assert_eq!(resolve_asset_key("@door", render, runtime.interp()).unwrap(), "door-open");
 /// ```
 ///
 /// # Errors
@@ -305,7 +306,7 @@ fn is_symbol(expr: &Expr, text: &str, names: &Interner) -> bool {
 pub fn resolve_asset_key(
     entity: &str,
     render: Option<&Expr>,
-    interp: &mut Interp<'_>,
+    interp: &mut Interp,
 ) -> Result<String, RenderError> {
     let base = asset_base(entity);
     let Some(spec) = render else {
