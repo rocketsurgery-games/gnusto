@@ -1193,3 +1193,132 @@
   :setup world-consts :src "(add-base 1)" :expect 11)
 (case "const/identity-is-stable"
   :setup world-consts :src "(= names names)" :expect true)
+
+; =============================================================================
+; The answers to the spec gaps the Rust evaluator found (gnusto-e662,
+; gnusto-4b47). Each family below pins one decision of docs/grue-semantics.md.
+; =============================================================================
+
+; --- seq/: nil is the empty sequence for every sequence function (section 5) ---
+(case "seq/map-nil"      :src "(map (fn (?x) ?x) nil)"                  :expect ())
+(case "seq/filter-nil"   :src "(filter (fn (?x) true) nil)"             :expect ())
+(case "seq/remove-nil"   :src "(remove (fn (?x) true) nil)"             :expect ())
+(case "seq/keep-nil"     :src "(keep (fn (?x) ?x) nil)"                 :expect ())
+(case "seq/reduce-nil"   :src "(reduce (fn (?a ?x) (+ ?a ?x)) 5 nil)"   :expect 5)
+(case "seq/some-nil"     :src "(some (fn (?x) true) nil)"               :expect nil)
+(case "seq/every-nil"    :src "(every? (fn (?x) false) nil)"            :expect true)
+(case "seq/for-nil"      :src "(for (?x nil) ?x)"                       :expect ())
+(case "seq/doseq-nil"    :src "(doseq (?x nil) ?x)"                     :expect nil)
+(case "seq/rest-nil"     :src "(rest nil)"                              :expect ())
+(case "seq/first-nil"    :src "(first nil)"                             :expect nil)
+(case "seq/count-nil"    :src "(count nil)"                             :expect 0)
+(case "seq/empty-nil"    :src "(empty? nil)"                            :expect true)
+(case "seq/nth-nil-has-no-element" :src "(nth nil 0)"                   :error index)
+(case "seq/nth-nil-default"        :src "(nth nil 0 :none)"             :expect :none)
+(case "seq/list-set-nil-has-no-element" :src "(list-set nil 0 1)"       :error index)
+(case "seq/nil-is-not-an-empty-list" :src "(= nil '())"                 :expect false)
+(case "seq/other-non-sequences-still-fail" :src "(map (fn (?x) ?x) 5)"  :error type-error)
+
+; --- value/: builtins and global functions are first-class values (section 2) ---
+(case "value/builtin-as-argument"
+  :src "(map first (list (list 1) (list 2)))" :expect (1 2))
+(case "value/operator-as-argument"
+  :src "(reduce + 0 '(1 2 3))" :expect 6)
+(case "value/str-as-argument"
+  :src "(map str '(1 2))" :expect ("1" "2"))
+(case "value/not-as-argument"
+  :src "(map not '(true nil 0))" :expect (false true false))
+(case "value/builtin-bound-by-let"
+  :src "(let ((?f rest)) (?f '(1 2 3)))" :expect (2 3))
+(case "value/builtin-called-through-a-parameter"
+  :src "((fn (?f) (?f '(7 8))) first)" :expect 7)
+(case "value/builtin-through-threading"
+  :src "(->> '((1) (2)) (map first))" :expect (1 2))
+(case "value/builtin-arity-is-checked-when-called"
+  :src "(map rest '((1)) '((2)))" :error arity)
+(case "value/builtin-wrong-arity-through-a-value"
+  :src "(let ((?f nil?)) (?f 1 2))" :error arity)
+(case "value/global-function-as-argument"
+  :src "(defn double (?x) (* ?x 2)) (map double '(1 2 3))" :expect (2 4 6))
+(case "value/builtin-equals-itself"
+  :src "(= first first)" :expect true)
+(case "value/builtins-differ"
+  :src "(= first rest)" :expect false)
+(case "value/special-form-is-not-a-value"
+  :src "(map if '(1))" :error unbound)
+(case "value/special-form-cannot-be-bound-to-a-name"
+  :src "(let ((?f and)) 1)" :error unbound)
+(case "value/unknown-name-is-unbound"
+  :src "(map nope '(1))" :error unbound)
+(case "value/non-function-in-head"
+  :src "(let ((?n 3)) (?n 1))" :error type-error)
+
+; --- shadow/: a lexical binding shadows a global in head position (section 2) ---
+(case "shadow/let-over-global-function"
+  :src "(defn g (?x) :global) (let ((g (fn (?x) :lexical))) (g 1))" :expect :lexical)
+(case "shadow/parameter-over-global-function"
+  :src "(defn g (?x) :global) ((fn (g) (g 1)) (fn (?x) :param))" :expect :param)
+(case "shadow/let-over-builtin"
+  :src "(let ((first (fn (?x) :lexical))) (first '(1)))" :expect :lexical)
+(case "shadow/outside-the-binding-the-global-returns"
+  :src "(defn g (?x) :global) (let ((g (fn (?x) :lexical))) (g 1)) (g 1)" :expect :global)
+(case "shadow/non-function-lexical-in-head"
+  :src "(let ((first 3)) (first '(1)))" :error type-error)
+(case "shadow/special-forms-cannot-be-shadowed"
+  :src "(let ((if (fn (?c ?a ?b) :lexical))) (if true 1 2))" :expect 1)
+(case "shadow/global-function-over-builtin"
+  :src "(defn count (?x) :mine) (count '(1))" :expect :mine)
+
+; --- match/: a nil pattern matches nil (section 2) ---
+(case "match/nil-pattern-matches-nil"
+  :src "(match (nil) ((nil) :yes) ((_) :no))" :expect :yes)
+(case "match/nil-pattern-skips-a-value"
+  :src "(match (1) ((nil) :yes) ((_) :no))" :expect :no)
+(case "match/nil-pattern-does-not-match-false"
+  :src "(match (false) ((nil) :yes) ((_) :no))" :expect :no)
+(case "match/nil-pattern-in-a-tuple"
+  :src "(match (1 nil) ((1 false) :a) ((1 nil) :b))" :expect :b)
+(case "match/upper-case-nil-reads-as-nil"
+  :src "(match (nil) ((NIL) :yes) ((_) :no))" :expect :yes)
+
+; --- body/: a multi-form fn body is an implicit do (section 2) ---
+(case "body/last-form-is-the-value"
+  :src "((fn () 1 2 3))" :expect 3)
+(case "body/params-are-visible-in-every-form"
+  :src "((fn (?x) (list ?x) (+ ?x 1)) 4)" :expect 5)
+(case "body/first-form-is-evaluated"
+  :src "((fn () (nope) 1))" :error unbound)
+(case "body/middle-form-is-evaluated"
+  :src "((fn () 1 (nope) 3))" :error unbound)
+(case "body/bound-fn-with-several-forms"
+  :src "(let ((?f (fn () 1 2))) (?f))" :expect 2)
+(case "body/one-form-is-not-wrapped"
+  :src "((fn () 7))" :expect 7)
+(case "body/no-form-is-an-error"
+  :src "(fn ())" :error arity)
+
+; --- score/: the bare names are not globals (section 2) ---
+(case "score/bare-score-is-unbound"
+  :setup mock-room :src "score" :error unbound)
+(case "score/bare-moves-is-unbound"
+  :setup mock-room :src "moves" :error unbound)
+(case "score/read-the-property-instead"
+  :setup mock-room :src "(:score @player)" :expect 0)
+(case "score/moves-property"
+  :setup mock-room :src "(:moves @player)" :expect 0)
+(case "score/bare-score-in-a-comparison"
+  :setup mock-room :src "(= score 100)" :error unbound)
+
+; --- desc/: a computed description sees only ?self (section 2) ---
+(case "desc/ldesc-sees-self"
+  :setup desc-world :src "(ldesc @lamp)" :expect "A lamp (@lamp)")
+(case "desc/description-sees-self"
+  :setup desc-world :src "(desc @lamp)" :expect "lamp @lamp")
+(case "desc/ldesc-does-not-see-the-callers-variables"
+  :setup desc-world :src "(let ((?x 1)) (ldesc @probe))" :error unbound)
+(case "desc/description-does-not-see-the-callers-variables"
+  :setup desc-world :src "(let ((?x 1)) (desc @probe))" :error unbound)
+(case "desc/ldesc-does-not-see-the-callers-parameters"
+  :setup desc-world :src "((fn (?x) (ldesc @probe)) 1)" :error unbound)
+(case "desc/multi-form-ldesc"
+  :setup desc-world :src "(ldesc @twice)" :expect "two")

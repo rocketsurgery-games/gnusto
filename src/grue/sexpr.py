@@ -25,7 +25,7 @@ Examples:
 
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Union
+from typing import Sequence, Union
 
 
 class TokenType(Enum):
@@ -239,6 +239,14 @@ def parse_param_list(
         else:
             raise ValueError(f"Expected parameter symbol, got {p}")
     return params, param_types
+
+
+def fn_body(forms: Sequence["SExpr"]) -> "SExpr":
+    """The body of a ``(fn (params) FORM ...)``: one form as it is, several
+    wrapped in ``(do ...)``. A body form is never dropped (spec section 2)."""
+    if len(forms) == 1:
+        return forms[0]
+    return SList([Symbol("do"), *forms])
 
 
 class Tokenizer:

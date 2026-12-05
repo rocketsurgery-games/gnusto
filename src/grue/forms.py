@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
 from .gmap import GrueMap
-from .sexpr import Keyword, SExpr, SList, SMap, Symbol, entity, parse_param_list
+from .sexpr import Keyword, SExpr, SList, SMap, Symbol, entity, fn_body, parse_param_list
 
 
 class FormParseError(Exception):
@@ -662,7 +662,7 @@ def parse_behaviors(
                 raise FormParseError(f"Expected (fn (params) body) for :{verb}")
 
             params_expr = fn_expr[1]
-            body_expr = fn_expr[2]
+            body_expr = fn_body(fn_expr.items[2:])
 
             # Parse parameter list (with optional type annotations)
             params: list[str] = []

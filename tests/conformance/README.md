@@ -77,6 +77,7 @@ fail instead of guessing. `recursion/` cases use `world-deep.grue`, `const/`
 cases `world-consts.grue`, and cases that name made-up entities (`@a`, `@key`)
 `effects-world.grue`: `@name` is an `unknown-entity` error unless the world
 defines it.
+`desc/` cases use `desc-world.grue`, whose objects have computed descriptions.
 
 ## `:quirk`: behaviour recorded on purpose
 

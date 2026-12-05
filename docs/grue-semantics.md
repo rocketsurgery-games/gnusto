@@ -78,6 +78,43 @@ An unresolved symbol is an `unbound` error. Nothing evaluates to its own name:
 the old fallback that made unknown ALL-CAPS symbols evaluate to themselves is
 gone.
 
+`score` and `moves` are not globals: a bare `score` is unbound. They are
+properties of the player, read as `(:score @player)` and `(:moves @player)`.
+
+### Functions are values
+
+Every function is a value, the builtins included: `(map first xs)`,
+`(reduce + 0 xs)` and `(map is-open? doors)` pass a builtin or a global function
+by its bare name, and `(let ((?f rest)) (?f xs))` binds one. A builtin is equal
+only to itself, and its arity is checked when it is called.
+
+The **head** of a call is resolved like any other symbol, in the order above. So
+a lexical binding that holds a function shadows a global function or builtin of
+the same name: `(let ((first (fn (?x) :mine))) (first xs))` calls the local, and
+outside the `let` `first` is the builtin again. A lexical binding that holds
+something that is not a function is a `type-error` when called. A global
+`defn` shadows a builtin of the same name.
+
+The **special forms** are not variables, so a bare `if` is `unbound`, no
+binding can shadow one, and none can be passed as a value. They are the forms
+whose arguments are not all evaluated first: `fn`, `defn`, `if`, `when`, `cond`,
+`let`, `match`, `condp`, `and`, `or`, `do`, `->`, `->>`, `cond->`, `cond->>`,
+`quote`, `quasiquote`, `for`, `doseq`, `prop` and `queued?`. Every other builtin
+is an ordinary function (`not` included).
+
+### Function bodies
+
+`(fn (params) FORM ...)` takes one or more body forms. Several are an implicit
+`do`: all are evaluated in order, the last one's value is the result, and no
+form is ever dropped. The same holds for a behavior's `(fn ...)`, a computed
+`:ldesc` and a top-level `defn`. A `fn` with no body form is an `arity` error.
+
+### Computed descriptions
+
+`(desc X)` and `(ldesc X)` evaluate a computed `:description` or `:ldesc`,
+`(fn () ...)`, in a fresh environment in which `?self` is `X` and nothing else
+is bound. The variables of the code that called `desc` are not visible to it.
+
 `@name` is not a symbol: it is an entity literal and evaluates to that entity.
 Referring to an entity the world does not define is an `unknown-entity` error
 at runtime and is reported statically by `frotz lint`. The entities a world
@@ -161,8 +198,25 @@ Lists and maps are immutable; every "update" returns a new value.
 - A list is not a map: `(:k '(:k 1))` is a `type-error`. (Nothing
   in the games used keyword lists as maps.)
 - Sequence functions (`first`, `rest`, `count`, `empty?`, `map`, `filter`,
-  `reduce`, ...) accept lists, and `nil` as the empty sequence. Strings are not
-  sequences; use string functions.
+  `remove`, `keep`, `reduce`, `some`, `every?`, `for`, `doseq`, `nth`,
+  `list-set`, ...) accept lists, and `nil` as the empty sequence. `(map f nil)`,
+  `(filter f nil)`, `(remove f nil)` and `(keep f nil)` are `()`, `(rest nil)` is
+  `()`, `(reduce f init nil)` is `init`, `(some f nil)` is `nil`, `(every? f nil)`
+  is `true`, and `for` and `doseq` over `nil` run no iterations. `nil` is
+  *empty*, not an empty list (`(= nil '())` is `false`): `(nth nil 0)` and
+  `(list-set nil 0 x)` are `index` errors, and `(nth nil 0 d)` is `d`. Any
+  other non-sequence is a `type-error`. Strings are not sequences; use string
+  functions.
+
+### Pattern matching
+
+`(match (EXPR ...) (PATTERN RESULT) ...)` compares the values of its
+expressions with each clause's pattern, element by element, and evaluates the
+result of the first clause that matches (`nil` if none does). A pattern element
+is `_` (anything), `?name` (anything, bound to the name in the result),
+`true`, `false`, `nil`, an entity, or a literal; a literal matches an equal
+value (`=`). `nil` matches only `nil`: `(match (nil) ((nil) :yes) ((_) :no))`
+is `:yes`, and `false` does not match a `nil` pattern.
 
 ### Entity properties
 
@@ -236,6 +290,14 @@ effect in setup is a `bad-effect` error).
 `inc` and `dec` require the property to hold an integer; `nil` is not treated
 as `0`, and anything else is a `type-error`.
 
+### Describing is a query
+
+Describing the world changes nothing. A room's or object's `:describe` behavior
+is evaluated for the `:description` in its context, but its effect list is not
+applied: mutations in it are ignored, and describing twice gives the same state
+as describing never. (A room description in a test's `(room-description)` assert
+does not change the state either.)
+
 ### Atomicity
 
 An action, and each event, is atomic: if evaluation or application raises any
@@ -250,6 +312,12 @@ Observable order is part of the language:
 - **The event queue** fires events in queue-insertion order. `(queue X n)` on
   an already-queued event resets its countdown and keeps its position; a
   dequeued and re-queued event moves to the end.
+- **`moves` counts player actions.** Each successful `do` or `go` the player
+  makes adds one to the player's `moves` property, however many behaviors it
+  ran. Nothing else counts: not a room's `:before-action` or `:on-enter`, not a
+  `:through` barrier, not a redirect's intermediate steps, not an event firing
+  and not a behavior's own success inside a larger action. An action that does
+  not succeed (`blocked`, `default`, `error`) is not counted.
 - **Countdowns** follow the ZIL `CLOCKER` contract (see `docs/grue.md`, Event
   Queues): a finite `n` is one-shot and auto-dequeues when it fires; `nil` or a
   negative count is indefinite.

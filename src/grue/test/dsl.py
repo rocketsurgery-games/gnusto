@@ -1005,16 +1005,25 @@ class TestRunner:
         # Run each nested test with group setup prepended
         results = []
         for test_form in nested_tests:
+            # A nested (test) with no name is a test error, as at top level.
+            if len(test_form) < 2:
+                results.append(
+                    TestResult(
+                        name=f"{group_name} / <invalid>",
+                        passed=False,
+                        error="Test form too short",
+                    )
+                )
+                continue
+
             # Extract test name
-            test_name = ""
-            if len(test_form) >= 2:
-                tn = test_form[1]
-                if isinstance(tn, str):
-                    test_name = tn
-                elif isinstance(tn, Symbol):
-                    test_name = tn.name
-                else:
-                    test_name = to_string(tn)
+            tn = test_form[1]
+            if isinstance(tn, str):
+                test_name = tn
+            elif isinstance(tn, Symbol):
+                test_name = tn.name
+            else:
+                test_name = to_string(tn)
 
             full_name = f"{group_name} / {test_name}"
 

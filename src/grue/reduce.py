@@ -18,7 +18,7 @@ Example:
 from dataclasses import dataclass, field
 from typing import Any
 
-from .sexpr import SExpr, Symbol, Keyword, SList, SMap, to_string
+from .sexpr import SExpr, Symbol, Keyword, SList, SMap, fn_body, to_string
 
 # Types that are considered "primitive" for equality comparison
 _PRIMITIVE_TYPES = (str, int, bool, type(None))
@@ -389,7 +389,7 @@ class Reducer:
             return expr
 
         params = expr.items[1]
-        body = expr.items[2]
+        body = fn_body(expr.items[2:])
 
         # Get parameter names to exclude from bindings
         param_names = set()

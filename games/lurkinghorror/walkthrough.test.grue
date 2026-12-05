@@ -505,7 +505,7 @@
 
   ; Victory! Frob should be destroyed
   (assert (not (in? @frob @inner-lair)))
-  (assert (= score 100)))
+  (assert (= (:score @player) 100)))
 
 ; =============================================================================
 ; FULL WALKTHROUGH (END-TO-END)
@@ -1134,4 +1134,4 @@
   ; Throw smooth-stone at frob for VICTORY!
   (do @frob :attack @smooth-stone)
   (assert (not (in? @frob @inner-lair)))
-  (assert (= score 100)))
+  (assert (= (:score @player) 100)))

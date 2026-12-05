@@ -271,7 +271,8 @@ def test_score_and_moves_round_trip():
     saved(rt, "sm")
     rt2 = GrueRuntime(parse_grue(ZOO_SOURCE))
     load_game(rt2, "sm")
-    assert rt2.get_global("score") == -12 and rt2.get_global("moves") == 40
+    props = rt2.state.objects["@player"].properties
+    assert props["score"] == -12 and props["moves"] == 40
 
 
 def test_loading_replaces_state_rather_than_merging():
