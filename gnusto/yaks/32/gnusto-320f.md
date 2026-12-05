@@ -1,7 +1,7 @@
 ---
 id: gnusto-320f
 title: 'frotz CLI: reach and analyze on the kernel, plus map/lint/render/requires'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:38Z'
@@ -83,3 +83,15 @@ Evidence:
 - reach vs kernel answer keys, by test: corpus 114 atoms (65 YES / 49 NO) 114/114 agree; Mini 22 atoms (14/8) 22/22; testgame capped at 300: 242 atoms (66 YES / 176 unknown) 242/242, no unknown turned into NO; Zork capped at 300, 150-atom sample: 150/150. Corpus hand-verified anchors reproduced through reach.
 - Timing, Zork I: Rust `reach --to @lamp@player` 0.016s -> YES in 6 steps; Python old explorer: 2.0s -> "Reachable: NO" (a false NO: the kernel finds it). Rust `analyze --max-states 2000` 0.26s (UNKNOWN, 2000 states, 8197 transitions); Python old `analyze --max-states 2000` and 10000: 44s, "NO VICTORY PATH FOUND" after 120 states. Rust default cap (100000 states, 463260 transitions) 14.1s -> UNKNOWN.
 Friction: kernel does not stop at defeat states (48544 of 100000 Zork states are defeats), so Zork searches spend half their budget past death; not changed here (kernel semantics).
+
+#### 2026-12-05T05:29:36Z
+
+*cli-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJ4BkpIBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T05:29:36Z
+
+*cli-1 · kind: change · section: none*
+
+No user-facing change.
