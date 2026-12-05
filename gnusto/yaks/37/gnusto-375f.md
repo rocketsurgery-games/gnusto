@@ -43,3 +43,27 @@ milestone 1: crates/gnusto lib compiles (state, blocks, results, scene, knowledg
 *harness-1*
 
 milestone 2: scripts/harness_fixtures.py (4 games, 726 scenarios, 8,000+ steps, 85k compared outputs) + tests/conformance.rs identical on first full run (one wording-only diff class: engine error text, masked per docs/conformance.md: kinds not wording). Ported unit tests: state (23), blocks (26), knowledge (29). Clippy/fmt clean. Remaining: scripts/check run, docs, summary.
+
+#### 2026-12-05T05:50:16Z
+
+*harness-1*
+
+Summary (harness-1): `crates/gnusto` library (state, blocks, results, scene, knowledge) + scripts/harness_fixtures.py + conformance test, wired into scripts/check.
+
+Evidence:
+- `scripts/check` green (exit 0, last lines: "trace_conformance: ok").
+- Fixture counts (games x scenarios x steps x compared outputs, Python == Rust, asserted per game in the test):
+  lurkinghorror 509 scenarios / 5515 steps / 63420 outputs; zork1 215 / 2440 / 20781; testgame 2 / 30 / 450; mini 2 / 14 / 210. Total 728 scenarios, 8,000 steps, 84,861 outputs. An output = a compared field (state JSON, context string, room block, scene, blocks JSON, text, result_text) or one knowledge query answer.
+- Ported unit cases: tests/state.rs (23), blocks.rs (26), knowledge.rs (29), plus 1 doctest.
+- fixtures regenerate deterministically (checked with PYTHONHASHSEED=7), 30 s.
+
+Decision: ContentBlock is the registry: `#[serde(tag="type")]`, narrative blocks flatten a shared `Intent {beat, group}`, `type_name()`/`intent()`/`text()` are exhaustive matches (no `_` arm), so a new variant is a compile error in the crate; LLM schema derivation (schemars) left to gnusto-26e7.
+Decision: `Step` (Result | Blocked | Failed) with `from_do`/`from_go`/`event` mirrors Python's REPL ActionDone/ActionBlocked/ActionError classification; a wait passes only its events.
+Decision: engine error wording is masked ("[game error] <message>") on both sides of the conformance test: grue's error text is free text, docs/conformance.md compares kinds. 16 outputs differed otherwise (undeclared-property message).
+Decision: fixtures normalise two Python defects (inventory built from a set => hash order; None description printed as "None" and crashing search); Rust uses definition order and "".
+Decision: knowledge JSON format is serde's own (nodes IndexMap, `<slot>.knowledge.json` beside `<slot>.save.grue` via grue::save_path); tested by roundtrip, not golden.
+Decision: scenarios replay the way the agent plays (process_events after every action), not the way grue-test does; steps come from the golden-trace tracer so `run`/`until` expand as executed.
+Decision: `format_behavior` is public (the Python tests call it); params keep the game's `?` (`give <@?item>`), as Python.
+Decision: no change to crates/grue was needed.
+
+Not done / follow-ups: LLM schema + TypeScript types from ContentBlock (gnusto-26e7); `_summarize_action`, `_do_action` argument conversion (test-local helper in conformance.rs) and `_end_state` belong to the agent loop (gnusto-f8c3); computed (fn) :description is read as empty, as grue's object_description does.
