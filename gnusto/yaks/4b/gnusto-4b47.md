@@ -1,7 +1,7 @@
 ---
 id: gnusto-4b47
 title: Align Python with the Rust evaluator's spec-gap answers; pin them in the table
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T13:06:13Z'
@@ -29,3 +29,9 @@ Work: update Python on `main` to the answers, add conformance-table cases pinnin
 *delta:Plan porting gnusto engine to Rust*
 
 Unblocked: Joel answered the six questions on gnusto-e662 (all leans confirmed). Work: align Python to the answers above, pin each one with a conformance case, document in docs/grue-semantics.md. Note item 6 touches walkthrough.test.grue (uses bare score).
+
+#### 2026-12-05T03:46:30Z
+
+*delta:Plan porting gnusto engine to Rust · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
