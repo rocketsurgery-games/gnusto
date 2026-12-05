@@ -1,7 +1,7 @@
 ---
 id: gnusto-4b47
 title: Align Python with the Rust evaluator's spec-gap answers; pin them in the table
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T13:06:13Z'
@@ -92,3 +92,15 @@ Rust changes: removed `WorldState::global` and the score/moves names; `moves` co
 Decision: Rust's loader used to REJECT a multi-form behavior `(fn () a b)` ("stricter than Python"); now both wrap it in `do`. `crates/grue/tests/load.rs` updated.
 Decision: grue-analysis (render selector reads/codomain, reduce `fn`) follows the implicit do too so the Python changes to render.py/reduce.py stay mirrored.
 Friction: the asked question (does a blocked do/go count?) is open; lean A (success only) is implemented in both. Follow-up: entity-scoped `(defn ...)` with several body forms is silently skipped by Python's `_build_entity_scope` (Rust loads it); not a decision item, left alone.
+
+#### 2026-12-05T04:24:36Z
+
+*align-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAJzv4JIBxBCg_8DSgeNASrgoPHtnOl5O*
+
+moved: shaving -> shorn
+
+#### 2026-12-05T04:24:36Z
+
+*align-1 · kind: change · section: none*
+
+No user-facing change.
