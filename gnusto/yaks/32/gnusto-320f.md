@@ -95,3 +95,9 @@ moved: shaving -> shorn
 *cli-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-05T05:35:47Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:d28e59c into `rust-port` as fd5ecb2, on top of fixes-1's c0420e7. Clean merge. Re-ran `scripts/check`: exit 0, requires 595 goals, traces byte-identical. Ran the release binary by hand: `reach --to @lamp@player games/zork1` gives YES in 6 steps in 0.01s (Python's explorer said NO); `frotz kernel games/mini` puts `hit_limit=false` first; `frotz lint games/lurkinghorror` is clean.
