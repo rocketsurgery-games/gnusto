@@ -106,3 +106,18 @@ Landed (coordinator): merged commit:91b088c into `rust-port` as 49284fa (resolve
 picked up
 
 Decision (Joel's answers, rust-port's leans confirmed): (1) nil is the empty sequence in sequence functions. (2) builtins and global functions are values; a lexical binding shadows a global in head position. (3) nil matches nil in match. (4) multi-form fn bodies wrap in do. (5) desc/ldesc evaluate with only ?self bound. (6) bare score/moves are removed, except that walkthrough.test.grue asserts (= score 100): that assertion must be rewritten to (:score @player) in the same change. Lean on (6) was 'keep it simpler'; follow-up is gnusto-4b47.
+
+#### 2026-12-05T03:47:38Z
+
+*rust-port-planner*
+
+Decisions (Joel, 2026-12-05):
+
+1. **`nil` is the empty sequence** in sequence functions (`map`, `filter`, `reduce`, `rest`, ...). Agreed.
+2. **Builtins and globals are values; lexical shadows global in head position.** Joel: "whichever path is LISPier, and more likely to approximate ZIL." Decision: a lexical function binding shadows a global of the same name in head position (Clojure and Scheme behaviour). Builtins are first-class values, so `(map first xs)` works.
+3. **`nil` matches `nil` in `match`.** Agreed.
+4. **Multi-form `fn` bodies wrap in an implicit `do`.** Joel: silently dropping is "the worst possible solution"; wrapping keeps the syntax simpler.
+5. **`desc` and `ldesc` evaluate with only `?self` bound.** Agreed.
+6. **Bare `score` and `moves` are removed.** Joel: "let's err on the side of keeping it simpler." The one consumer, `walkthrough.test.grue`'s `(= score 100)`, becomes `(= (:score @player) 100)`.
+
+Python changes land in [gnusto-4b47](/gnusto/yaks/4b/gnusto-4b47.md). Rust follows on `rust-port`.
