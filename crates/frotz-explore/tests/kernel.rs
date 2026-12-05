@@ -9,7 +9,7 @@
 use std::collections::BTreeSet;
 
 use frotz_explore::corpus::{CorpusGame, corpus};
-use frotz_explore::{Action, Kernel, explore};
+use frotz_explore::{Action, Kernel, explore, explore_to};
 use grue::Value;
 
 fn game(name: &str) -> CorpusGame {
@@ -194,4 +194,24 @@ fn path_to_a_goal_state_is_a_shortest_witness() {
         path,
         ["take @key", "open @door", "go @hall east", "take @gem"]
     );
+}
+
+/// `stop_at_goal` ends the search at the first goal state, which is on a
+/// shortest path (the full search finds the same first goal state, later).
+#[test]
+fn explore_to_stops_at_the_first_goal() {
+    let game = game("mini").game();
+    let full = explore(&game, None, 100_000).unwrap();
+    let first = explore_to(&game, None, 100_000, true).unwrap();
+    assert!(!first.hit_limit);
+    assert_eq!(first.goal_ids, vec![*full.goal_ids.first().unwrap()]);
+    assert_eq!(first.goal_ids.last(), first.goal_ids.first());
+    assert!(first.num_states() < full.num_states());
+    let goal = first.goal_ids[0];
+    assert_eq!(first.path_to(goal), full.path_to(goal));
+    assert_eq!(first.path_to(goal).len(), 4);
+    // Without stopping, `explore_to` is `explore`.
+    let all = explore_to(&game, None, 100_000, false).unwrap();
+    assert_eq!(all.num_states(), full.num_states());
+    assert_eq!(all.goal_ids, full.goal_ids);
 }

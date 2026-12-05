@@ -626,9 +626,27 @@ impl Kernel {
     /// # Errors
     /// Whatever evaluating a room's lighting raises.
     pub fn explore(
+        self,
+        goal: Option<&mut dyn FnMut(&mut Runtime) -> bool>,
+        max_states: usize,
+    ) -> Result<StateGraph, GrueError> {
+        self.explore_to(goal, max_states, false)
+    }
+
+    /// Like [`explore`](Self::explore), but with `stop_at_goal` the search
+    /// ends the moment a state satisfying the goal is recorded (the goal
+    /// state is then the last one, and the graph is only the part of the
+    /// state space breadth-first search had covered: [`StateGraph::path_to`]
+    /// that state is a shortest path, and `hit_limit` stays unset). This is
+    /// what a reachability query wants; an answer key wants the whole graph.
+    ///
+    /// # Errors
+    /// Whatever evaluating a room's lighting raises.
+    pub fn explore_to(
         mut self,
         goal: Option<&mut dyn FnMut(&mut Runtime) -> bool>,
         max_states: usize,
+        stop_at_goal: bool,
     ) -> Result<StateGraph, GrueError> {
         let mut goal = goal;
         let mut is_goal = |rt: &mut Runtime| match goal.as_mut() {
@@ -649,13 +667,15 @@ impl Kernel {
         ids.insert(fp0.clone(), 0);
         states.push(fp0);
         parent.push(None);
+        let mut found = false;
         if is_goal(&mut self.rt) {
             goal_ids.push(0);
+            found = stop_at_goal;
         }
 
         let mut frontier: VecDeque<(StateId, GameState)> = VecDeque::new();
         frontier.push_back((0, self.rt.snapshot()));
-        'bfs: while let Some((sid, snap)) = frontier.pop_front() {
+        'bfs: while let Some((sid, snap)) = frontier.pop_front().filter(|_| !found) {
             self.rt.restore(snap.clone());
             for action in self.enumerate_actions()? {
                 let Some(succ) = self.step(&snap, &action) else {
@@ -688,6 +708,9 @@ impl Kernel {
                 // The runtime is in `succ` (see `step`).
                 if is_goal(&mut self.rt) {
                     goal_ids.push(nid);
+                    if stop_at_goal {
+                        break 'bfs;
+                    }
                 }
                 if states.len() >= max_states {
                     hit_limit = true;
@@ -796,4 +819,19 @@ pub fn explore(
     max_states: usize,
 ) -> Result<StateGraph, GrueError> {
     Kernel::new(Rc::clone(game))?.explore(goal, max_states)
+}
+
+/// [`explore`] that, with `stop_at_goal`, ends at the first state satisfying
+/// the goal (see [`Kernel::explore_to`]).
+///
+/// # Errors
+/// The error of a top-level constant that fails to evaluate, or of a room's
+/// lighting.
+pub fn explore_to(
+    game: &Rc<Game>,
+    goal: Option<&mut dyn FnMut(&mut Runtime) -> bool>,
+    max_states: usize,
+    stop_at_goal: bool,
+) -> Result<StateGraph, GrueError> {
+    Kernel::new(Rc::clone(game))?.explore_to(goal, max_states, stop_at_goal)
 }
