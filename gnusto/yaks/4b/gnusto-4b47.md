@@ -41,3 +41,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Unblocked. Joel answered all six (e662) and all three (ecb4) questions. Scope: align Python with those answers, pin each with a conformance case, document in docs/grue-semantics.md, and rewrite walkthrough.test.grue's bare score use.
+
+#### 2026-12-05T03:47:14Z
+
+*rust-port-planner*
+
+Unblocked. Joel answered all six questions on gnusto-e662 and all three on gnusto-ecb4. Align Python on main with the answers above, pin each with a conformance case, document in docs/grue-semantics.md, and rewrite walkthrough.test.grue's bare score use.
