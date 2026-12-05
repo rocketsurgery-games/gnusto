@@ -1,7 +1,7 @@
 ---
 id: gnusto-43a5
 title: 'frotz: kernel, differential harness and corpus'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:36Z'
@@ -17,3 +17,9 @@ Port `kernel.py` and `differential.py` with `tests/frotz/corpus.py` (8 tiny game
 ## Acceptance
 
 The answer key (`render_answer_key`) matches Python's on all corpus games and on Mini.
+
+#### 2026-12-05T04:00:14Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
