@@ -11,6 +11,7 @@ depends_on:
 - gnusto-cb68
 tags:
 - rust
+needs: agent
 ---
 
 Port the `grue-test` DSL, harness and CLI (`src/grue/test/`, ~1.8k lines) to a `grue-test` binary that emits the same `--trace` JSONL as Python, plus a script that runs both on every game and diffs the traces (the gate for every later merge of `main` into `rust-port`).
@@ -107,14 +108,6 @@ Landed (coordinator): `rust-port` fast-forwarded to commit:e45c131 (carries f902
 *Joel Webber · kind: answer · needs: agent*
 
 All sounds reasonable to me. Those seem like straightforward bugs.
-
-#### 2026-12-05T03:46:30Z
-
-*delta:Plan porting gnusto engine to Rust · kind: pickup*
-
-picked up
-
-Decision (Joel's answers): (1) fix Python: a bare (test) in a test-group reports a test error, not a host IndexError. (2) fix Python: :describe is pure (evaluated without applying effects), as Rust does. (3) moves counts PLAYER ACTIONS (one per do/go), not behavior successes; :on-enter and behavior-level successes do not count. Order: Python first on main (dsl.py, _process_effect_list/_do_go), then Rust follows in apply.rs and the edge world's pinned move counts are updated in the same change.
 
 #### 2026-12-05T03:47:38Z
 
