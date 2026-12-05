@@ -104,3 +104,9 @@ moved: shaving -> shorn
 *align-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-05T04:24:43Z
+
+*align-1*
+
+Correction to the summary's pytest arithmetic: 1439 - 1364 = 75 = 64 new conformance table cases (530 -> 594) + 11 in test_player_actions.py. Nothing else changed in the evidence.
