@@ -1,7 +1,7 @@
 ---
 id: gnusto-7602
 title: grue-repl in Rust
-status: hairy
+status: shaving
 type: task
 priority: 3
 created: '2026-12-02T03:20:33Z'
@@ -13,3 +13,9 @@ tags:
 ---
 
 Port `src/grue/repl.py` with `rustyline`: evaluate expressions and actions against a loaded game, inspect state, history.
+
+#### 2026-12-05T04:58:32Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
