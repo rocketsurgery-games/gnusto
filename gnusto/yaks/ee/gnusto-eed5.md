@@ -19,3 +19,9 @@ Port `effects.py` on the `Mutation`/`EngineAction` enums, matched with no `_` ar
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-05T04:00:14Z
+
+*rust-port-planner*
+
+Claim: worker `static-1` on `rust-port`, in a new library crate `crates/frotz-analysis` (effects analyzer with an exhaustive Mutation match, then the backward analyzer). Evidence: effect analysis and `frotz requires` output identical to Python on every game; `scripts/check` green. Judge: coordinator.
