@@ -305,6 +305,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "gnusto"
+version = "0.1.0"
+dependencies = [
+ "grue",
+ "grue-analysis",
+ "grue-syntax",
+ "indexmap",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "grue"
 version = "0.1.0"
 dependencies = [
@@ -409,6 +423,8 @@ checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
  "hashbrown 0.17.2",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -582,6 +598,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]
