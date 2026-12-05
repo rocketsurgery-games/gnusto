@@ -79,3 +79,9 @@ moved: shaving -> shorn
 *harness-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-05T05:57:44Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:b792ac7 into `rust-port` as fe4183a, on top of cli-1's merge. Resolved the `AGENTS.md` crate-list conflict by keeping the `frotz` and `gnusto` entries from both sides. Re-ran `scripts/check`: exit 0, traces byte-identical. Harness conformance: lurkinghorror 63,420, zork1 20,781, testgame 450 and mini 210 outputs identical.
