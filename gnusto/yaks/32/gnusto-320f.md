@@ -71,3 +71,15 @@ Decision: added `Kernel::explore_to`/`explore_to` (stop_at_goal) to frotz-explor
 Decision: reach/analyze drop `--max-depth`, `--deep`, `--from` (kernel is exhaustive so depth/tracked-refs are meaningless; Python ignored --from). Gains `--max-states` (default 100000).
 Decision: exit status for reach/analyze: 0 YES, 1 NO, 3 unknown (cap hit). Never NO on a capped search.
 Decision: goal specs error on unknown entities/properties/events instead of silently answering NO (typo guard); goals on `moves`/`score` un-project that bookkeeping prop in the kernel.
+
+#### 2026-12-05T05:29:36Z
+
+*cli-1*
+
+Summary (cli-1). `crates/frotz`: clap bin `frotz` = map, lint, render, requires, reach, analyze, kernel, differential.
+Evidence:
+- scripts/check green (5m18s; ends "trace_conformance: ok", CHECK_EXIT=0).
+- CLI conformance (binary vs Python CLI output in the grue-analysis/frotz-analysis fixtures, 4 games + small-world cases): lint 56, map 50, render 98, requires 595 = 799 runs identical (stdout + status; requires + stderr), plus map --dot FILE and error-exit tests.
+- reach vs kernel answer keys, by test: corpus 114 atoms (65 YES / 49 NO) 114/114 agree; Mini 22 atoms (14/8) 22/22; testgame capped at 300: 242 atoms (66 YES / 176 unknown) 242/242, no unknown turned into NO; Zork capped at 300, 150-atom sample: 150/150. Corpus hand-verified anchors reproduced through reach.
+- Timing, Zork I: Rust `reach --to @lamp@player` 0.016s -> YES in 6 steps; Python old explorer: 2.0s -> "Reachable: NO" (a false NO: the kernel finds it). Rust `analyze --max-states 2000` 0.26s (UNKNOWN, 2000 states, 8197 transitions); Python old `analyze --max-states 2000` and 10000: 44s, "NO VICTORY PATH FOUND" after 120 states. Rust default cap (100000 states, 463260 transitions) 14.1s -> UNKNOWN.
+Friction: kernel does not stop at defeat states (48544 of 100000 Zork states are defeats), so Zork searches spend half their budget past death; not changed here (kernel semantics).
