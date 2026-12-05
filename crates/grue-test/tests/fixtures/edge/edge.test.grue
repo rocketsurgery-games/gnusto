@@ -567,6 +567,13 @@
   (queue @requeuer)
   (advance 3))
 
+(test "an entity-scoped defn with several body forms is an implicit do"
+  (do @gizmo :twist)
+  (assert (outcome? success))
+  (assert (= (:turns @gizmo) 30))
+  (do @gizmo :push)
+  (assert (= (:turns @gizmo) 5)))
+
 (test-group "nameless tests"
   (test)
   (test "after the nameless one" (do @key :take) (assert (held? @key)))

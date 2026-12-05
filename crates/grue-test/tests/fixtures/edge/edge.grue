@@ -58,6 +58,14 @@
               :badinc (fn () (effects (inc @rock :label) (success)))
               :fall (fn () (effects (move @me nil) (success)))
               :blockit (fn () (blocked "No." :context {:why :because :n 3}))))
+; Entity-scoped defns are read like top-level ones (gnusto-17dd): several body
+; forms are an implicit do, and a docstring is dropped.
+(object @gizmo :location @hall
+  (defn spin (?n) (+ ?n 1) (* ?n 10))
+  (defn nudge "Documented." (?n) (+ ?n 1))
+  :properties (:turns 0)
+  :behaviors (:twist (fn () (effects (set @gizmo :turns (spin 3)) (success)))
+              :push (fn () (effects (set @gizmo :turns (nudge 4)) (success)))))
 (object @lamp :location @hall :flags (takeable lightable) :properties (:lit false))
 (object @chair :location @hall :flags (vehicle furniture) :description "wooden chair")
 (object @boat :location @hall :flags (vehicle) :description "rowboat")

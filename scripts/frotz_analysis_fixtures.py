@@ -33,14 +33,6 @@ requires (``fixtures/requires/``)
     achievers with their preconditions, flags, children), their
     ``is_satisfiable``/``get_unsatisfied_leaves``/``get_all_state_refs``, and
     ``collect_constraint_refs`` (both ways) and ``collect_navigation_refs``.
-
-    Python builds the tree in the iteration order of ``set``s of behaviors and
-    doors, which depends on string hashing (``PYTHONHASHSEED``) and changes
-    which branch a cycle or the depth limit cuts, so ``frotz requires`` does not
-    give the same text twice. The Rust port fixes the order (behaviors as the
-    effect analysis found them, doors as the rooms name them); this script runs
-    Python in that order, by ``install_deterministic_order`` below, which changes
-    nothing else.
 """
 
 import contextlib
@@ -54,8 +46,7 @@ from pathlib import Path
 
 import frotz.backward as backward
 import frotz.cli as cli
-import frotz.effects as effects
-from frotz.effects import BehaviorRef, PropertyRef, analyze_effects
+from frotz.effects import PropertyRef, analyze_effects
 from frotz.state import state_ref_to_path
 from grue import load_grue
 from grue.parser import parse_grue
@@ -367,105 +358,6 @@ def gen_effects(dirs: list[Path]) -> str:
 
 
 # --- requires ---------------------------------------------------------------
-
-
-class OrderedSet:
-    """The part of ``set`` the analyzers use, in insertion order."""
-
-    def __init__(self, items=()):
-        self._d = dict.fromkeys(items)
-
-    def add(self, item):
-        self._d[item] = None
-
-    def update(self, items):
-        for item in items:
-            self._d[item] = None
-
-    def discard(self, item):
-        self._d.pop(item, None)
-
-    def copy(self):
-        return OrderedSet(self._d)
-
-    def __contains__(self, item):
-        return item in self._d
-
-    def __iter__(self):
-        return iter(self._d)
-
-    def __len__(self):
-        return len(self._d)
-
-
-def _doors_in_room_order(world) -> list[str]:
-    doors: dict[str, None] = {}
-    for room in world.rooms.values():
-        for exit_info in room.exits:
-            if hasattr(exit_info, "via") and exit_info.via:
-                doors[exit_info.via] = None
-    return list(doors)
-
-
-def install_deterministic_order() -> None:
-    """Make Python's iteration over behaviors and doors insertion-ordered."""
-
-    def add_modify_values(self, state, behavior, target_values):
-        self.all_state.add(state)
-        self.modifies.setdefault(state, OrderedSet()).add(behavior)
-        self.modifies_to.setdefault(state, {}).setdefault(behavior, set()).update(
-            target_values
-        )
-
-    def add_modify(self, state, behavior, target_value=None):
-        add_modify_values(self, state, behavior, [target_value])
-
-    effects.EffectAnalysis.add_modify_values = add_modify_values
-    effects.EffectAnalysis.add_modify = add_modify
-
-    def collect_navigation_dependencies(self):
-        runtime_go = BehaviorRef("runtime", "go")
-        for door_name in _doors_in_room_order(self.world):
-            if door_name in self.world.objects:
-                door = self.world.objects[door_name]
-                if hasattr(door, "behaviors") and door.behaviors:
-                    for behavior in door.behaviors:
-                        if behavior.verb == "through":
-                            self._current_behavior = runtime_go
-                            self._current_self = door_name
-                            self._walk_expr(behavior.body)
-                            self._current_self = None
-
-    effects.EffectAnalyzer._collect_navigation_dependencies = (
-        collect_navigation_dependencies
-    )
-
-    def extract_go_preconditions(self):
-        preconditions = []
-        for door_name in _doors_in_room_order(self.world):
-            if door_name in self.world.objects:
-                door = self.world.objects[door_name]
-                if hasattr(door, "behaviors") and door.behaviors:
-                    for behavior in door.behaviors:
-                        if behavior.verb == "through":
-                            blocking = self._extract_blocking_conditions(behavior.body)
-                            for condition, was_negated in blocking:
-                                constraint = self._condition_to_constraint(
-                                    condition, was_negated
-                                )
-                                if constraint is not None:
-                                    preconditions.append(constraint)
-        return preconditions
-
-    backward.BackwardAnalyzer._extract_go_preconditions = extract_go_preconditions
-
-    original = backward.BackwardAnalyzer._filter_modifiers_by_target
-
-    def filter_modifiers_by_target(self, ref, target_value, modifiers, operator="="):
-        result = original(self, ref, target_value, modifiers, operator)
-        return [b for b in modifiers if b in result]
-
-    backward.BackwardAnalyzer._filter_modifiers_by_target = filter_modifiers_by_target
 
 
 def cval(v):
@@ -1081,8 +973,6 @@ REQUIRES_CASES: list[tuple[str, str, list[list[str]]]] = [
 
 
 def gen_requires(dirs: list[Path]) -> str:
-    install_deterministic_order()
-
     real_load = cli.load_grue
     worlds: dict = {}
 
