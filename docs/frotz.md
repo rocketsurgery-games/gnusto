@@ -122,6 +122,11 @@ Victory: @power-cord:severed = true
 
 The collected state refs form the **minimal fingerprint** for exploration.
 
+`frotz requires` prints this tree for a goal. Python builds it in the iteration order of `set`s,
+which depends on string hashing, so its output can differ between runs (which branch a cycle or
+the depth limit cuts). The Rust port (`crates/frotz-analysis`) fixes the order: behaviors as the
+effect analysis found them, doors as the rooms name them.
+
 See [design/constraint-backprop.md](design/constraint-backprop.md) for details.
 
 ### 3. State Space Exploration

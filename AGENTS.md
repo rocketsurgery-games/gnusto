@@ -172,6 +172,10 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   save plus state dump for each (`crates/grue/tests/save-fixtures/`); the `grue` `save` test loads them and
   re-saves byte-identically, and `save_fixtures.py --verify-rust` (last step of the gate) loads
   the Rust-written saves in Python.
+  `scripts/frotz_analysis_fixtures.py` writes the gitignored `crates/frotz-analysis/tests/fixtures/`
+  (Python's effect analysis and `frotz requires` output, run in a fixed iteration order because
+  Python's depends on string hashing; see `crates/frotz-analysis/src/backward.rs`) that the
+  `frotz-analysis` tests compare against.
 - **Crates** (`crates/`):
   - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
   - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)
@@ -181,7 +185,8 @@ until cutover; the Rust crates are built one at a time and diffed against Python
     gate runs too, and that `grue-test` discovery skips)
   - `grue-repl`: the REPL
   - `frotz-analysis`: frotz's effect analysis (`effects.py`, matched exhaustively against
-    `grue::MutationKind`), later its backward analyzer and `requires`
+    `grue::MutationKind`), the backward analyzer (`backward.py`) and the logic of
+    `frotz requires`
   - `frotz`: kernel, differential, backward reachability, CLI
   - `gnusto`: agent loop, state, blocks, knowledge, TUI, web
   - `filfre`: brief/fill/generate over `grue-analysis`
