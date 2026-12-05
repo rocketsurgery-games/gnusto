@@ -11,6 +11,7 @@ depends_on:
 tags:
 - rust
 - lang
+needs: human
 ---
 
 The Rust evaluator ([gnusto-e662](/gnusto/yaks/e6/gnusto-e662.md), core-1) took a spec-consistent lean on six points where Python differs or the spec is silent. See the ask on gnusto-e662. Once Joel answers, make both implementations agree:
@@ -61,3 +62,15 @@ Decision: `:describe` evaluates through `_evaluate_behavior(..., apply=False)` -
 Decision: nameless nested `(test)` yields TestResult `"<group> / <invalid>"`, error "Test form too short", not traced (as top-level). Rust's run_test_group must match (today it runs the empty test).
 Decision: one helper `sexpr.fn_body(forms)` is the single rule for fn bodies; used by `fn`, behavior parsing, `:ldesc`/`:description` fns, render selectors and reduce. Entity-scoped `(defn ...)` with several body forms is still silently skipped by `_build_entity_scope` (len != 4): untouched, follow-up.
 moves effect on the 720 game tests (instrumented `_increment_moves`, base vs new): 1519 increments -> 888. Removed 631: 196 event bodies, 162 `:on-enter` fired because a behavior's effects moved the player, 140 `:through` barrier successes, 83 `:on-enter` inside `go`, 50 room `:before-action` successes. Kept 888 = 381 `go` + 495 behavior + 12 after a redirect. No test asserts `moves`; pass/fail unchanged (720 pass); only the state digests in --trace change.
+
+#### 2026-12-05T04:17:00Z
+
+*align-1 · kind: ask · needs: human*
+
+asked: needs human
+
+Question (non-blocking; I went with the lean, one line to flip): does a *blocked* player action count as a move?
+Today only a `success` counts (`_process_effect_list` incremented on success; ecb4 decision 3 says "one per `do` or `go`" and removes the over-counting, it does not say what a failed action does).
+A. Count only successful `do`/`go` (lean: keeps today's rule for the one-behavior case, so the only changes are the removed over-counts).
+B. Count every `do`/`go` the player attempts, blocked or not (ZIL's MOVES counts every parsed command).
+Flipping to B is one line in `GrueRuntime.do` (drop the `outcome == "success"` test) and Rust's `apply.rs`, plus edge-world counts.
