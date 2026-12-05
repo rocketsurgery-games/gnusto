@@ -6,15 +6,21 @@ in Grue interactive fiction games. Named after the light spell from Enchanter, F
 
 ## Quick Start
 
+`frotz` is the Rust binary of `crates/frotz` (`cargo run -p frotz -- <command>`).
+
 ```bash
-# Check if a state is reachable
+# Check if a state is reachable (a shortest witness path, or an honest "unknown")
 frotz reach --to "@key@player" games/testgame
 
 # Full state space analysis with victory path
 frotz analyze games/testgame --walkthrough
 
-# Generate DOT graph
+# Generate DOT graph of the search
 frotz reach --to "(= (:location @player) @lair)" games/lurkinghorror --dot reach.dot
+
+# The kernel's ground truth for a game, and `reach` checked against it
+frotz kernel games/mini
+frotz differential games/mini
 ```
 
 ## Goals
@@ -37,36 +43,36 @@ Grue's design directly enables static analysis:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                        CLI (cli.py)                         │
-│  frotz reach --to "..." | frotz analyze --walkthrough       │
-└───────────────────────────┬─────────────────────────────────┘
-                            │
-┌───────────────────────────▼─────────────────────────────────┐
-│                  State Space Explorer (explorer.py)         │
-│  BFS/DFS with fingerprint-based deduplication               │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ uses
-┌───────────────────────────▼─────────────────────────────────┐
-│         Constraint Back-Propagation (backward.py)           │
-│  Victory → Achievers → Preconditions → State Refs           │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ uses
-┌───────────────────────────▼─────────────────────────────────┐
-│              Effect Analysis (effects.py)                   │
-│  modifies, reads, constants for all behaviors               │
-└─────────────────────────────────────────────────────────────┘
+│                  CLI (crates/frotz, clap)                   │
+│  reach | analyze | requires | map | lint | render           │
+│  kernel | differential                                      │
+└──────┬─────────────────────────┬────────────────────────────┘
+       │ reach, analyze,         │ requires, map, lint, render
+       │ kernel, differential    │
+┌──────▼───────────────────┐  ┌──▼───────────────────────────┐
+│ State-graph kernel       │  │ Constraint Back-Propagation  │
+│ (frotz-explore)          │  │ (frotz-analysis: backward)   │
+│ exact BFS on the runtime │  │ Victory → Achievers →        │
+│ + differential harness   │  │ Preconditions                │
+└──────┬───────────────────┘  └──┬───────────────────────────┘
+       │ runs                    │ uses
+┌──────▼───────────────────┐  ┌──▼───────────────────────────┐
+│ grue runtime (O(1)       │  │ Effect Analysis              │
+│ snapshots)               │  │ (frotz-analysis: effects)    │
+└──────────────────────────┘  └──────────────────────────────┘
 ```
 
 ### Core Modules
 
-| Module | Purpose |
-|--------|---------|
-| `effects.py` | Analyzes which behaviors read/write which state |
-| `backward.py` | Builds constraint trees from victory conditions |
-| `explorer.py` | BFS/DFS state exploration with fingerprinting |
-| `state.py` | State representation and fingerprinting |
-| `domains.py` | Value domain inference for abstraction |
-| `cli.py` | Command-line interface |
+| Crate | Purpose |
+|-------|---------|
+| `frotz` | The CLI: argument parsing, loading, exit statuses; the goal compiler and `reach` search (`goal.rs`) |
+| `frotz-explore` | The exact state-graph kernel (BFS, answer keys), the differential harness and corpus, the gated room-graph core |
+| `frotz-analysis` | Effect analysis (`modifies`/`reads`/`constants`), backward analyzer, the text of `requires` |
+| `grue-analysis` | Partial evaluator, `lint`, `map`, `render` |
+
+The Python `src/frotz/` modules (`explorer.py`, `cli.py`, ...) are what the Rust crates port;
+`explorer.py` is deliberately *not* ported (see below).
 
 ## Key Algorithms
 
@@ -120,7 +126,8 @@ Victory: @power-cord:severed = true
         └─ accessible(@power-cord)
 ```
 
-The collected state refs form the **minimal fingerprint** for exploration.
+`frotz requires` is this tree. The tree does not decide which state `reach` tracks: the kernel keeps
+the whole state, so nothing a goal depends on can be projected away.
 
 `frotz requires` prints this tree for a goal. Python builds it in the iteration order of `set`s,
 which depends on string hashing, so its output can differ between runs (which branch a cycle or
@@ -129,12 +136,31 @@ effect analysis found them, doors as the rooms name them.
 
 See [design/constraint-backprop.md](design/constraint-backprop.md) for details.
 
-### 3. State Space Exploration
+### 3. State Space Exploration (the kernel)
 
-BFS exploration with:
-- **Fingerprinting**: States with identical tracked values are equivalent
-- **Victory detection**: Check victory conditions on each state
-- **Path tracking**: Parent pointers for reconstructing solution paths
+`reach`, `analyze` and `kernel` run on the **kernel** of `frotz-explore` (design:
+[design/state-graph-kernel.md](design/state-graph-kernel.md)): a breadth-first search over the
+game's *exact* state graph, on the runtime's own `do` and one turn of events, with O(1) snapshots.
+
+- **Exact states.** Two states are the same only if every object's location and properties and the
+  event queue agree. The one projection is the engine's own `moves` and `score` counters (they
+  grow forever and nothing reads them); a goal that names one un-projects it, and its search is
+  then infinite and ends at the cap.
+- **Sound and complete for what it finishes.** *Reachable* comes with a real shortest path (the
+  BFS tree path, via `StateGraph::path_to`). *Unreachable* is claimed only when the search ran to
+  a fixpoint. Action enumeration is a sound superset (every verb on every in-scope object, all
+  argument pools, `take`/`drop`/`put`/`go`, waiting); its one documented gap is a value known
+  only by foreknowledge, never written in source (gnusto-266.5.4).
+- **Honest cap.** The search stops at `--max-states` (default 100,000). If it has not found the
+  goal by then the answer is **unknown (hit state cap N)**, never NO, and the exit status says so.
+  A real game like Zork I is far beyond the cap; for it, `reach` is a bounded search that finds
+  nearby goals fast and says "unknown" for the rest. Abstraction layers that scale past the cap
+  (cone-of-influence projection, the reversibility quotient) will be checked against this kernel
+  with `frotz differential`.
+
+The old `explorer.py` (a guided search over a hand-projected state, with its depth cutoff) is not
+ported: it collapsed states that were not equivalent and so reported NO for reachable goals
+(gnusto-otr.12, otr.14). Its output cannot be reproduced and is not golden-tested.
 
 ### 4. Value Domain Inference
 
@@ -149,7 +175,7 @@ See [design/abstract-interpretation.md](design/abstract-interpretation.md) for t
 
 ### `frotz reach` - Reachability Query
 
-Check if a target state is reachable:
+Is some reachable state a state where the goal holds?
 
 ```bash
 # Shorthand syntax
@@ -158,27 +184,85 @@ frotz reach --to "@key@player" games/testgame
 # Full Grue syntax
 frotz reach --to "(= (:location @axe) @player)" games/lurkinghorror
 
-# With DOT output
-frotz reach --to "@key@player" games/testgame --dot reach.dot
+# Search at most 5000 states; DOT of everything searched, with the witness highlighted
+frotz reach --to "@key@player" games/testgame --max-states 5000 --dot reach.dot
 ```
+
+```
+Game: Test Game
+Target: @key@player
+
+Reachable: YES
+Steps: 1
+States explored: 8
+Time: 0.00s
+
+Path:
+   1. take key
+```
+
+The answer is `Reachable: YES` (a shortest path follows), `Reachable: NO` (the whole state space
+was searched), or `Reachable: unknown (hit state cap N)`. Exit status: **0** YES, **1** NO (or an
+error), **3** unknown. `-q` leaves out the header and the path, `-v` adds the transition count,
+`--dot FILE` writes the searched state graph (goal states green, the path blue). The search stops
+at the first state satisfying the goal, so *States explored* is how far it had to look.
+
+A spec that names an entity, property or event the game does not have is an error (`Error: the
+game has no entity @nowhere`), not a NO. `reach` has no `--max-depth`, `--deep` or `--from`: the
+kernel keeps the whole state, so there are no tracked refs to widen, and a depth bound would turn
+NO into "unknown"; `--from` was never implemented.
 
 ### `frotz analyze` - Full Analysis
 
-Explore full state space:
+Is the game winnable? The same search with the world's victory condition as the goal.
 
 ```bash
-# Basic analysis
+# Basic analysis: winnable?, shortest victory, state and transition counts
 frotz analyze games/testgame
 
-# Just show victory path
+# Just the victory path
 frotz analyze games/testgame --walkthrough
 
-# Fast mode (guided search, may miss solutions)
+# Stop at the first victory (the counts are then partial)
 frotz analyze games/testgame --fast
 
-# Generate state graph
-frotz analyze games/testgame --dot states.dot
+# Generate state graph; bound the search
+frotz analyze games/testgame --dot states.dot --max-states 20000
 ```
+
+Results are `WINNABLE - Victory reachable in N steps` (the shortest, with state, transition and
+defeat-state counts), `NO VICTORY PATH FOUND` (exhaustive), or `UNKNOWN - no victory in the first N
+states (hit state cap N)`. Exit status 0 / 1 / 3 as for `reach`; a game with no `(victory ...)`
+exits 0 without searching. `--walkthrough` prints only `# Walkthrough (N steps)` and the numbered
+steps (to stderr, a message when there is none). `-v` adds the effect analysis.
+
+### `frotz kernel` - The Kernel's Answer Key
+
+```bash
+frotz kernel games/mini              # exhaustive: hit_limit=false, YES/NO are exact
+frotz kernel games/zork1 --cap 2000  # capped: hit_limit=true, unseen atoms are unknown
+frotz kernel games/zork1 --full      # every atom, not the first 40 of each answer
+```
+
+Runs the whole search (no goal) and labels every static atom (every object at every plausible
+location, every boolean property at both values; `static_atoms`) YES, NO or `?`. The first line
+is the `hit_limit` flag: `hit_limit=false` means the search reached a fixpoint and every label is
+exact; `!!! hit_limit=true ...` means it stopped at the cap, atoms seen are reachable and atoms
+not seen are unknown, not NO.
+
+### `frotz differential` - A Production Analysis Against the Oracle
+
+```bash
+frotz differential games/mini                       # reach vs the kernel on every static atom
+frotz differential games/zork1 --cap 500 --atoms 100
+```
+
+Compares `reach` (one search per atom) with the kernel's answer key over the static atoms and
+reports the atoms they label differently in two groups: **unsound** (`reach` says NO, the kernel
+reached it) and **imprecise** (any other difference). Exit status 1 if there is an unsound
+atom. Both stop at `--cap` (default 1,000), so on a capped game the comparison is of the same
+prefix of the search. Each unreached atom costs a search to the cap, so `--atoms N` (default
+200) probes an even spread of N atoms; `--atoms 0` probes all of them.
 
 ### `frotz render` - Render Manifest + Explosion-Guard Lint
 
@@ -298,16 +382,22 @@ dashed gray nodes, and labels every edge with its direction. The logic lives in
 
 ## State Specification Syntax
 
-Constraints use Grue syntax or shorthand:
+Constraints use Grue syntax or shorthand (`frotz reach --to`, `frotz requires --to`):
 
 | Format | Meaning |
 |--------|---------|
 | `@obj@room` | `(= (:location @obj) @room)` |
 | `@obj@player` | Object held by player |
-| `@obj:prop=value` | `(= (:prop @obj) value)` |
+| `@obj:prop=value` | `(= (:prop @obj) value)`; also `!=`, `>=`, `<=` |
+| `queue:event=true` | The event is queued (`false`: it is not) |
 | `(= (:location @obj) @room)` | Full Grue syntax |
-| `(not ...)` | Negation |
+| `(not ...)` | Negation (flips `=` and `!=`) |
+| `(and ...)` | All of several constraints |
 | `(>= (:count @obj) n)` | Numeric comparison |
+
+`reach` holds a state to a constraint by the rule `requires` uses: `nil`, `"nil"` and `false` are
+one falsy value (as Grue treats `(:prop @obj)` tests), an entity or keyword is its name as text,
+and an ordering holds only between numbers.
 
 ## Theoretical Background
 
@@ -315,10 +405,13 @@ Constraints use Grue syntax or shorthand:
 
 Naive state space: `locations^objects × 2^flags × ...` = astronomically large.
 
-Key insight: Most state is irrelevant for winnability. We reduce via:
-1. **Victory-relevant slice**: Only track state that affects victory
-2. **Fingerprinting**: Group equivalent states
+Key insight: Most state is irrelevant for winnability. The kernel does not exploit it (it is the
+exact oracle); the planned abstraction layers reduce via:
+1. **Cone of influence**: Only track state that affects the goal
+2. **Quotients**: Collapse states related by reversible, independent moves
 3. **Domain abstraction**: Use minimal value domains
+
+Each layer is checked against the kernel with `frotz differential`.
 
 ### References
 

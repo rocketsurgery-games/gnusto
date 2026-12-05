@@ -144,5 +144,8 @@ layers did their job, this residual is small.
   first proven abstraction layer, measured against the kernel with this harness.
   A stronger bisimulation check (comparison mode B) is deferred to
   gnusto-266.5.3.
-- `deferred/` is deleted. The old `explorer.py` stays until the Rust port
-  rebuilds `reach`/`analyze` on the kernel, then it is retired (hard cutover).
+- `deferred/` is deleted. The Rust `frotz` CLI (`crates/frotz`) rebuilds `reach`/`analyze` on the
+  kernel (breadth-first search to the goal, shortest witness, "unknown" at the state cap) and adds
+  `frotz kernel GAME` (the answer key with the `hit_limit` flag) and `frotz differential GAME`
+  (`reach` on every static atom against the kernel); see `docs/frotz.md`. The old Python
+  `explorer.py` is not ported and is retired at cutover (hard cutover).

@@ -1,0 +1,29 @@
+[package]
+name = "frotz"
+description = "The frotz CLI: design tools for Grue games (reach, analyze, requires, map, lint, render, kernel, differential)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "frotz"
+
+[[bin]]
+name = "frotz"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+frotz-analysis = { path = "../frotz-analysis" }
+frotz-explore = { path = "../frotz-explore" }
+grue = { path = "../grue" }
+grue-analysis = { path = "../grue-analysis" }
+rustc-hash.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

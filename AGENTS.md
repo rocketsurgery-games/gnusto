@@ -189,7 +189,11 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   - `frotz-analysis`: frotz's effect analysis (`effects.py`, matched exhaustively against
     `grue::MutationKind`), the backward analyzer (`backward.py`) and the logic of
     `frotz requires`
-  - `frotz`: the clap CLI over `frotz-explore` and `frotz-analysis` (not yet written)
+  - `frotz`: the `frotz` clap binary (`map`, `lint`, `render`, `requires` byte-identical to Python;
+    `reach` and `analyze` rebuilt on the `frotz-explore` kernel, not ported from `explorer.py`;
+    `kernel` and `differential`). Its `conformance` test runs the binary against Python's CLI output
+    recorded in the `grue-analysis` and `frotz-analysis` fixtures; its `reach` test checks `reach`
+    atom by atom against the kernel's answer keys
   - `gnusto`: agent loop, state, blocks, knowledge, TUI, web
   - `filfre`: brief/fill/generate over `grue-analysis`
   - `zilch`: ZIL reader and converter
