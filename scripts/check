@@ -39,6 +39,11 @@ uv run python scripts/agent_fixtures.py
 # temporary HOME); the `grue-repl` `session` test diffs the Rust binary's stdout against them.
 uv run python scripts/repl_fixtures.py
 
+# Python's `filfre` on every game and on the render-case worlds (brief, fill --dry-run, runs that
+# draw nothing, CLI-level errors); the `filfre` conformance test diffs the Rust binary's stdout,
+# stderr and exit status against them. Generation itself is tested on recorded `lm` exchanges.
+uv run python scripts/filfre_fixtures.py
+
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace

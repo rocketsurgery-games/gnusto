@@ -1,0 +1,28 @@
+[package]
+name = "filfre"
+description = "The filfre CLI: illustrations for Grue games (brief, fill, generate) over grue-analysis and the lm Gemini backend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "filfre"
+
+[[bin]]
+name = "filfre"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+grue = { path = "../grue" }
+grue-analysis = { path = "../grue-analysis" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+lm = { git = "https://github.com/rocketsurgery-games/lm" }
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
