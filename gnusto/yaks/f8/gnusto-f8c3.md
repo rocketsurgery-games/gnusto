@@ -20,3 +20,9 @@ Port the agent loop (`agent.py:677-1009`): prompt assembly, structured response 
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T04:22:07Z
+
+*rust-port-planner*
+
+Claim: worker `agent-1`, branched from `origin/rust-port` (eb4d344). Builds on `crates/gnusto` (harness-1) and `lm` by git dependency on rocketsurgery-games/lm. Evidence: the `test_parse_only_loop` cases ported as golden tests against a scripted (Replay) backend, identical to Python's loop decisions; `scripts/check` green. Judge: coordinator.
