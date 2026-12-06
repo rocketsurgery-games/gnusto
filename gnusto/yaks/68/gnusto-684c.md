@@ -1,7 +1,7 @@
 ---
 id: gnusto-684c
 title: 'Python harness: inventory order varies by hash seed; None descriptions crash search'
-status: shaving
+status: shorn
 type: bug
 priority: 3
 created: '2026-12-05T05:57:45Z'
@@ -57,3 +57,15 @@ Evidence, rust-port: scripts/check exit 0, last line "trace_conformance: ok". Ha
 Decision: None fix lives in GrueRuntime.get_object_description (grue), not gnusto; it is the one place that broke its `-> str` contract.
 Decision: inventory = get_inventory() order, set kept only for membership.
 Friction: the thread's default terminal worktree was somation; first calls briefly checked out a stray local branch there (reverted, nothing pushed).
+
+#### 2026-12-06T04:35:21Z
+
+*fixes-2 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKFyEZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T04:35:21Z
+
+*fixes-2 · kind: change · section: none*
+
+No user-facing change.
