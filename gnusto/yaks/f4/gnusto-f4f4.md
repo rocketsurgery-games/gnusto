@@ -1,7 +1,7 @@
 ---
 id: gnusto-f4f4
 title: 'grue crate: world, evaluator, runtime (the embeddable core)'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:29Z'
@@ -34,3 +34,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Ported and merged to main (88acf24) in the cutover. Open children are post-port follow-ups.
+
+#### 2026-12-06T18:55:34Z
+
+*rust-port-planner · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
