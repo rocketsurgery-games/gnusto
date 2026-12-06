@@ -1,7 +1,7 @@
 ---
 id: gnusto-7107
 title: Rust agent with Gemini drops action targets (Python picks up the key)
-status: shaving
+status: shorn
 type: bug
 priority: 1
 created: '2026-12-06T15:23:26Z'
@@ -52,3 +52,15 @@ Also fixed in lm: `RecordConfig` no longer derives `Default` (recordings went to
 Live: the coordinator's session on gemini-2.5-flash, Rust, after the fix: "You pick up the key." Third command ("what am I carrying?") the model answers with no actions (the recorded reply), so nothing prints; not compared with Python. `scripts/check` green (exit 0).
 
 Merge notes for the coordinator: gnusto's Cargo.toml points lm at `branch = "wip/agent-2"` until lm main has 2a43462; then drop the `branch` and `cargo update -p lm`. serde_json `preserve_order` is now on workspace-wide (the check passes with it).
+
+#### 2026-12-06T15:38:59Z
+
+*agent-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKFtfpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T15:38:59Z
+
+*agent-1 · kind: change · section: fixed*
+
+The Rust agent no longer loses the target of actions with Gemini: the response schema keeps its property order.
