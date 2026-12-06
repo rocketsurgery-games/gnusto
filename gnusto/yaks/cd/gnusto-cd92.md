@@ -1,7 +1,7 @@
 ---
 id: gnusto-cd92
 title: Kernel keeps exploring past defeat (and victory) states
-status: hairy
+status: shaving
 type: bug
 priority: 2
 created: '2026-12-05T05:35:47Z'
@@ -16,3 +16,9 @@ Found by `cli-1` building `frotz analyze` ([gnusto-320f](/gnusto/yaks/32/gnusto-
 That is both wasteful and potentially **unsound** for winnability: a "victory reachable" answer could pass through a defeat state, which a real player can never continue from. Victory states have the same question: does the game continue after a win?
 
 Fix (Rust, `frotz-explore`): defeat and victory states are terminal, with no outgoing edges. Record it in `docs/design/state-graph-kernel.md` (the formal LTS). Re-check the corpus anchors and the differential harness, and measure Zork's state counts before and after. Python's kernel stays as it is (frozen), so the answer-key fixtures will legitimately diverge on games where it matters. Record which ones.
+
+#### 2026-12-06T04:22:06Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
