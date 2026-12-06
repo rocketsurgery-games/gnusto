@@ -60,14 +60,19 @@
 
 mod agent;
 mod blocks;
+pub mod commands;
+mod debug;
 mod knowledge;
 mod llm;
 pub mod memory;
 mod models;
+mod open;
 mod results;
 mod scene;
 mod state;
+pub mod terminal_images;
 pub mod transcript;
+pub mod tui;
 pub mod web;
 
 pub use agent::{
@@ -89,6 +94,7 @@ pub use models::{
     DEFAULT_HINT_MODEL, DEFAULT_MODEL, LOCAL_API_BASE, MODEL_ALIASES, ModelError, ModelSetup,
     Sampling,
 };
+pub use open::OpenGame;
 pub use results::{
     EXAMINE_VERBS, Step, TEXT_CONTEXT_KEYS, blocks_from_results, focus_entity_for, result_text,
 };

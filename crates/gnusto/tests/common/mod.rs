@@ -238,3 +238,30 @@ pub fn knowledge_outputs(kg: &KnowledgeGraph, state: &GameState, full: bool) -> 
     }
     Json::Object(out)
 }
+
+/// `scripts/tui_fixtures.py`'s `scrub`: `home` becomes `$HOME`, every
+/// `YYYY-MM-DDTHH:MM:SS` becomes `<TIME>`.
+pub fn scrub(text: &str, home: &str) -> String {
+    let text = text.replace(home, "$HOME");
+    let bytes = text.as_bytes();
+    let shape = b"dddd-dd-ddTdd:dd:dd";
+    let is_time = |at: usize| {
+        at + shape.len() <= bytes.len()
+            && shape.iter().enumerate().all(|(i, s)| match s {
+                b'd' => bytes[at + i].is_ascii_digit(),
+                c => bytes[at + i] == *c,
+            })
+    };
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if is_time(at) {
+            out.extend_from_slice(b"<TIME>");
+            at += shape.len();
+        } else {
+            out.push(bytes[at]);
+            at += 1;
+        }
+    }
+    String::from_utf8(out).unwrap()
+}

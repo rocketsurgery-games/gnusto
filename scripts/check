@@ -45,6 +45,13 @@ uv run python scripts/web_fixtures.py
 # tool and requires identical transcripts, stdout and save files. After agent_fixtures.py.
 uv run python scripts/transcript_fixtures.py
 
+# Python's terminal front end (`tui.py`, `commands.py`, `terminal_images.py`): every block type
+# rendered at several widths (styled runs), Rich rules, the image escape bytes, a played session's
+# slash commands and debug view, and `python -m gnusto GAME --plain` transcripts; the `gnusto`
+# `tui_render`, `terminal_images`, `commands` and `transcripts` tests diff against them. Run after
+# `agent_fixtures.py`, whose model stub it reuses.
+uv run python scripts/tui_fixtures.py
+
 # Python's `grue-repl` on scripted sessions (every command, effects, errors, save/load in a
 # temporary HOME); the `grue-repl` `session` test diffs the Rust binary's stdout against them.
 uv run python scripts/repl_fixtures.py

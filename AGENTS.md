@@ -197,6 +197,11 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   `scripts/transcript_fixtures.py` runs Python's `scripts/make_transcript.py` (real `main`, model stubbed)
   on scripted sessions of every game and writes the gitignored `crates/gnusto/tests/transcript-fixtures/`; the
   `gnusto` `transcript` test requires identical transcripts, stdout and save files from the Rust tool.
+  `scripts/tui_fixtures.py` records Python's terminal front end (every block type rendered at four
+  widths and Rich's rules, as styled runs; the image escape bytes; a played session's slash commands and
+  debug view; `python -m gnusto GAME --plain` transcripts) into the gitignored
+  `crates/gnusto/tests/tui-fixtures/`, which the `gnusto` tests `tui_render`, `terminal_images`,
+  `commands` and `transcripts` compare against (`docs/gnusto.md`, "The terminal front end").
   `scripts/repl_fixtures.py` runs Python's `grue-repl` on scripted sessions (stdin from a file,
   a temporary `HOME` holding the saves) and writes the gitignored `crates/grue-repl/tests/fixtures/`;
   the `grue-repl` `session` test runs the Rust binary on the same stdin and requires identical
@@ -229,8 +234,11 @@ until cutover; the Rust crates are built one at a time and diffed against Python
     mapping, `knowledge`), the model side (`llm`: prompts, schema, response parsing; `models`:
     Python's aliases and env vars as an `lm::Config` with roles `interpret`, `summarize`, `hint`)
     and the parse-only agent loop (`agent`: `GameSession::process_input` over an `Engine`);
-    `cargo run -p gnusto --example play -- games/testgame` plays it on stdin/stdout. The TUI,
-    web server and LLM-narration mode come later
+    `cargo run -p gnusto --example play -- games/testgame` plays it on stdin/stdout. The terminal front
+    end is the `gnusto` binary (`gnusto GAME [--model M] [--debug] [--plain]`, Python's flags; `tui`: a
+    `crossterm` print loop with `tui::render` as the style table of `tui.py`; `commands`: the slash
+    commands; `terminal_images`: kitty and iTerm2 images; `debug`; `open`). The web server and
+    LLM-narration mode come later
   - `filfre`: the `filfre` clap binary (`brief` and `fill --dry-run` byte-identical to Python;
     `generate` and `fill` draw through `lm::Gemini` image output, with the `image` crate for EXIF
     orientation, RGB, resize and JPEG q90). Its `conformance` test runs the binary against Python's

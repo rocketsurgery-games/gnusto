@@ -358,7 +358,54 @@ properties. With sorted keys (`args, direction, target, tool, verb`, what `serde
 (the latter against Python's `json.dumps` text of the schema), and `tests/recorded.rs` replays a real
 Gemini session (`tests/recorded/gemini-2.5-flash/`, recorded with `LM_MODE=record`) that only matches if
 the request is byte for byte the one that worked. `cargo run -p gnusto --example play -- games/testgame` plays
-a game on stdin and stdout.
+a game on stdin and stdout (the bare loop; the `gnusto` binary is the terminal front end, below).
+
+## The terminal front end
+
+`cargo run -p gnusto -- GAME [flags]` (the `gnusto` binary, `crates/gnusto/src/main.rs`) plays a game in
+the terminal with the flags of `__main__.py`:
+
+| Flag | |
+|---|---|
+| `GAME` | a game directory, or one `.grue` file |
+| `-m, --model M` | an alias (`sonnet`, `opus`, `haiku`, `local`, `local8b`) or a model id (`anthropic/…`, `gemini/…`, `openai/…`) |
+| `-d, --debug` | before each action, show it as the Grue form it comes to (`(do @key :take)`) and the engine's answer |
+| `--plain` | no styles, no images |
+| `-w, --web`, `-p, --port`, `--host` | the web server (`gnusto::web::serve`; see "The web server") |
+| `--llm-narration` | not ported: an error saying so |
+
+The front end is a styled print loop, not a full-screen app: each block prints as it arrives, a `> `
+prompt reads a line (`rustyline` on a terminal; plain stdin, with the prompt written to stdout, when
+piped), and `/` starts a slash command. Styles (`crossterm`) and images are for a terminal: a pipe,
+`--plain` and `NO_COLOR` turn them off.
+
+| Rust | Python |
+|---|---|
+| `tui::render`: `render_block` (the style table of `tui.py`, as `Printed` items), `layout` (Rich's word wrapping and rules), `write_lines` | `SimpleTUI.render_block`, `style_narrative` |
+| `tui`: `Console`, `run` | `SimpleTUI.run`, `run_tui` |
+| `terminal_images`: `TermEnv::detect_protocol`, `write_kitty`, `write_iterm2`, `display_image` | `terminal_images.py` (kitty, WezTerm, Ghostty by the kitty protocol; iTerm2 by `OSC 1337`) |
+| `commands::handle_command`, `CommandResult`, `debug_context` | `commands.py`, `GameSession.format_debug_context` |
+| `OpenGame::{open, session}` | `GameSession.from_game_file` |
+| `debug`: `action_sexpr`, `compact_debug`; `GameSession::debug` | `_format_action_sexpr`, `_format_compact_debug`, `on_debug` |
+
+Slash commands (`/help` lists them): `/hint` (the `hint` role, a cheaper model), `/look`, `/save [slot]`,
+`/load [slot]`, `/saves`, `/debug [on|off]`, `/state`, `/history`, `/kg [map|@entity|word]`, `/eval <form>`,
+`/clear`, `/reset`, `/quit`. `handle_command` returns blocks and an action (`Quit`, `Clear`, `Reset`) for
+the front end, so the web UI can share it.
+
+Checked against Python by `scripts/tui_fixtures.py`: `tests/tui_render.rs` (every block type at four
+widths and Rich's rules at 21 widths, run for run: text, bold, dim, italic, color), `tests/terminal_images.rs`
+(detection and the escape bytes), `tests/commands.rs` (a played session's commands and debug view) and
+`tests/transcripts.rs` (`--plain` sessions of every game, byte for byte).
+
+Differences from Python, deliberate: `Splash` is centered (Python's `justify="center"` is lost when Rich
+joins the text, so it printed flush left); styles are `crossterm`'s (`ESC[38;5;Nm` for a palette color, not
+`ESC[3Nm`) and off in a pipe (Python forced them); a kitty image that is already a PNG is sent as it is
+(Python re-encoded it); `/eval` shows the value's readable form where Python showed `QueryValue(value=…)`
+(a leaked repr), applies effect constructors as `grue-repl` does, and does not run the REPL's own commands
+(`(do …)`, `(look)`); `/save` and `/load` also write and read the knowledge graph, as the web UI does
+(Python's terminal `/load` kept the graph of the game it replaced); `--debug` does not print
+Python's `_debug_log` lines for summaries and the iteration cap.
 
 ## The web server
 

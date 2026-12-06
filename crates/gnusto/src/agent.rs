@@ -24,6 +24,7 @@ use std::path::PathBuf;
 use grue::{GrueError, Runtime, Value};
 
 use crate::blocks::{ContentBlock, Level};
+use crate::debug::{action_sexpr, compact_debug};
 use crate::knowledge::{KnowledgeGraph, NodeKind};
 use crate::llm::{
     Action, AgentResponse, HINT_PROMPT, Llms, PARSING_ONLY_PROMPT, Prompt, SUMMARIZE_PROMPT, Tool,
@@ -83,6 +84,9 @@ pub struct Executed {
     pub blocks: Vec<ContentBlock>,
     /// The player's own action was blocked or failed (events do not count).
     pub blocked: bool,
+    /// What the engine answered, as the debug view shows it
+    /// ([`compact_debug`]); empty for an action that did not reach the engine.
+    pub details: String,
 }
 
 /// The running game, as the loop needs it.
@@ -203,10 +207,13 @@ impl Engine for RuntimeEngine {
         let blocks = blocks_from_results(&steps, rt.names(), focus.as_deref());
         let text = result_text(&steps, rt.names());
         let blocked = matches!(steps.first(), Some(Step::Blocked(_) | Step::Failed(_)));
+        let primary = primary.as_ref().and(steps.first());
+        let details = compact_debug(primary, &events, rt.names());
         Ok(Executed {
             text,
             blocks,
             blocked,
+            details,
         })
     }
 
@@ -379,6 +386,9 @@ pub struct GameSession<E: Engine> {
     pub summaries: Vec<String>,
     /// What the player has learned.
     pub knowledge: KnowledgeGraph,
+    /// Show each action as the Grue form it comes to, and the engine's answer
+    /// (as a [`ContentBlock::Debug`] before the action's own blocks).
+    pub debug: bool,
     /// Actions kept in full detail.
     pub recent_actions: usize,
     /// Summarize when the actions kept exceed `recent_actions` plus this.
@@ -399,6 +409,7 @@ impl<E: Engine> GameSession<E> {
             turn_history: Vec::new(),
             summaries: Vec::new(),
             knowledge,
+            debug: false,
             recent_actions: 15,
             pending_buffer_actions: 10,
         })
@@ -500,6 +511,7 @@ impl<E: Engine> GameSession<E> {
             text,
             blocks: Vec::new(),
             blocked: false,
+            details: String::new(),
         };
         match &action.tool {
             Tool::DoAction => self.engine.execute(&Command::Do {
@@ -612,6 +624,7 @@ impl<E: Engine> GameSession<E> {
                         text: "You look around.".to_owned(),
                         blocks: Vec::new(),
                         blocked: false,
+                        details: String::new(),
                     }
                 } else {
                     self.execute_action(action)?
@@ -619,6 +632,13 @@ impl<E: Engine> GameSession<E> {
                 action_results.push(executed.text.clone());
                 all_results.push(executed.text.clone());
                 all_actions.push(summary);
+
+                if self.debug {
+                    on_blocks(&[ContentBlock::Debug {
+                        label: action_sexpr(action),
+                        content: executed.details.clone(),
+                    }]);
+                }
 
                 if is_look {
                     // The current room, as ground truth; then the command ends.

@@ -9,22 +9,35 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[lib]
+name = "gnusto"
+
+[[bin]]
+name = "gnusto"
+path = "src/main.rs"
+
 [dependencies]
 axum = { version = "0.8", features = ["ws"] }
+base64 = "0.22"
 chrono = { workspace = true, features = ["clock"] }
+clap.workspace = true
+crossterm = "0.29"
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 grue = { path = "../grue" }
 grue-analysis = { path = "../grue-analysis" }
 grue-syntax = { path = "../grue-syntax" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 indexmap = { workspace = true, features = ["serde"] }
 mime_guess = "2"
 lm = { git = "https://github.com/rocketsurgery-games/lm" }
+rustyline.workspace = true
 serde = { version = "1", features = ["derive"] }
 # `preserve_order`: the response schema's property order reaches the model (see `agent_response_schema`).
 serde_json = { workspace = true, features = ["preserve_order"] }
 thiserror.workspace = true
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
 tower-http = { version = "0.6", features = ["fs"] }
+unicode-width = "0.2"
 
 [dev-dependencies]
 http-body-util = "0.1"

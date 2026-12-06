@@ -236,7 +236,11 @@ impl Emitter<'_> {
 
 /// The player-facing message of a blocked action: the context's `message`, else
 /// one generated from the reason code.
-fn blocked_message(reason: Option<&str>, context: &[(String, Value)], names: &Interner) -> String {
+pub(crate) fn blocked_message(
+    reason: Option<&str>,
+    context: &[(String, Value)],
+    names: &Interner,
+) -> String {
     if let Some((_, value)) = context.iter().find(|(k, _)| k == "message") {
         return display(value, names);
     }
