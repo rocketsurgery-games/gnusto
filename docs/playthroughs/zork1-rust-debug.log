@@ -1,0 +1,1857 @@
+##### segment zs1: 10 commands
+> look around
+(look ...)
+
+West of House
+You are standing in an open field west of a white house, with a boarded front
+door.
+Exits: north, south, west, east, sw
+You see: small mailbox
+
+> open the mailbox and read whatever's inside
+(do @mailbox :open)
+  narrate: Opened.
+  effects: set @mailbox open = true
+Opened.
+
+(do @leaflet :read)
+  narrate: "WELCOME TO ZORK! ZORK is a game of adventure, danger, and low
+cunning. In it you will explore some of the most amazing territory ever seen by
+mortals. No computer should be without one!"
+"WELCOME TO ZORK! ZORK is a game of adventure, danger, and low cunning. In it
+you will explore some of the most amazing territory ever seen by mortals. No
+computer should be without one!"
+
+> try the front door of the house
+(do @front-door :open)
+  blocked: unknown
+  message: The door cannot be opened.
+The door cannot be opened.
+
+> walk around the house to the back
+(go north)
+  effects: @player moved to @north-of-house
+(go east)
+  effects: @player moved to @east-of-house
+
+Behind House
+You are behind the white house. A path leads into the forest to the east. In one
+corner of the house there is a small window which is slightly ajar.
+Exits: north, south, east, west
+
+> force the kitchen window open and climb inside
+(do @kitchen-window :open)
+  narrate: With great effort, you open the window far enough to allow entry.
+  effects: set @kitchen-window open = true
+With great effort, you open the window far enough to allow entry.
+
+(go in)
+  effects: @player moved to @kitchen (via @kitchen-window)
+
+Kitchen
+You are in the kitchen of the white house. A table seems to have been used
+recently for the preparation of food. A passage leads to the west and a dark
+staircase can be seen leading upward. A dark chimney leads down and to the east
+is a small window which is slightly ajar.
+Exits: west, up, east
+You see: brown sack, glass bottle, quantity of water
+
+> have a look around the kitchen and see what's in the sack
+(look ...)
+
+Kitchen
+You are in the kitchen of the white house. A table seems to have been used
+recently for the preparation of food. A passage leads to the west and a dark
+staircase can be seen leading upward. A dark chimney leads down and to the east
+is a small window which is slightly ajar.
+Exits: west, up, east
+You see: brown sack, glass bottle, quantity of water
+
+(do @sandwich-bag :open)
+  narrate: Opened.
+  effects: set @sandwich-bag open = true
+Opened.
+
+> grab the sack and the bottle
+(do @sandwich-bag :take)
+  narrate: Taken.
+  effects: move @sandwich-bag to @player
+Taken.
+
+(do @bottle :take)
+  narrate: Taken.
+  effects: move @bottle to @player
+Taken.
+
+> head west into the living room
+(go west)
+  effects: @player moved to @living-room
+
+Living Room
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+Exits: east, west, down
+Carrying: brown sack, lunch, clove of garlic, glass bottle, quantity of water
+You see: trophy case, brass lantern, sword
+
+> grab the lamp and the sword
+(do @lamp :take)
+  narrate: Taken.
+  effects: move @lamp to @player
+Taken.
+
+(do @sword :take)
+  narrate: Taken.
+  effects: move @sword to @player
+Taken.
+
+> turn the lamp on
+(do @lamp :turn-on)
+  narrate: The brass lantern is now on.
+  effects: set @lamp lit = true
+The brass lantern is now on.
+
+> /save s1
+Game saved to /Users/joel/.gnusto/saves/Zork I/s1.save.grue
+>
+
+##### segment z2b: 3 commands
+> /load s1
+Game loaded (10 turns, 0 summaries)
+
+Living Room
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+Exits: east, west, down
+Carrying: brown sack, lunch, clove of garlic, glass bottle, quantity of water,
+brass lantern, sword
+You see: trophy case
+
+> roll back the rug and see what's underneath
+(do @rug :move)
+  narrate: With a great effort, the rug is moved to one side of the room,
+revealing the dusty cover of a closed trap door.
+  effects: set @rug moved = true
+           set @trap-door invisible = false
+With a great effort, the rug is moved to one side of the room, revealing the
+dusty cover of a closed trap door.
+
+> open the trap door and climb down
+(do @trap-door :open)
+  narrate: The door reluctantly opens to reveal a rickety staircase descending
+into darkness.
+  effects: set @trap-door open = true
+The door reluctantly opens to reveal a rickety staircase descending into
+darkness.
+
+(go down)
+  narrate: The trap door crashes shut, and you hear someone barring it.
+  effects: @player moved to @cellar (via @trap-door)
+           set @trap-door open = false
+           set @trap-door touched = true
+The trap door crashes shut, and you hear someone barring it.
+
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: brown sack, lunch, clove of garlic, glass bottle, quantity of water,
+brass lantern, sword
+
+> go north
+(go north)
+  effects: @player moved to @troll-room
+
+The Troll Room
+This is a small room with passages to the east and south and a forbidding hole
+leading west. Bloodstains and deep scratches (perhaps made by an axe) mar the
+walls.
+Exits: south, east, west
+Carrying: brown sack, lunch, clove of garlic, glass bottle, quantity of water,
+brass lantern, sword
+You see: troll
+
+> /save p1-troll
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-troll.save.grue
+>
+
+##### segment z3: 6 commands
+> /load p1-troll
+Game loaded (13 turns, 0 summaries)
+
+The Troll Room
+This is a small room with passages to the east and south and a forbidding hole
+leading west. Bloodstains and deep scratches (perhaps made by an axe) mar the
+walls.
+Exits: south, east, west
+Carrying: brown sack, lunch, clove of garlic, glass bottle, quantity of water,
+brass lantern, sword
+You see: troll
+
+> take a look at the troll
+(do @troll :examine)
+  focus: A nasty-looking troll, brandishing a bloody axe, blocks all passages
+out of the room.
+A nasty-looking troll, brandishing a bloody axe, blocks all passages out of the
+room.
+
+> see if the troll will talk to me
+(do @troll :tell)
+  narrate: The troll isn't much of a conversationalist.
+The troll isn't much of a conversationalist.
+
+> swing the sword at the troll
+(do @troll :attack @sword)
+  narrate: The troll takes a heavy blow and staggers, but recovers and resumes
+his fighting stance.
+  effects: set @troll strength = 1
+The troll takes a heavy blow and staggers, but recovers and resumes his fighting
+stance.
+
+> keep fighting the troll with the sword
+(do @troll :attack @sword)
+  narrate: The fatal blow strikes the troll square in the heart: he dies. Almost
+as soon as the troll breathes his last breath, a cloud of sinister black fog
+envelops him, and when the fog lifts, the carcass has disappeared. His bloody
+axe clatters to the floor.
+  effects: set @troll dead = true
+           set @troll fighting = false
+           set @axe invisible = false
+           move @axe to @troll-room
+The fatal blow strikes the troll square in the heart: he dies. Almost as soon as
+the troll breathes his last breath, a cloud of sinister black fog envelops him,
+and when the fog lifts, the carcass has disappeared. His bloody axe clatters to
+the floor.
+
+> attack the troll again
+(do @troll :attack @sword)
+  blocked: unknown
+  message: The troll is already dead.
+The troll is already dead.
+
+> hit him again
+(do @troll :attack @sword)
+  blocked: unknown
+  message: The troll is already dead.
+The troll is already dead.
+
+> /save p1-troll2
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-troll2.save.grue
+>
+
+##### segment z4: 10 commands
+> /load p1-troll2
+Game loaded (13 turns, 1 summaries)
+
+The Troll Room
+This is a small room with passages to the east and south and a forbidding hole
+leading west. Bloodstains and deep scratches (perhaps made by an axe) mar the
+walls.
+Exits: south, east, west
+Carrying: brown sack, lunch, clove of garlic, glass bottle, quantity of water,
+brass lantern, sword
+You see: troll, bloody axe
+
+> pick up the axe lying there
+(do @axe :take)
+  narrate: Taken.
+  effects: move @axe to @player
+Taken.
+
+> head east along the passage
+(go east)
+  effects: @player moved to @ew-passage (via @troll)
+
+East-West Passage
+This is a narrow east-west passageway. There is a narrow stairway leading down
+at the north end of the room.
+Exits: east, west, down
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword
+
+> keep going east
+(go east)
+  effects: @player moved to @round-room
+
+Round Room
+This is a circular stone room with passages in all directions. Several of them
+have unfortunately been blocked by cave-ins.
+Exits: east, west, north, south, se
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword
+
+> go east some more
+(go east)
+  effects: @player moved to @loud-room
+
+Loud Room
+This is a large room with a ceiling which cannot be detected from the ground.
+There is a narrow passage from east to west and a stone stairway leading upward.
+Exits: east, west, up
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword
+You see: platinum bar
+
+> check out the room we're in
+(look ...)
+
+Loud Room
+This is a large room with a ceiling which cannot be detected from the ground.
+There is a narrow passage from east to west and a stone stairway leading upward.
+Exits: east, west, up
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword
+You see: platinum bar
+
+> go back west to the troll room
+(go west)
+  effects: @player moved to @round-room
+(go west)
+  effects: @player moved to @ew-passage
+(go west)
+  effects: @player moved to @troll-room
+
+The Troll Room
+This is a small room with passages to the east and south and a forbidding hole
+leading west. Bloodstains and deep scratches (perhaps made by an axe) mar the
+walls.
+Exits: south, east, west
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword
+You see: troll
+
+> head south down to the cellar
+(go south)
+  effects: @player moved to @cellar
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword
+
+> crawl through the south crawlway
+(go south)
+  effects: @player moved to @east-of-chasm
+
+East of Chasm
+You are on the east edge of a chasm, the bottom of which cannot be seen. A
+narrow passage goes north, and the path you are on continues to the east.
+Exits: north, east
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword
+
+> go east to the gallery
+(go east)
+  effects: @player moved to @gallery
+
+Gallery
+This is an art gallery. Most of the paintings have been stolen by vandals with
+exceptional taste. The vandals left through either the north or west exits.
+Exits: west, north
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword
+You see: painting
+
+> take the painting off the wall
+(do @painting :take)
+  narrate: Taken.
+  effects: move @painting to @player
+Taken.
+
+> /save p1-gallery
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-gallery.save.grue
+>
+
+##### segment z5: 7 commands
+> /load p1-gallery
+Game loaded (16 turns, 2 summaries)
+
+Gallery
+This is an art gallery. Most of the paintings have been stolen by vandals with
+exceptional taste. The vandals left through either the north or west exits.
+Exits: west, north
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword, painting
+
+> head north into the studio
+(go north)
+  effects: @player moved to @studio
+
+Studio
+This appears to have been an artist's studio. The walls and floors are
+splattered with paints of 69 different colors. Strangely enough, nothing of
+value is hanging here. At the south end of the room is an open door (also
+covered with paint). A dark and narrow chimney leads up from a fireplace;
+although you might be able to get up it, it seems unlikely you could get back
+down.
+Exits: south, up
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword, painting
+
+> look around the studio
+(look ...)
+
+Studio
+This appears to have been an artist's studio. The walls and floors are
+splattered with paints of 69 different colors. Strangely enough, nothing of
+value is hanging here. At the south end of the room is an open door (also
+covered with paint). A dark and narrow chimney leads up from a fireplace;
+although you might be able to get up it, it seems unlikely you could get back
+down.
+Exits: south, up
+Carrying: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, brass lantern, sword, painting
+
+> climb up the chimney
+(go up)
+  blocked: unknown
+  message: You can't get up there with what you're carrying.
+You can't get up there with what you're carrying.
+
+> drop the sword and the axe
+(do @sword :drop)
+  narrate: Dropped.
+  effects: move @sword to @studio
+Dropped.
+
+(do @axe :drop)
+  narrate: Dropped.
+  effects: move @axe to @studio
+Dropped.
+
+> drop the sack and the bottle
+(do @sandwich-bag :drop)
+  narrate: Dropped.
+  effects: move @sandwich-bag to @studio
+Dropped.
+
+(do @bottle :drop)
+  narrate: Dropped.
+  effects: move @bottle to @studio
+Dropped.
+
+> try the chimney again
+(go up)
+  effects: @player moved to @kitchen (via @chimney)
+
+Kitchen
+You are in the kitchen of the white house. A table seems to have been used
+recently for the preparation of food. A passage leads to the west and a dark
+staircase can be seen leading upward. A dark chimney leads down and to the east
+is a small window which is slightly ajar.
+Exits: west, up, east
+Carrying: brass lantern, painting
+
+> climb up the chimney
+> /state
+## Story So Far
+(3 summary blocks)
+  [1] You started at the West of House, where you looked around, opened the
+mailbox, and read the leaflet welcoming you to Zork. You tried the front door,
+but it was blocked and wouldn't open, so you walked around the house to the East
+of House. There you forced the kitchen window open with great effort and climbed
+inside to the Kitchen, where you looked around and opened the sandwich bag.
+  [2] In the kitchen, you took the sandwich bag and the bottle, then headed west
+into the living room. There you picked up the lamp and the sword, turned the
+lamp on, and pushed the rug aside to reveal a closed trap door. You opened it
+and descended the rickety staircase, but the door crashed shut behind you and
+you heard someone barring it. In the cellar, you set off north.
+  [3] In the troll room, you examined the troll and tried talking to it, but it
+wasn't interested in conversation. You attacked it with your sword, and on the
+second blow it died; a cloud of black fog took its body, leaving only its bloody
+axe, which you picked up. (Further attacks were pointless, since it was already
+dead.) With the way clear, you headed east through the east-west passage into
+the round room, then continued east.
+
+## Recent Turns
+(13 turns, 17 actions)
+
+[FULL] [@loud-room] check out the room we're in → look
+  → You look around.
+[FULL] [@loud-room] go back west to the troll room → go west, go west, go west
+[FULL] [@troll-room] head south down to the cellar → go south
+[FULL] [@cellar] crawl through the south crawlway → go south
+[FULL] [@east-of-chasm] go east to the gallery → go east
+[FULL] [@gallery] take the painting off the wall → take @painting
+  → Taken.
+[FULL] [@gallery] head north into the studio → go north
+[FULL] [@studio] look around the studio → look
+  → You look around.
+[FULL] [@studio] climb up the chimney → go up
+  → You can't get up there with what you're carrying. (blocked)
+[FULL] [@studio] drop the sword and the axe → drop @sword, drop @axe
+  → Dropped.
+  → Dropped.
+[FULL] [@studio] drop the sack and the bottle → drop @sandwich-bag, drop @bottle
+  → Dropped.
+  → Dropped.
+[FULL] [@studio] try the chimney again → go up
+[FULL] [@kitchen] climb up the chimney → no actions
+
+## Current Game State
+## Current Location: @kitchen
+
+You are in the kitchen of the white house. A table seems to have been used
+recently for the preparation of food. A passage leads to the west and a dark
+staircase can be seen leading upward. A dark chimney leads down and to the east
+is a small window which is slightly ajar.
+
+**Exits:** west -> Living Room, up -> Attic, east -> Behind House (via kitchen
+window), out -> Behind House (via kitchen window)
+
+**Visible objects:**
+- @chimney: chimney [actions: close, drink, drop, eat, examine, open, put, take,
+throw]
+- @stairs: staircase [actions: close, drink, drop, eat, examine, open, put,
+take, throw]
+- @kitchen-window: kitchen window [actions: close, drink, drop, eat, examine,
+open, put, take, throw]
+- @kitchen-table: kitchen table [actions: close, drink, drop, eat, examine,
+open, put, take, throw]
+
+**Inventory:**
+- @lamp: brass lantern [actions: close, drink, drop, eat, examine, open, put,
+take, throw, turn-off, turn-on]
+- @painting: painting [actions: burn, close, drink, drop, eat, examine, mung,
+open, put, take, throw]
+> /save p1-chim
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-chim.save.grue
+>
+
+##### segment z6: 4 commands
+> /load p1-chim
+Game loaded (13 turns, 3 summaries)
+
+Kitchen
+You are in the kitchen of the white house. A table seems to have been used
+recently for the preparation of food. A passage leads to the west and a dark
+staircase can be seen leading upward. A dark chimney leads down and to the east
+is a small window which is slightly ajar.
+Exits: west, up, east
+Carrying: brass lantern, painting
+
+> go west into the living room
+(go west)
+  effects: @player moved to @living-room
+
+Living Room
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+Exits: east, west, down
+Carrying: brass lantern, painting
+You see: trophy case
+
+> open the trophy case and put the painting into it
+(do @trophy-case :open)
+  narrate: Opened.
+  effects: set @trophy-case open = true
+Opened.
+
+(do @painting :put @trophy-case)
+  narrate: Done.
+  effects: move @painting to @trophy-case
+Done.
+
+> /state
+## Story So Far
+(3 summary blocks)
+  [1] You started at the West of House, where you looked around, opened the
+mailbox, and read the leaflet welcoming you to Zork. You tried the front door,
+but it was blocked and wouldn't open, so you walked around the house to the East
+of House. There you forced the kitchen window open with great effort and climbed
+inside to the Kitchen, where you looked around and opened the sandwich bag.
+  [2] In the kitchen, you took the sandwich bag and the bottle, then headed west
+into the living room. There you picked up the lamp and the sword, turned the
+lamp on, and pushed the rug aside to reveal a closed trap door. You opened it
+and descended the rickety staircase, but the door crashed shut behind you and
+you heard someone barring it. In the cellar, you set off north.
+  [3] In the troll room, you examined the troll and tried talking to it, but it
+wasn't interested in conversation. You attacked it with your sword, and on the
+second blow it died; a cloud of black fog took its body, leaving only its bloody
+axe, which you picked up. (Further attacks were pointless, since it was already
+dead.) With the way clear, you headed east through the east-west passage into
+the round room, then continued east.
+
+## Recent Turns
+(15 turns, 20 actions)
+
+[FULL] [@loud-room] check out the room we're in → look
+  → You look around.
+[FULL] [@loud-room] go back west to the troll room → go west, go west, go west
+[FULL] [@troll-room] head south down to the cellar → go south
+[FULL] [@cellar] crawl through the south crawlway → go south
+[FULL] [@east-of-chasm] go east to the gallery → go east
+[FULL] [@gallery] take the painting off the wall → take @painting
+  → Taken.
+[FULL] [@gallery] head north into the studio → go north
+[FULL] [@studio] look around the studio → look
+  → You look around.
+[FULL] [@studio] climb up the chimney → go up
+  → You can't get up there with what you're carrying. (blocked)
+[FULL] [@studio] drop the sword and the axe → drop @sword, drop @axe
+  → Dropped.
+  → Dropped.
+[FULL] [@studio] drop the sack and the bottle → drop @sandwich-bag, drop @bottle
+  → Dropped.
+  → Dropped.
+[FULL] [@studio] try the chimney again → go up
+[FULL] [@kitchen] climb up the chimney → no actions
+[FULL] [@kitchen] go west into the living room → go west
+[FULL] [@living-room] open the trophy case and put the painting into it → open
+@trophy-case, put @painting with @trophy-case
+  → Opened.
+
+## Current Game State
+## Current Location: @living-room
+
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+
+**Exits:** east -> Kitchen, west -> Strange Passage (via wooden door), down ->
+Cellar (via trap door)
+
+**Visible objects:**
+- @stairs: staircase [actions: close, drink, drop, eat, examine, open, put,
+take, throw]
+- @trophy-case: trophy case [actions: close, drink, drop, eat, examine, open,
+put, take, throw]
+  - @painting: painting [actions: burn, close, drink, drop, eat, examine, mung,
+open, put, take, throw]
+- @rug: carpet [actions: close, drink, drop, eat, examine, move, open, push,
+put, raise, take, throw]
+- @trap-door: trap door [actions: close, drink, drop, eat, examine, look-under,
+open, put, raise, take, throw]
+- @wooden-door: wooden door [actions: close, drink, drop, eat, examine, open,
+put, read, take, throw]
+
+**Inventory:**
+- @lamp: brass lantern [actions: close, drink, drop, eat, examine, open, put,
+take, throw, turn-off, turn-on]
+> open the trap door again and go back down
+(do @trap-door :open)
+  narrate: The door reluctantly opens to reveal a rickety staircase descending
+into darkness.
+  effects: set @trap-door open = true
+The door reluctantly opens to reveal a rickety staircase descending into
+darkness.
+
+(go down)
+  effects: @player moved to @cellar (via @trap-door)
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: brass lantern
+
+> head back to the troll room
+(go north)
+  effects: @player moved to @troll-room
+
+The Troll Room
+This is a small room with passages to the east and south and a forbidding hole
+leading west. Bloodstains and deep scratches (perhaps made by an axe) mar the
+walls.
+Exits: south, east, west
+Carrying: brass lantern
+You see: troll
+
+> /save p1-cellar2
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-cellar2.save.grue
+>
+
+##### segment z7: 9 commands
+> /load p1-cellar2
+Game loaded (17 turns, 3 summaries)
+
+The Troll Room
+This is a small room with passages to the east and south and a forbidding hole
+leading west. Bloodstains and deep scratches (perhaps made by an axe) mar the
+walls.
+Exits: south, east, west
+Carrying: brass lantern
+You see: troll
+
+> head east to the round room
+(go east)
+  effects: @player moved to @ew-passage (via @troll)
+(go east)
+  effects: @player moved to @round-room
+
+Round Room
+This is a circular stone room with passages in all directions. Several of them
+have unfortunately been blocked by cave-ins.
+Exits: east, west, north, south, se
+Carrying: brass lantern
+
+> there should be a passage north, take it
+(go north)
+  effects: @player moved to @ns-passage
+
+North-South Passage
+This is a high north-south passage, which forks to the northeast.
+Exits: north, ne, south
+Carrying: brass lantern
+
+> follow the passage northeast
+(go ne)
+  effects: @player moved to @deep-canyon
+
+Deep Canyon
+You are on the south edge of a deep canyon. Passages lead off in several
+directions; from far below comes the sound of rushing water.
+Exits: nw, east, sw, down
+Carrying: brass lantern
+
+> go east to the dam
+(go east)
+  effects: @player moved to @dam-room
+
+Dam
+You are standing on the top of the Flood Control Dam #3, which was quite a
+tourist attraction in times far distant. There is a control panel here, on which
+a large metal bolt is mounted. Directly above the bolt is a small green plastic
+bubble.
+Exits: south, north, west, down
+Carrying: brass lantern
+
+> step north into the dam lobby
+(go north)
+  effects: @player moved to @dam-lobby
+
+Dam Lobby
+This room appears to have been the waiting room for groups touring the dam.
+There are open doorways here to the north and east marked "Private", and there
+is a path leading south over the top of the dam.
+Exits: south, north
+Carrying: brass lantern
+You see: matchbook, tour guidebook
+
+> pick up the matchbook
+(do @matches :take)
+  narrate: Taken.
+  effects: move @matches to @player
+Taken.
+
+> see what's in the maintenance room to the north
+(go north)
+  effects: @player moved to @maintenance-room
+
+Maintenance Room
+This is what appears to have been the maintenance room for Flood Control Dam #3.
+Apparently, this room has been ransacked recently, for most of the valuable
+equipment is gone. On the wall in front of you is a group of buttons colored
+blue, yellow, brown, and red. There are doorways to the west and south.
+Exits: south
+Carrying: matchbook, brass lantern
+You see: wrench, screwdriver
+
+> push the yellow button
+(do @yellow-button :push)
+  narrate: Click. The green bubble on the dam begins to glow.
+  effects: set @dam bolt-enabled = true
+Click. The green bubble on the dam begins to glow.
+
+> grab the wrench and the screwdriver
+(do @wrench :take)
+  narrate: Taken.
+  effects: move @wrench to @player
+Taken.
+
+(do @screwdriver :take)
+  narrate: Taken.
+  effects: move @screwdriver to @player
+Taken.
+
+> /save p1-maint
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-maint.save.grue
+>
+
+##### segment z8: 7 commands
+> /load p1-maint
+Game loaded (18 turns, 4 summaries)
+
+Maintenance Room
+This is what appears to have been the maintenance room for Flood Control Dam #3.
+Apparently, this room has been ransacked recently, for most of the valuable
+equipment is gone. On the wall in front of you is a group of buttons colored
+blue, yellow, brown, and red. There are doorways to the west and south.
+Exits: south
+Carrying: matchbook, brass lantern, wrench, screwdriver
+
+> head back out to the dam lobby and then south onto the dam
+(go south)
+  effects: @player moved to @dam-lobby
+(go south)
+  effects: @player moved to @dam-room
+
+Dam
+You are standing on the top of the Flood Control Dam #3, which was quite a
+tourist attraction in times far distant. There is a control panel here, on which
+a large metal bolt is mounted. Directly above the bolt is a small green plastic
+bubble.
+Exits: south, north, west, down
+Carrying: matchbook, brass lantern, wrench, screwdriver
+
+> turn the bolt with the wrench
+(do @bolt :turn @wrench)
+  narrate: The sluice gates open and water pours through the dam. The great
+reservoir behind it drains away.
+  effects: set @dam gates-open = true
+           set @trunk invisible = false
+The sluice gates open and water pours through the dam. The great reservoir
+behind it drains away.
+
+> now drop the wrench
+(do @wrench :drop)
+  narrate: Dropped.
+  effects: move @wrench to @dam-room
+Dropped.
+
+> go back south to the deep canyon
+(go south)
+  effects: @player moved to @deep-canyon
+
+Deep Canyon
+You are on the south edge of a deep canyon. Passages lead off in several
+directions; from far below comes the sound of rushing water.
+Exits: nw, east, sw, down
+Carrying: matchbook, brass lantern, screwdriver
+
+> climb down into the loud room
+(go down)
+  effects: @player moved to @loud-room
+
+Loud Room
+This is a large room with a ceiling which cannot be detected from the ground.
+There is a narrow passage from east to west and a stone stairway leading upward.
+Exits: east, west, up
+Carrying: matchbook, brass lantern, screwdriver
+You see: platinum bar
+
+> take the platinum bar
+(do @bar :take)
+  narrate: Taken.
+  effects: move @bar to @player
+Taken.
+
+> head west to the round room
+(go west)
+  effects: @player moved to @round-room
+
+Round Room
+This is a circular stone room with passages in all directions. Several of them
+have unfortunately been blocked by cave-ins.
+Exits: east, west, north, south, se
+Carrying: matchbook, brass lantern, screwdriver, platinum bar
+
+> /save p1-bar
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-bar.save.grue
+>
+
+##### segment z9: 5 commands
+> /load p1-bar
+Game loaded (18 turns, 5 summaries)
+
+Round Room
+This is a circular stone room with passages in all directions. Several of them
+have unfortunately been blocked by cave-ins.
+Exits: east, west, north, south, se
+Carrying: matchbook, brass lantern, screwdriver, platinum bar
+
+> go back up north and out to the dam
+(go north)
+  effects: @player moved to @ns-passage
+(go ne)
+  effects: @player moved to @deep-canyon
+(go east)
+  effects: @player moved to @dam-room
+
+Dam
+You are standing on the top of the Flood Control Dam #3, which was quite a
+tourist attraction in times far distant. There is a control panel here, on which
+a large metal bolt is mounted. Directly above the bolt is a small green plastic
+bubble.
+Exits: south, north, west, down
+Carrying: matchbook, brass lantern, screwdriver, platinum bar
+You see: wrench
+
+> walk west across the drained reservoir
+(go west)
+  effects: @player moved to @reservoir-south
+
+Reservoir South
+You are in a long room on the south shore of a large lake, far too deep and wide
+for crossing.
+Exits: se, sw, east, west, north
+Carrying: matchbook, brass lantern, screwdriver, platinum bar
+
+> look around for anything valuable
+(look ...)
+
+Reservoir South
+You are in a long room on the south shore of a large lake, far too deep and wide
+for crossing.
+Exits: se, sw, east, west, north
+Carrying: matchbook, brass lantern, screwdriver, platinum bar
+
+> take the trunk of jewels
+(go north)
+  effects: @player moved to @reservoir (via @reservoir-water)
+(do @trunk :take)
+  narrate: Taken.
+  effects: move @trunk to @player
+Taken.
+
+
+Reservoir
+You are on the reservoir bed. A slimy stone bottom stretches north and south;
+the dam looms to the east.
+Exits: north, south
+Carrying: matchbook, brass lantern, trunk of jewels, screwdriver, platinum bar
+
+> what am I carrying?
+> /save p1-trunk
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-trunk.save.grue
+>
+
+##### segment z10: 8 commands
+> /load p1-trunk
+Game loaded (15 turns, 6 summaries)
+
+Reservoir
+You are on the reservoir bed. A slimy stone bottom stretches north and south;
+the dam looms to the east.
+Exits: north, south
+Carrying: matchbook, brass lantern, trunk of jewels, screwdriver, platinum bar
+
+> head back to the dam
+(go south)
+  effects: @player moved to @reservoir-south
+(go east)
+  effects: @player moved to @dam-room
+
+Dam
+You are standing on the top of the Flood Control Dam #3, which was quite a
+tourist attraction in times far distant. There is a control panel here, on which
+a large metal bolt is mounted. Directly above the bolt is a small green plastic
+bubble.
+Exits: south, north, west, down
+Carrying: matchbook, brass lantern, trunk of jewels, screwdriver, platinum bar
+You see: wrench
+
+> retrace my steps all the way back to the round room
+(go south)
+  effects: @player moved to @deep-canyon
+(go down)
+  effects: @player moved to @loud-room
+(go west)
+  effects: @player moved to @round-room
+
+Round Room
+This is a circular stone room with passages in all directions. Several of them
+have unfortunately been blocked by cave-ins.
+Exits: east, west, north, south, se
+Carrying: matchbook, brass lantern, trunk of jewels, screwdriver, platinum bar
+
+> now back west to the troll room and down to the cellar
+(go west)
+  effects: @player moved to @ew-passage
+(go west)
+  effects: @player moved to @troll-room
+(go south)
+  effects: @player moved to @cellar
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: matchbook, brass lantern, trunk of jewels, screwdriver, platinum bar
+
+> Take me back to the living room
+(go up)
+  effects: @player moved to @living-room (via @trap-door)
+
+Living Room
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+Exits: east, west, down
+Carrying: matchbook, brass lantern, trunk of jewels, screwdriver, platinum bar
+You see: trophy case, painting
+
+> go to the gallery through the crawlway
+(go down)
+  effects: @player moved to @cellar (via @trap-door)
+(go south)
+  effects: @player moved to @east-of-chasm
+(go east)
+  effects: @player moved to @gallery
+
+Gallery
+This is an art gallery. Most of the paintings have been stolen by vandals with
+exceptional taste. The vandals left through either the north or west exits.
+Exits: west, north
+Carrying: matchbook, brass lantern, trunk of jewels, screwdriver, platinum bar
+
+> north to the studio
+(go north)
+  effects: @player moved to @studio
+
+Studio
+This appears to have been an artist's studio. The walls and floors are
+splattered with paints of 69 different colors. Strangely enough, nothing of
+value is hanging here. At the south end of the room is an open door (also
+covered with paint). A dark and narrow chimney leads up from a fireplace;
+although you might be able to get up it, it seems unlikely you could get back
+down.
+Exits: south, up
+Carrying: matchbook, brass lantern, trunk of jewels, screwdriver, platinum bar
+You see: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water, sword
+
+> pick up the sword
+(do @sword :take)
+  narrate: Taken.
+  effects: move @sword to @player
+Taken.
+
+> climb up the chimney
+(go up)
+  blocked: unknown
+  message: You can't get up there with what you're carrying.
+You can't get up there with what you're carrying.
+
+> /save p1-kitchen2
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-kitchen2.save.grue
+>
+
+##### segment z11: 7 commands
+> /load p1-kitchen2
+Game loaded (15 turns, 7 summaries)
+
+Studio
+This appears to have been an artist's studio. The walls and floors are
+splattered with paints of 69 different colors. Strangely enough, nothing of
+value is hanging here. At the south end of the room is an open door (also
+covered with paint). A dark and narrow chimney leads up from a fireplace;
+although you might be able to get up it, it seems unlikely you could get back
+down.
+Exits: south, up
+Carrying: matchbook, brass lantern, sword, trunk of jewels, screwdriver,
+platinum bar
+You see: bloody axe, brown sack, lunch, clove of garlic, glass bottle, quantity
+of water
+
+> this chimney won't take it all, so go back south to the gallery
+(go south)
+  effects: @player moved to @gallery
+
+Gallery
+This is an art gallery. Most of the paintings have been stolen by vandals with
+exceptional taste. The vandals left through either the north or west exits.
+Exits: west, north
+Carrying: matchbook, brass lantern, sword, trunk of jewels, screwdriver,
+platinum bar
+
+> go back out to the cellar
+(go west)
+  effects: @player moved to @east-of-chasm
+(go north)
+  effects: @player moved to @cellar
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: matchbook, brass lantern, sword, trunk of jewels, screwdriver,
+platinum bar
+
+> climb up the stairs to the living room
+(go up)
+  effects: @player moved to @living-room (via @trap-door)
+
+Living Room
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+Exits: east, west, down
+Carrying: matchbook, brass lantern, sword, trunk of jewels, screwdriver,
+platinum bar
+You see: trophy case, painting
+
+> put the trunk of jewels and the platinum bar into the trophy case
+(do @trunk :put @trophy-case)
+  narrate: Done.
+  effects: move @trunk to @trophy-case
+Done.
+
+(do @bar :put @trophy-case)
+  narrate: Done.
+  effects: move @bar to @trophy-case
+Done.
+
+> look at the trophy case
+(do @trophy-case :examine)
+  narrate: You see nothing special about the trophy case.
+You see nothing special about the trophy case.
+
+> check my inventory
+(look ...)
+
+Living Room
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+Exits: east, west, down
+Carrying: matchbook, brass lantern, sword, screwdriver
+You see: trophy case, trunk of jewels, platinum bar, painting
+
+> read the black book
+> /save p1-banked
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-banked.save.grue
+>
+
+##### segment z12: 10 commands
+> /load p1-banked
+Game loaded (15 turns, 8 summaries)
+
+Living Room
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+Exits: east, west, down
+Carrying: matchbook, brass lantern, sword, screwdriver
+You see: trophy case, trunk of jewels, platinum bar, painting
+
+> go east into the kitchen and then upstairs to the attic
+(go east)
+  effects: @player moved to @kitchen
+(go up)
+  effects: @player moved to @attic
+
+Attic
+This is the attic. The only exit is a stairway leading down.
+Exits: down
+Carrying: matchbook, brass lantern, sword, screwdriver
+You see: nasty knife, rope
+
+> take the rope
+(do @rope :take)
+  narrate: Taken.
+  effects: move @rope to @player
+Taken.
+
+> what's in here? look around the attic
+(look ...)
+
+Attic
+This is the attic. The only exit is a stairway leading down.
+Exits: down
+Carrying: matchbook, brass lantern, sword, rope, screwdriver
+You see: nasty knife
+
+> go back downstairs to the kitchen
+(go down)
+  effects: @player moved to @kitchen
+
+Kitchen
+You are in the kitchen of the white house. A table seems to have been used
+recently for the preparation of food. A passage leads to the west and a dark
+staircase can be seen leading upward. A dark chimney leads down and to the east
+is a small window which is slightly ajar.
+Exits: west, up, east
+Carrying: matchbook, brass lantern, sword, rope, screwdriver
+
+> go west to the living room and then down the trap door to the cellar
+(go west)
+  effects: @player moved to @living-room
+(go down)
+  effects: @player moved to @cellar (via @trap-door)
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: matchbook, brass lantern, sword, rope, screwdriver
+
+> north to the troll room, east to the round room
+(go north)
+  effects: @player moved to @troll-room
+(go east)
+  effects: @player moved to @ew-passage (via @troll)
+
+East-West Passage
+This is a narrow east-west passageway. There is a narrow stairway leading down
+at the north end of the room.
+Exits: east, west, down
+Carrying: matchbook, brass lantern, sword, rope, screwdriver
+
+> head southeast into the engravings cave
+(go east)
+  effects: @player moved to @round-room
+(go southeast)
+  effects: @player moved to @engravings-cave
+
+Engravings Cave
+You have entered a low cave with passages leading northwest and east.
+Exits: nw, east
+Carrying: matchbook, brass lantern, sword, rope, screwdriver
+
+> go east to the dome room
+(go east)
+  effects: @player moved to @dome-room
+
+Dome Room
+You are at the periphery of a large dome, which forms the ceiling of another
+room below you. Protecting you from a precipitous drop is a wooden railing which
+circles the dome.
+Exits: west, down
+Carrying: matchbook, brass lantern, sword, rope, screwdriver
+
+> tie the rope to the railing
+(do @rope :tie @railing)
+  narrate: The rope drops over the side and comes within ten feet of the floor.
+  effects: set @rope tied = true
+The rope drops over the side and comes within ten feet of the floor.
+
+> climb down the rope
+(go down)
+  effects: @player moved to @torch-room (via @railing)
+
+Torch Room
+This is a large room with a prominent doorway leading to a down staircase. Above
+you is a large dome painted with scenes depicting the underground world. In the
+center of the room sits a white marble pedestal.
+Exits: south
+Carrying: matchbook, brass lantern, sword, rope, screwdriver
+You see: torch
+
+> /save p1-torchroom
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-torchroom.save.grue
+>
+
+##### segment z13: 7 commands
+> /load p1-torchroom
+Game loaded (12 turns, 10 summaries)
+
+Torch Room
+This is a large room with a prominent doorway leading to a down staircase. Above
+you is a large dome painted with scenes depicting the underground world. In the
+center of the room sits a white marble pedestal.
+Exits: south
+Carrying: matchbook, brass lantern, sword, rope, screwdriver
+You see: torch
+
+> take the torch from the pedestal
+(do @torch :take)
+  narrate: Taken.
+  effects: move @torch to @player
+Taken.
+
+> go south through the doorway
+(go south)
+  effects: @player moved to @north-temple
+
+Temple
+This is the north end of a large temple. On the east wall is an ancient
+inscription, probably a prayer in a long-forgotten language. Below the prayer is
+a staircase leading down. The west wall is solid granite. The exit to the north
+end of the room is through huge marble pillars.
+Exits: down, north, south
+Carrying: matchbook, brass lantern, sword, rope, screwdriver, torch
+You see: brass bell
+
+> look around the temple
+(look ...)
+
+Temple
+This is the north end of a large temple. On the east wall is an ancient
+inscription, probably a prayer in a long-forgotten language. Below the prayer is
+a staircase leading down. The west wall is solid granite. The exit to the north
+end of the room is through huge marble pillars.
+Exits: down, north, south
+Carrying: matchbook, brass lantern, sword, rope, screwdriver, torch
+You see: brass bell
+
+> pick up the brass bell
+(do @bell :take)
+  narrate: Taken.
+  effects: move @bell to @player
+Taken.
+
+> continue on to the altar
+(go south)
+  effects: @player moved to @south-temple
+
+Altar
+This is the south end of a large temple. In front of you is what appears to be
+an altar. In one corner is a small hole in the floor which leads into darkness.
+You probably could not get back up it.
+Exits: north, down
+Carrying: brass bell, matchbook, brass lantern, sword, rope, screwdriver, torch
+You see: black book, pair of candles
+
+> take the book and the candles
+(do @book :take)
+  narrate: Taken.
+  effects: move @book to @player
+Taken.
+
+(do @candles :take)
+  narrate: Taken.
+  effects: move @candles to @player
+Taken.
+
+> what's written in the black book? read it
+(do @book :read)
+  narrate: Commandment #12592: "Oh ye who go about saying unto each: Hello
+sailor: Dost thou know the magnitude of thy sin before the gods?"
+Commandment #12592: "Oh ye who go about saying unto each: Hello sailor: Dost
+thou know the magnitude of thy sin before the gods?"
+
+> /save p1-altar
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-altar.save.grue
+>
+
+##### segment z14: 6 commands
+> /load p1-altar
+Game loaded (19 turns, 10 summaries)
+
+Altar
+This is the south end of a large temple. In front of you is what appears to be
+an altar. In one corner is a small hole in the floor which leads into darkness.
+You probably could not get back up it.
+Exits: north, down
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> squeeze down through the hole in the floor
+(go down)
+  effects: @player moved to @tiny-cave (via @altar-hole)
+
+Cave
+This is a tiny cave with entrances west and north, and a dark, forbidding
+staircase leading down.
+Exits: north, west, down
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> follow the passage onward
+(go west)
+  effects: @player moved to @winding-passage
+
+Winding Passage
+This is a winding passage. It seems that there are only exits on the east and
+north.
+Exits: north, east
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> see what's ahead
+(look ...)
+
+Winding Passage
+This is a winding passage. It seems that there are only exits on the east and
+north.
+Exits: north, east
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> ring the bell
+(do @bell :ring)
+  narrate: The bell makes a hollow, unremarkable sound.
+The bell makes a hollow, unremarkable sound.
+
+> light the candles with the match
+(do @candles :light)
+  narrate: The candles are now lit.
+  effects: set @candles lit = true
+The candles are now lit.
+
+> read the black book aloud
+(do @book :read)
+  narrate: Commandment #12592: "Oh ye who go about saying unto each: Hello
+sailor: Dost thou know the magnitude of thy sin before the gods?"
+Commandment #12592: "Oh ye who go about saying unto each: Hello sailor: Dost
+thou know the magnitude of thy sin before the gods?"
+
+> /save p1-hades
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-hades.save.grue
+>
+
+##### segment z15: 5 commands
+> /load p1-hades
+Game loaded (17 turns, 11 summaries)
+
+Winding Passage
+This is a winding passage. It seems that there are only exits on the east and
+north.
+Exits: north, east
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> that's a dead end, go back east to the cave
+(go east)
+  effects: @player moved to @tiny-cave
+
+Cave
+This is a tiny cave with entrances west and north, and a dark, forbidding
+staircase leading down.
+Exits: north, west, down
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> take the dark staircase down
+(go down)
+  effects: @player moved to @entrance-to-hades
+
+Entrance to Hades
+You are outside a large gateway, on which is inscribed "Abandon every hope all
+ye who enter here!" The gate is open; through it you can see a desolation, with
+a pile of mangled bodies in one corner. Thousands of voices, lamenting some
+hideous fate, can be heard.
+Exits: up, in
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+You see: evil spirits
+
+> ring the bell
+(do @bell :ring)
+  narrate: The bell suddenly becomes red hot and falls ringing to the ground.
+The wraiths, as if paralyzed, stop their jeering and slowly turn to face you. On
+their ashen faces, the expression of a long-forgotten terror takes shape.
+  effects: set @ghosts paralyzed = true
+The bell suddenly becomes red hot and falls ringing to the ground. The wraiths,
+as if paralyzed, stop their jeering and slowly turn to face you. On their ashen
+faces, the expression of a long-forgotten terror takes shape.
+
+> read the black book
+(do @book :read)
+  narrate: Each word of the prayer reverberates through the hall in a deafening
+confusion. As the last word fades, a voice, loud and commanding, speaks:
+"Begone, fiends!" A heart-stopping scream fills the cavern, and the spirits,
+sensing a greater power, flee through the walls.
+  effects: set @ghosts banished = true
+           move @ghosts to None
+Each word of the prayer reverberates through the hall in a deafening confusion.
+As the last word fades, a voice, loud and commanding, speaks: "Begone, fiends!"
+A heart-stopping scream fills the cavern, and the spirits, sensing a greater
+power, flee through the walls.
+
+> step into the Land of the Dead and take the skull
+(go in)
+  effects: @player moved to @land-of-living-dead (via @ghosts)
+(do @skull :take)
+  narrate: Taken.
+  effects: move @skull to @player
+Taken.
+
+
+Land of the Dead
+You have entered the Land of the Living Dead. Thousands of lost souls can be
+heard weeping and moaning. In the corner are stacked the remains of dozens of
+previous adventurers less fortunate than yourself. A passage exits to the north.
+Exits: out
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> /save p1-skull
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-skull.save.grue
+>
+
+##### segment z16: 3 commands
+> /load p1-skull
+Game loaded (22 turns, 11 summaries)
+
+Land of the Dead
+You have entered the Land of the Living Dead. Thousands of lost souls can be
+heard weeping and moaning. In the corner are stacked the remains of dozens of
+previous adventurers less fortunate than yourself. A passage exits to the north.
+Exits: out
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> leave the land of the dead and back up to the cave
+(go out)
+  effects: @player moved to @entrance-to-hades
+(go up)
+  effects: @player moved to @tiny-cave
+
+Cave
+This is a tiny cave with entrances west and north, and a dark, forbidding
+staircase leading down.
+Exits: north, west, down
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> go north out of the cave
+(go north)
+  effects: @player moved to @mirror-room-2
+
+Mirror Room
+You are in a large square room with tall ceilings. On the south wall is an
+enormous mirror which fills the entire wall. There are exits on the other three
+walls of the room.
+Exits: west, north, east
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> look around
+(look ...)
+
+Mirror Room
+You are in a large square room with tall ceilings. On the south wall is an
+enormous mirror which fills the entire wall. There are exits on the other three
+walls of the room.
+Exits: west, north, east
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> /save p1-mirror
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-mirror.save.grue
+>
+
+##### segment z17: 4 commands
+> /load p1-mirror
+Game loaded (16 turns, 12 summaries)
+
+Mirror Room
+You are in a large square room with tall ceilings. On the south wall is an
+enormous mirror which fills the entire wall. There are exits on the other three
+walls of the room.
+Exits: west, north, east
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> examine the mirror
+(do @mirror :examine)
+  focus: It's an enormous mirror that fills the entire south wall.
+It's an enormous mirror that fills the entire south wall.
+
+> rub the mirror
+(do @mirror :rub)
+  narrate: There is a rumbling sound and the room shakes; your vision is
+obscured for a moment. When it clears, you are in a room that looks much the
+same, but subtly different.
+  effects: move @player to @mirror-room-1
+There is a rumbling sound and the room shakes; your vision is obscured for a
+moment. When it clears, you are in a room that looks much the same, but subtly
+different.
+
+
+Mirror Room
+You are in a large square room with tall ceilings. On the south wall is an
+enormous mirror which fills the entire wall. There are exits on the other three
+walls of the room.
+Exits: north, west, east
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> head north out of the mirror room
+(go north)
+  effects: @player moved to @cold-passage
+
+Cold Passage
+This is a cold and damp corridor where a long east-west passageway turns into a
+southward path.
+Exits: south, west
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> keep heading north
+> /save p1-m2
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-m2.save.grue
+>
+
+##### segment z18: 4 commands
+> /load p1-m2
+Game loaded (20 turns, 12 summaries)
+
+Cold Passage
+This is a cold and damp corridor where a long east-west passageway turns into a
+southward path.
+Exits: south, west
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> head west along the passage
+(go west)
+  effects: @player moved to @slide-room
+
+Slide Room
+This is a small chamber, which appears to have been part of a coal mine. On the
+south wall of the chamber the letters "Granite Wall" are etched in the rock. To
+the east is a long passage, and there is a steep metal slide twisting downward.
+To the north is a small opening.
+Exits: east, north, down
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> keep going west
+> check what's here
+(look ...)
+
+Slide Room
+This is a small chamber, which appears to have been part of a coal mine. On the
+south wall of the chamber the letters "Granite Wall" are etched in the rock. To
+the east is a long passage, and there is a steep metal slide twisting downward.
+To the north is a small opening.
+Exits: east, north, down
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> slide down the chute
+(go down)
+  effects: @player moved to @cellar
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> /save p1-slide
+Game saved to /Users/joel/.gnusto/saves/Zork I/p1-slide.save.grue
+>
+
+##### segment z19: 7 commands
+> /load p1-slide
+Game loaded (15 turns, 13 summaries)
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+
+> go up to the living room
+(go up)
+  effects: @player moved to @living-room (via @trap-door)
+
+Living Room
+You are in the living room. There is a doorway to the east, a wooden door with
+strange gothic lettering to the west, which appears to be nailed shut, a trophy
+case, and a large oriental rug in the center of the room.
+Exits: east, west, down
+Carrying: brass bell, black book, pair of candles, matchbook, crystal skull,
+brass lantern, sword, rope, screwdriver, torch
+You see: trophy case, trunk of jewels, platinum bar, painting
+
+> put the skull into the trophy case
+(do @skull :put @trophy-case)
+  narrate: Done.
+  effects: move @skull to @trophy-case
+Done.
+
+> what's my score?
+> /score
+Unknown command: /score
+> turn off the lantern and the torch to save them
+(do @lamp :turn-off)
+  narrate: The brass lantern is now off.
+  effects: set @lamp lit = false
+The brass lantern is now off.
+
+> go down the trap door into the dark
+(go down)
+  effects: @player moved to @cellar (via @trap-door)
+
+Cellar
+You are in a dark and damp cellar with a narrow passageway leading north, and a
+crawlway to the south. On the west is the bottom of a steep metal ramp which is
+unclimbable.
+Exits: north, south, up
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> wander south in the dark
+(go south)
+  effects: @player moved to @east-of-chasm
+
+East of Chasm
+You are on the east edge of a chasm, the bottom of which cannot be seen. A
+narrow passage goes north, and the path you are on continues to the east.
+Exits: north, east
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> keep going
+(go east)
+  effects: @player moved to @gallery
+
+Gallery
+This is an art gallery. Most of the paintings have been stolen by vandals with
+exceptional taste. The vandals left through either the north or west exits.
+Exits: west, north
+Carrying: brass bell, black book, pair of candles, matchbook, brass lantern,
+sword, rope, screwdriver, torch
+
+> /state
+## Story So Far
+(13 summary blocks)
+  [1] You started at the West of House, where you looked around, opened the
+mailbox, and read the leaflet welcoming you to Zork. You tried the front door,
+but it was blocked and wouldn't open, so you walked around the house to the East
+of House. There you forced the kitchen window open with great effort and climbed
+inside to the Kitchen, where you looked around and opened the sandwich bag.
+  [2] In the kitchen, you took the sandwich bag and the bottle, then headed west
+into the living room. There you picked up the lamp and the sword, turned the
+lamp on, and pushed the rug aside to reveal a closed trap door. You opened it
+and descended the rickety staircase, but the door crashed shut behind you and
+you heard someone barring it. In the cellar, you set off north.
+  [3] In the troll room, you examined the troll and tried talking to it, but it
+wasn't interested in conversation. You attacked it with your sword, and on the
+second blow it died; a cloud of black fog took its body, leaving only its bloody
+axe, which you picked up. (Further attacks were pointless, since it was already
+dead.) With the way clear, you headed east through the east-west passage into
+the round room, then continued east.
+  [4] You looked around the loud room, then retreated west to the troll room and
+made your way south to the cellar. From there you crawled through the south
+crawlway to the east of the chasm, then continued east into the gallery, where
+you took the painting off the wall. You headed north into the studio and looked
+around.
+  [5] You tried to climb the chimney in the studio, but you were carrying too
+much, so you dropped the sword, axe, sack, and bottle there. After that you made
+your way through the chimney and ended up in the kitchen, then headed west into
+the living room. There you opened the trophy case, intending to put the painting
+inside.
+  [6] You returned to the living room, opened the trap door again, and descended
+into the cellar. From there you made your way back through the troll room, east
+to the round room, and north along the passage, then northeast to the deep
+canyon. You continued east to the dam, stepped north into the dam lobby, and
+picked up the matchbook.
+  [7] You started in the dam lobby and went north into the maintenance room,
+where you pushed the yellow button and the green bubble on the dam began to
+glow. You took the wrench and the screwdriver, then returned through the lobby
+and went south onto the dam. There you turned the bolt with the wrench, opening
+the sluice gates and draining the reservoir, and then dropped the wrench. You
+continued south to the deep canyon and began climbing down toward the loud room.
+  [8] In the Loud Room, you picked up the platinum bar, then headed west to the
+Round Room before going back north and out to the Dam. From there you walked
+west across the drained reservoir to the South end of the Reservoir, where you
+looked around and took the trunk of jewels. You then checked what you were
+carrying, holding both the platinum bar and the trunk.
+  [9] You began at the reservoir and headed back to the dam, then retraced your
+steps through the dungeon until you reached the round room. From there you went
+west to the troll room and descended into the cellar, then climbed back up to
+the living room. Finally, you set off for the gallery by way of the crawlway.
+  [10] You went north from the gallery into the studio and took the sword, but
+when you tried to climb the chimney, you were told you were carrying too much to
+fit. You returned south to the gallery, then went down to the cellar and up the
+stairs to the living room. There you put the trunk of jewels and the platinum
+bar into the trophy case, and when you examined the case afterward, it showed
+nothing special.
+  [11] You began in the living room, checked your inventory, and tried to read
+the black book. Then you went east through the kitchen and upstairs to the
+attic, where you took the rope and looked around. You returned down to the
+kitchen, went west through the living room, and descended the trap door into the
+cellar. From there you headed north to the troll room and then east to the round
+room.
+  [12] You headed southeast from the east-west passage into the engravings cave,
+then east to the dome room, where you tied the rope to the railing and watched
+it drop to within ten feet of the floor. You climbed down into the torch room
+and took the torch from the pedestal, then went south through the doorway into
+the north temple. After looking around, you picked up the brass bell and
+continued on toward the altar.
+  [13] In the South Temple you took the black book and the candles, and reading
+the book revealed Commandment #12592, a warning to those who go about saying
+"Hello sailor" about the magnitude of their sin before the gods. You squeezed
+down through a hole in the floor into the Tiny Cave, then followed the passage
+onward to the Winding Passage. There you rang a bell that made only a hollow,
+unremarkable sound, lit the candles with the match, and read the book's
+commandment aloud again, but nothing came of it. Finding the passage a dead end,
+you headed back east toward the cave.
+
+## Recent Turns
+(22 turns, 24 actions)
+
+[FULL] [@tiny-cave] take the dark staircase down → go down
+[FULL] [@entrance-to-hades] ring the bell → ring @bell
+  → The bell suddenly becomes red hot and falls ringing to the ground. The
+wraiths, as if paralyzed, stop their jeering and slowly turn to face you. On
+their ashen faces, the expression of a long-forgotten terror takes shape.
+[FULL] [@entrance-to-hades] read the black book → read @book
+  → Each word of the prayer reverberates through the hall in a deafening
+confusion. As the last word fades, a voice, loud and commanding, speaks:
+"Begone, fiends!" A heart-stopping scream fills the cavern, and the spirits,
+sensing a greater power, flee through the walls.
+[FULL] [@entrance-to-hades] step into the Land of the Dead and take the skull →
+go in, take @skull
+  → Taken.
+[FULL] [@land-of-living-dead] leave the land of the dead and back up to the cave
+→ go out, go up
+[FULL] [@tiny-cave] go north out of the cave → go north
+[FULL] [@mirror-room-2] look around → look
+  → You look around.
+[FULL] [@mirror-room-2] examine the mirror → examine @mirror
+  → It's an enormous mirror that fills the entire south wall.
+[FULL] [@mirror-room-2] rub the mirror → rub @mirror
+  → There is a rumbling sound and the room shakes; your vision is obscured for a
+moment. When it clears, you are in a room that looks much the same, but subtly
+different.
+[FULL] [@mirror-room-1] head north out of the mirror room → go north
+[FULL] [@cold-passage] keep heading north → no actions
+[FULL] [@cold-passage] head west along the passage → go west
+[FULL] [@slide-room] keep going west → no actions
+[FULL] [@slide-room] check what's here → look
+  → You look around.
+[FULL] [@slide-room] slide down the chute → go down
+[FULL] [@cellar] go up to the living room → go up
+[FULL] [@living-room] put the skull into the trophy case → put @skull with
+@trophy-case
+[FULL] [@living-room] what's my score? → no actions
+[FULL] [@living-room] turn off the lantern and the torch to save them → turn-off
+@lamp
+  → The brass lantern is now off.
+[FULL] [@living-room] go down the trap door into the dark → go down
+[FULL] [@cellar] wander south in the dark → go south
+[FULL] [@east-of-chasm] keep going → go east
+
+## Current Game State
+## Current Location: @gallery
+
+This is an art gallery. Most of the paintings have been stolen by vandals with
+exceptional taste. The vandals left through either the north or west exits.
+
+**Exits:** west -> East of Chasm, north -> Studio
+
+**Visible objects:** none
+
+**Inventory:**
+- @bell: brass bell [actions: close, drink, drop, eat, examine, open, put, ring,
+take, throw]
+- @book: black book [actions: close, drink, drop, eat, examine, open, put, read,
+take, throw]
+- @candles: pair of candles [actions: close, drink, drop, eat, examine, light,
+open, put, take, throw, turn-off]
+- @matches: matchbook [actions: close, drink, drop, eat, examine, open, put,
+read, take, throw]
+- @lamp: brass lantern [actions: close, drink, drop, eat, examine, open, put,
+take, throw, turn-off, turn-on]
+- @sword: sword [actions: close, drink, drop, eat, examine, open, put, take,
+throw]
+- @rope: rope [actions: close, drink, drop, eat, examine, open, put, take,
+throw, tie <@?to>, untie]
+- @screwdriver: screwdriver [actions: close, drink, drop, eat, examine, open,
+put, take, throw]
+- @torch: torch [actions: close, drink, drop, eat, examine, open, put, take,
+throw]
+>
