@@ -73,3 +73,9 @@ moved: shaving -> shorn
 *web-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-06T16:55:29Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged wip/web-1 into rust-port as 2c5c68b (on top of the Gemini key-order fix 9735bb7). AGENTS.md conflict was two parallel additions; kept both. Full scripts/check passes, traces byte-identical. Pushed origin/rust-port.
