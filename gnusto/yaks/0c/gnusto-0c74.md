@@ -19,3 +19,9 @@ Port `src/filfre/cli.py`: `brief` and `fill --dry-run` first (pure `grue-analysi
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T04:22:08Z
+
+*rust-port-planner*
+
+Claim: worker `filfre-1`, branched from `origin/rust-port`. Evidence: `brief` and `fill --dry-run` byte-identical to Python on every game; `generate`/`fill` via `lm` Gemini images with replayed fixtures; `scripts/check` green. Judge: coordinator.
