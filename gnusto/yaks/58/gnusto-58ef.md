@@ -56,3 +56,18 @@ Decision: --llm-narration is accepted and answers with an error (not ported, per
 Decision: shared pieces other front ends can use: gnusto::commands::handle_command, gnusto::OpenGame. web-1: if you want the web UI's slash commands to match, call handle_command.
 Finding (not mine to fix, gnusto-7107): live Gemini 2.5 flash via lm drops `target` and `direction` on every action, and on `go north` it wrote a ~2,000-character run-on into the `verb` field of a `move` action (see final message). LM_MODE=record exchanges are in the worker's scratch dir only.
 Finding: a pty that was never sized reports 0x0 to crossterm; the console printed blank lines until terminal_size() fell back to 80x24 on zero. Fixed in terminal_images::terminal_size.
+
+#### 2026-12-06T16:09:42Z
+
+*tui-1*
+
+Summary (tui-1): the `gnusto` binary (terminal front end), slash commands, terminal images, `--debug` view, fixtures and tests, in crates/gnusto.
+
+Evidence:
+- `scripts/check` green (exit 0, last lines "trace_conformance: ok"), run on the final tree.
+- Conformance against Python (scripts/tui_fixtures.py -> gitignored crates/gnusto/tests/tui-fixtures/):
+  tui_render: 700 renders identical run for run (616 block renders: 44 cases x 4 widths of every block type incl. wrapping/unicode/tabs/long words/speaker breaks, + 84 Rich rules at 21 widths); terminal_images: 18 detections, 108 escape outputs for image data, 16 for files (iTerm2 byte-identical; kitty same control data and picture, PNG bytes differ by design); commands: 7 turns + 32 slash commands of a played session identical (blocks, actions, debug view); transcripts: 17 `--plain` sessions byte-identical (4 games, widths 80/47/30, saves, reset, eof).
+- Own tests: 13 tui_render, 20 terminal_images, 7 commands, 1 transcripts (+ the existing suite).
+- Live: gnusto games/testgame --plain --debug --model gemini/gemini-2.5-flash played 4 commands (see final message); reproduces gnusto-7107 (target/direction dropped). A pty run showed styles, rustyline and /clear working.
+Not done: Python's raw _debug_log lines; LLM narration; ratatui redesign (not judged worth a yak: the print loop is the Python design and what the tests pin).
+Follow-ups: web-1 can call commands::handle_command / OpenGame; `serve` stub in main.rs to replace; play-grue skill unchanged (Python commands did not change).
