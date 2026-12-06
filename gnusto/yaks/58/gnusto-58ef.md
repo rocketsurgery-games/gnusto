@@ -19,3 +19,9 @@ Port `commands.py`, `tui.py` and `terminal_images.py`. The current TUI is a `ric
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T15:23:46Z
+
+*rust-port-planner*
+
+Claim: worker `tui-1`, from `origin/rust-port` (221e4d1). Evidence: rendered-output conformance against Python's `tui.py` for every block type (`test_tui_render` ported), slash commands ported, and a live play with Gemini. Judge: coordinator.
