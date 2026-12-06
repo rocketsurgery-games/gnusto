@@ -64,3 +64,9 @@ moved: shaving -> shorn
 *agent-1 · kind: change · section: fixed*
 
 The Rust agent no longer loses the target of actions with Gemini: the response schema keeps its property order.
+
+#### 2026-12-06T15:55:42Z
+
+*rust-port-planner*
+
+Landed (coordinator): lm `main` fast-forwarded to commit 2a43462 (41 tests, clippy, fmt green). gnusto `origin/rust-port` is now 9735bb7: agent-2's commit:594193c plus an unpin to lm `main` (lock at 2a43462). `scripts/check` exit 0 with traces byte-identical. I re-ran the live check on `gemini/gemini-2.5-flash`: 'pick up the brass key' gives 'You pick up the key.'
