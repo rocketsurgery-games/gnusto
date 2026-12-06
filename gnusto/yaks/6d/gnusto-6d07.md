@@ -272,3 +272,9 @@ Done from the Mac (Joel authorized aggressive pushing):
 Every Mac-era ancestor of the Linux branches is now on GitHub, so the Linux clone can fetch `origin`, which fills its shallow history, and push `main` (3a672d3) and `rust-port` (fe4183a) as fast-forwards. That needs a turn on the Linux desktop.
 
 **Policy from here:** after every landing, push `main` and `rust-port` to `origin`, and brief workers to branch from `origin`, not from a local ref.
+
+#### 2026-12-06T04:04:22Z
+
+*rust-port-planner*
+
+Resolved the machine split: ssh'd to the Linux box (`j15r`) and pushed its Delta clone's branches to GitHub (`main` 7160c85→3a672d3, `rust-port` e45c131→fe4183a, both fast-forwards). Then merged repl-1's commit (6c3c01f, pushed via a temporary `wip/` branch, since deleted) on the Mac as eb4d344. Gate green. `origin/rust-port` = eb4d344 and `origin/main` = 3a672d3 now hold all the work. From here every landing is pushed, and workers start from `origin`.
