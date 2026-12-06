@@ -25,3 +25,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `filfre-1`, branched from `origin/rust-port`. Evidence: `brief` and `fill --dry-run` byte-identical to Python on every game; `generate`/`fill` via `lm` Gemini images with replayed fixtures; `scripts/check` green. Judge: coordinator.
+
+#### 2026-12-06T04:24:53Z
+
+*filfre-1*
+
+Started 2026-12-06T04:24:53Z. toplevel: /Users/joel/Library/Application Support/delta/worktrees/j704sky5yy4n/gnusto. Branch wip/filfre-1 from origin/rust-port eb4d344.
