@@ -47,3 +47,17 @@ Decision: slash commands (`/help /save /load /kg /state /history /debug /hint /l
 Decision: `/eval <expr>` is not ported (Python prints dataclass reprs of a ReplEvaluator result; use grue-repl): it answers with an error block. `--debug` streaming (on_debug) is not ported: the Rust agent has no debug callback yet (agent-1's follow-up); `/debug on|off` toggles a flag that does nothing.
 Decision: saves-list/`/saves` order and timestamps are normalised in the conformance test (Python sorts on whole-second text, so saves written in the same second have no order); everything else is compared raw. After `quit`, Python's TestClient never sees a close, so the Rust close (code 1000) is checked in a Rust-only test.
 Decision: `web::serve(game_dir, ServeOptions)` is blocking (it builds its own tokio runtime) so tui-1's synchronous `gnusto` binary can call it directly for `--web`; default UI dir is `default_webui_dir()` (src/gnusto/webui/dist of this checkout).
+
+#### 2026-12-06T16:30:14Z
+
+*web-1*
+
+Summary (web-1): axum web server in `crates/gnusto/src/web/` (wire, session, router/serve), `examples/serve.rs`, `scripts/web_fixtures.py` + `tests/web.rs`, wired into scripts/check.
+
+Evidence:
+- `scripts/check` green (exit 0; last line "trace_conformance: ok").
+- Web conformance (Python FastAPI app via Starlette TestClient with litellm stubbed vs the axum app over a real socket and `router` oneshot; frames compared as raw text, byte for byte): 19 sessions, 180 HTTP responses (status, content-type, redirect target, body or length+sha256), 858 WS frames, 177 model prompts (each request must equal Python's) identical. Per case (sessions/HTTP/frames): lurkinghorror 4/20/236, mini 3/20/176, testgame 4/20/193, zork1 4/20/237; test_web's worlds (font-game, swatch-game, font-only-game 1/20/4 each, theme-game 0/20/0) and an app with no built UI (1/20/4). Per game the sessions are protocol (every client message and slash command, unknown/empty messages, save/load/list, reset, quit), walkthrough (16 actions: room_enter and state_update), specials (agent-loop specials over the socket) and ending (death/win mid-batch, refused, /reset). The test fails when one character of a frame changes (checked).
+- Rust-only tests: quit says `quit` then closes with 1000; loading a corrupt save reports an error and keeps the game (test_save_harness).
+- Manual: Svelte UI built (`npm ci && npm run build`), `cargo run -p gnusto --example serve -- games/lurkinghorror --model gemini/gemini-2.5-flash`, driven in headless Chrome with Playwright (scratch venv): theme, art and sidebar render, "look around" and "wait a moment" work. Screenshot attached (gnusto-web-1-lurkinghorror-gemini.png, also /tmp). gnusto-7107 seen: "go south" answers "You can't go that way." and "examine the hacker" shows the room (Gemini drops direction/target); the `play` example behaves the same, so the web layer is not at fault. No room change was reachable with Gemini, so room_enter in the browser is covered by the fixtures only.
+
+Not done: `/eval` (error block) and `--debug` streaming (no debug callback in the Rust agent); both noted in docs/gnusto.md. The slash-command logic is private to web/session.rs; unify with tui-1's commands when merged.
