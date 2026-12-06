@@ -28,7 +28,7 @@ struct Cli {
 
     /// LLM model to use. Aliases: 'sonnet', 'opus', 'haiku', 'local' (Qwen3-4B),
     /// 'local8b' (Qwen3-8B). Or a litellm model ID (e.g.,
-    /// 'anthropic/claude-sonnet-4-5-20250929')
+    /// 'anthropic/claude-sonnet-5-5')
     #[arg(short, long)]
     model: Option<String>,
 

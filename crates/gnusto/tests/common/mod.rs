@@ -82,7 +82,7 @@ impl Scripted {
 
     /// A role of a session served by this script.
     pub fn llm(&self, local: bool) -> Llm {
-        Llm::new(Box::new(self.clone()), 0.7, 2048, local)
+        Llm::new(Box::new(self.clone()), Some(0.7), 2048, local)
     }
 
     /// All three roles, served by this script, as in Python (one model).

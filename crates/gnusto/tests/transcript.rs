@@ -206,7 +206,7 @@ fn replay(file: &Path) -> Counts {
             let llms = Llms {
                 interpret: script.llm(false),
                 summarize: script.llm(false),
-                hint: Llm::new(Box::new(script.clone()), 0.8, 512, false),
+                hint: Llm::new(Box::new(script.clone()), Some(0.8), 512, false),
             };
             let game_dir = repo_root().join(&game);
             let world = grue::load_dir(&game_dir).expect("game loads");

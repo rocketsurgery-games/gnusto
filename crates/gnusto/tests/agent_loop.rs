@@ -498,7 +498,7 @@ fn schema_properties_keep_the_order_the_model_fills_them_in() {
         ]
     );
     // ... and the request body of the Gemini backend keeps it.
-    let request = Llm::new(Box::new(Scripted::new()), 0.7, 2048, false)
+    let request = Llm::new(Box::new(Scripted::new()), Some(0.7), 2048, false)
         .request(&gnusto::Prompt::new("s"), true);
     let body = lm::Gemini::new("m", "k").body(&request);
     let sent = &body["generationConfig"]["responseJsonSchema"]["properties"]["actions"]["items"];
@@ -606,7 +606,7 @@ fn hint_asks_the_hint_role_with_the_state_and_recent_history() {
     let llms = Llms {
         interpret: interpret.llm(false),
         summarize: interpret.llm(false),
-        hint: Llm::new(Box::new(hint.clone()), 0.8, 512, false),
+        hint: Llm::new(Box::new(hint.clone()), Some(0.8), 512, false),
     };
     let mut s = GameSession::new(Fake::default(), llms).unwrap();
     assert_eq!(s.hint().unwrap(), "Try the door.");

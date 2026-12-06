@@ -14,15 +14,18 @@ fn resolve(arg: Option<&str>, env: &[(&str, &str)]) -> Result<ModelSetup, ModelE
 }
 
 #[test]
-fn the_default_is_sonnet_for_interpret_and_haiku_for_hints() {
+fn the_default_is_sonnet_for_interpret_and_haiku_for_hints_with_no_temperature() {
     let s = resolve(None, &[]).unwrap();
     assert_eq!(s.config.roles["interpret"], "interpret");
     assert_eq!(s.config.roles["summarize"], "interpret");
     assert_eq!(s.config.roles["hint"], "hint");
-    assert_eq!(s.interpret.temperature, 0.7);
+    assert_eq!(
+        s.interpret.temperature, None,
+        "Anthropic models reject a temperature"
+    );
     assert_eq!(s.interpret.max_tokens, 2048);
     assert!(!s.interpret.local);
-    assert_eq!(s.hint.temperature, 0.8);
+    assert_eq!(s.hint.temperature, None);
     assert_eq!(s.hint.max_tokens, 512);
     assert!(!s.hint.local);
 }
@@ -74,10 +77,13 @@ fn the_environment_sets_sampling_and_the_hint_model() {
     .unwrap();
     assert_eq!(
         (s.interpret.temperature, s.interpret.max_tokens),
-        (0.2, 4096)
+        (Some(0.2), 4096)
     );
     // The hint model keeps its own sampling.
-    assert_eq!((s.hint.temperature, s.hint.max_tokens), (0.8, 512));
+    assert_eq!((s.hint.temperature, s.hint.max_tokens), (Some(0.8), 512));
+    // Other providers keep the default temperatures.
+    let g = resolve(Some("gemini/gemini-2.5-flash"), &[]).unwrap();
+    assert_eq!(g.interpret.temperature, Some(0.7));
     assert!(matches!(
         resolve(None, &[("GRUE_LLM_TEMPERATURE", "hot")]),
         Err(ModelError::Number("GRUE_LLM_TEMPERATURE", _))

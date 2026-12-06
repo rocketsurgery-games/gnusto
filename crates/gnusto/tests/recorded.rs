@@ -32,7 +32,7 @@ fn replayed(dir: &Path) -> Llm {
         dir: dir.to_owned(),
         role: "interpret".to_owned(),
     };
-    Llm::new(Box::new(replay), 0.7, 2048, false)
+    Llm::new(Box::new(replay), Some(0.7), 2048, false)
 }
 
 #[test]

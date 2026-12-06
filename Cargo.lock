@@ -1185,7 +1185,7 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 [[package]]
 name = "lm"
 version = "0.1.0"
-source = "git+https://github.com/rocketsurgery-games/lm#2a43462e2a316b21de7c23aaadb3f9434e2b3d2e"
+source = "git+https://github.com/rocketsurgery-games/lm#3ae33a559eef214a8c16b06104363747281f5276"
 dependencies = [
  "base64 0.22.1",
  "serde",

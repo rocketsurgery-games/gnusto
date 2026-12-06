@@ -431,8 +431,8 @@ impl Prompt {
 /// One role of the session: a backend and how to call it.
 pub struct Llm {
     backend: Box<dyn Backend>,
-    /// Sampling temperature.
-    pub temperature: f32,
+    /// Sampling temperature; `None` leaves it to the service.
+    pub temperature: Option<f32>,
     /// The reply's token limit.
     pub max_tokens: u32,
     /// A local model server (Python's `api_base`): the system prompt starts
@@ -444,7 +444,12 @@ pub struct Llm {
 impl Llm {
     /// A role served by `backend`.
     #[must_use]
-    pub fn new(backend: Box<dyn Backend>, temperature: f32, max_tokens: u32, local: bool) -> Llm {
+    pub fn new(
+        backend: Box<dyn Backend>,
+        temperature: Option<f32>,
+        max_tokens: u32,
+        local: bool,
+    ) -> Llm {
         Llm {
             backend,
             temperature,
@@ -485,7 +490,7 @@ impl Llm {
             messages,
             format,
             max_tokens: Some(self.max_tokens),
-            temperature: Some(self.temperature),
+            temperature: self.temperature,
         }
     }
 

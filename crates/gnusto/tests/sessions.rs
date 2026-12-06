@@ -166,7 +166,7 @@ fn replay(fixture: &Path) -> Counts {
         let llms = Llms {
             interpret: script.llm(local),
             summarize: script.llm(local),
-            hint: Llm::new(Box::new(script.clone()), 0.8, 512, false),
+            hint: Llm::new(Box::new(script.clone()), Some(0.8), 512, false),
         };
         let rt = Runtime::new(Rc::clone(&game)).unwrap();
         let engine = RuntimeEngine::new(rt, Some(game_path.clone()));

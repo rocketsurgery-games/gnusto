@@ -98,11 +98,11 @@ By default, Gnusto uses Claude Sonnet 4.5 via the Anthropic API. You can switch 
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `GRUE_LLM_MODEL` | `anthropic/claude-sonnet-4-5-20250929` | Model ID (litellm format) |
+| `GRUE_LLM_MODEL` | `anthropic/claude-sonnet-5-5` | Model ID (litellm format) |
 | `GRUE_LLM_API_BASE` | *(none)* | API base URL for local servers |
-| `GRUE_LLM_TEMPERATURE` | `0.7` | Sampling temperature |
+| `GRUE_LLM_TEMPERATURE` | `0.7`; none for `anthropic/` models, whose current models reject one | Sampling temperature |
 | `GRUE_LLM_MAX_TOKENS` | `2048` | Max response tokens |
-| `GRUE_HINT_MODEL` | `anthropic/claude-haiku-4-5-20251001` | Model for hint generation |
+| `GRUE_HINT_MODEL` | `anthropic/claude-haiku-5-5` | Model for hint generation |
 
 ### Local models via MLX
 

@@ -31,19 +31,19 @@ use crate::llm::{Llm, Llms};
 pub const MODEL_ALIASES: [(&str, &str); 5] = [
     ("local", "openai/mlx-community/Qwen3-4B-4bit"),
     ("local8b", "openai/mlx-community/Qwen3-8B-4bit"),
-    ("sonnet", "anthropic/claude-sonnet-4-5-20250929"),
-    ("opus", "anthropic/claude-opus-4-5"),
-    ("haiku", "anthropic/claude-haiku-4-5-20251001"),
+    ("sonnet", "anthropic/claude-sonnet-5-5"),
+    ("opus", "anthropic/claude-opus-5-5"),
+    ("haiku", "anthropic/claude-haiku-5-5"),
 ];
 
 /// Where the local model server listens.
 pub const LOCAL_API_BASE: &str = "http://localhost:8800/v1";
 
 /// The model when none is chosen.
-pub const DEFAULT_MODEL: &str = "anthropic/claude-sonnet-4-5-20250929";
+pub const DEFAULT_MODEL: &str = "anthropic/claude-sonnet-5-5";
 
 /// The `/hint` model when `GRUE_HINT_MODEL` is unset.
-pub const DEFAULT_HINT_MODEL: &str = "anthropic/claude-haiku-4-5-20251001";
+pub const DEFAULT_HINT_MODEL: &str = "anthropic/claude-haiku-5-5";
 
 /// A model that cannot be mapped to a backend, or a bad setting.
 #[derive(Debug, thiserror::Error)]
@@ -62,8 +62,10 @@ pub enum ModelError {
 /// How one role samples.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sampling {
-    /// Temperature.
-    pub temperature: f32,
+    /// Temperature; `None` leaves it to the service. Anthropic's current
+    /// models reject one, so an `anthropic/` model gets `None` unless
+    /// `GRUE_LLM_TEMPERATURE` asks for one.
+    pub temperature: Option<f32>,
     /// Token limit of a reply.
     pub max_tokens: u32,
     /// Served from an API base: a local model server.
@@ -92,10 +94,11 @@ impl ModelSetup {
         env: &dyn Fn(&str) -> Option<String>,
     ) -> Result<ModelSetup, ModelError> {
         let temperature = match env("GRUE_LLM_TEMPERATURE") {
-            Some(t) => t
-                .parse::<f32>()
-                .map_err(|_| ModelError::Number("GRUE_LLM_TEMPERATURE", t))?,
-            None => 0.7,
+            Some(t) => Some(
+                t.parse::<f32>()
+                    .map_err(|_| ModelError::Number("GRUE_LLM_TEMPERATURE", t))?,
+            ),
+            None => None,
         };
         let max_tokens = match env("GRUE_LLM_MAX_TOKENS") {
             Some(t) => t
@@ -128,12 +131,12 @@ impl ModelSetup {
         Ok(ModelSetup {
             config,
             interpret: Sampling {
-                temperature,
+                temperature: temperature.or_else(|| default_temperature(&model, 0.7)),
                 max_tokens,
                 local: api_base.is_some(),
             },
             hint: Sampling {
-                temperature: 0.8,
+                temperature: default_temperature(&hint_model, 0.8),
                 max_tokens: 512,
                 local: false,
             },
@@ -169,6 +172,11 @@ impl ModelSetup {
     pub fn check(&self) -> Result<(), lm::Error> {
         self.config.backend("interpret").map(|_| ())
     }
+}
+
+/// `temperature`, except for Anthropic, whose current models reject one.
+fn default_temperature(model: &str, temperature: f32) -> Option<f32> {
+    (!model.starts_with("anthropic/")).then_some(temperature)
 }
 
 /// A role of the config, built on use.

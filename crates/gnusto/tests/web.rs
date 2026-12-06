@@ -302,7 +302,7 @@ fn web_app(case: &Json, saves: &Path, script: &Scripted, setup: Vec<String>) -> 
     let base = session_factory(game_dir.clone(), move || Llms {
         interpret: script.llm(false),
         summarize: script.llm(false),
-        hint: Llm::new(Box::new(script.clone()), 0.8, 512, false),
+        hint: Llm::new(Box::new(script.clone()), Some(0.8), 512, false),
     });
     let pending = Arc::new(Mutex::new(setup));
     WebApp {
