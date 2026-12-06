@@ -8,6 +8,7 @@ created: '2026-12-02T03:20:38Z'
 parent: gnusto-6d07
 tags:
 - rust
+needs: human
 ---
 
 gnusto uses `litellm` for two calls (strict JSON-schema structured output, and plain chat) and filfre uses `google-genai` for one image call. The existing `lm` crate (`~/src/rs/somation/crates/lm`: blocking, OpenAI-compatible and Gemini backends, structured output, record/replay) covers most of it.
@@ -17,3 +18,17 @@ gnusto uses `litellm` for two calls (strict JSON-schema structured output, and p
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T02:29:50Z
+
+*rust-port-planner · kind: ask · needs: human*
+
+asked: needs human
+
+How should gnusto depend on `lm`? It lives in somation's workspace (`crates/lm`).
+
+- A. **Git dependency on somation:** `lm = { git = "https://github.com/rocketsurgery-games/somation", branch = "main" }`. Cargo builds only `lm`. No new repo. Every `lm` change is a somation commit.
+- B. **Extract `lm` into its own repo,** the way `toque` came out of yaks. Somation and gnusto both depend on it by git. It's a cleaner shared-crate story as more projects use it, at the cost of one more repo.
+- C. A path dependency on a sibling checkout. Ruled out: it breaks on any machine without that checkout, and this thread moves between machines.
+
+Lean: **B**. You said one reason for the port is sharing crates across projects, and `lm` already says "this crate knows nothing about Somation". Until you decide, the extensions land on a somation branch (`lm-for-gnusto`), and gnusto uses a git dependency on that branch.
