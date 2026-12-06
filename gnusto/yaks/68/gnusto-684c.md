@@ -23,3 +23,9 @@ Fix on `main` (Python harness): definition order and `""`. Then drop the normali
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T04:22:10Z
+
+*rust-port-planner*
+
+Claim: worker `fixes-2`: Python on `main`, then drop the fixture normalization on `rust-port`. Judge: coordinator.
