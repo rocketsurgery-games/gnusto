@@ -43,3 +43,16 @@ Decision: `--load` loads only the game, as Python does (`load_game(runtime, slot
 Decision: the Rust save writes a turn's `:room` as an entity (`:room @cell`), as Python's save does (a string starting with `@` prints as an entity); `grue::turn_map` writes it as a string, so `memory.rs` builds the map itself rather than editing the `grue` crate; loading accepts either. The transcript test compares the save files byte for byte, which is how this showed. Follow-up: fix `grue::turn_map` and use it.
 Decision: `render_block_to_text` (commands.py) is private-by-duplication with whatever tui-1 ports for the terminal; it lives in `transcript.rs` as `pub` so the two can be unified at merge.
 Decision: the web server's save/load now go through `memory::{save_session, load_session}` (one place for the turn <-> save-map conversion).
+
+#### 2026-12-06T16:42:37Z
+
+*web-1*
+
+Summary (web-1): transcript tool = `gnusto::transcript` + `examples/make_transcript.rs` (flags -c, --save, --load, -o, as make_transcript.py; plus --model), `gnusto::memory`, scripts/transcript_fixtures.py + tests/transcript.rs wired into scripts/check; play-grue skill updated.
+
+Evidence:
+- `scripts/check` green (exit 0; last line "trace_conformance: ok") on the commit's tree.
+- Transcript conformance (Python's real make_transcript.main, litellm stubbed, vs the Rust tool with a scripted lm backend that must be sent each request as Python's): 15 scenarios, 23 runs, 205 model prompts, 36,204 transcript characters identical; transcript text, stdout ("Wrote transcript to ... [END: dead]"), `-o` file and the save files byte for byte. Per game (scenarios/runs/prompts/chars): lurkinghorror 4/6/49/19,726; mini 3/5/58/3,221; testgame 4/6/41/6,506; zork1 4/6/57/6,751. Scenarios: built-in walkthrough to stdout; 24-command file with comments and summaries to `-o`; three segments through --save/--load; an ending mid-batch. Web conformance unchanged after the memory refactor (19 sessions, 180 HTTP, 858 frames, 177 prompts); a new Rust test checks save + load bring back the agent's turns.
+- Live: `make_transcript games/lurkinghorror -c cmds.txt --model gemini/gemini-2.5-flash --save smoke -o t.md`, then `--load smoke` (continuation, no header) both ran; gnusto-7107 visible in the output ("You can't go that way.").
+
+Not done / follow-ups: `grue::turn_map` should write the room as an entity (Python does) and memory.rs use it; `--load` could restore the agent's memory (Python does not); unify `render_block_to_text` with tui-1's commands port.
