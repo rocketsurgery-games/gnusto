@@ -29,15 +29,6 @@ Scenarios, per game:
 
 After the steps of a scenario with examinable things, ``examine`` probes run on
 what is visible (to reach the examine-focus rule), and a ``look`` is taken.
-
-Two things in Python are unstable or broken and are normalised here, so the
-fixtures are deterministic (the Rust crate does the normalised thing):
-
-* ``get_game_state`` builds the inventory from a ``set``, whose order depends on
-  the process's hash seed: the inventory is taken in definition order.
-* ``get_object_description`` returns ``None`` for an object with no
-  ``:description``, which the context prints as ``None`` and which crashes
-  ``KnowledgeGraph.search``: it is taken as ``""``.
 """
 
 from __future__ import annotations
@@ -53,7 +44,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 os.chdir(ROOT)
 
-import gnusto.state as gstate  # noqa: E402
 from grue import load_grue  # noqa: E402
 from grue.repl import ReplEvaluator  # noqa: E402
 from grue.runtime import GrueRuntime  # noqa: E402
@@ -69,34 +59,6 @@ from gnusto.web import block_to_dict  # noqa: E402
 FIXTURES = ROOT / "crates/gnusto/tests/fixtures"
 MAX_WAIT = 10  # `(wait N)` becomes at most this many wait steps
 MAX_PROBES = 3  # examine probes per scenario
-
-
-# --- normalisation of unstable Python ----------------------------------------
-
-
-class _OrderedSet(dict):
-    """A `set` that keeps insertion order, for the state module's inventory."""
-
-    def __init__(self, items=()):
-        super().__init__((i, None) for i in items)
-
-    def add(self, item):
-        self[item] = None
-
-    def __or__(self, other):
-        return _OrderedSet([*self, *other])
-
-
-gstate.set = _OrderedSet  # shadows the builtin inside gnusto.state only
-
-_orig_description = GrueRuntime.get_object_description
-
-
-def _description(self, obj_name):
-    return _orig_description(self, obj_name) or ""
-
-
-GrueRuntime.get_object_description = _description
 
 
 # --- engine error text ----------------------------------------------------------
