@@ -819,9 +819,9 @@ class GrueRuntime:
         return room.description
 
     def get_object_description(self, obj_name: str) -> str:
-        """Get an object's short description (name)."""
+        """Get an object's short description (name); "" if it has none."""
         obj = self.world.objects.get(obj_name)
-        if obj:
+        if obj and obj.description is not None:
             return obj.description
         return ""
 
