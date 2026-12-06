@@ -22,3 +22,9 @@ Fix (Rust, `frotz-explore`): defeat and victory states are terminal, with no out
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T04:22:12Z
+
+*rust-port-planner*
+
+Claim: worker `kernel-2` on `rust-port` (`crates/frotz-explore`), arc 4755 → cd92. Judge: coordinator.
