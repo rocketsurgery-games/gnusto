@@ -69,3 +69,9 @@ moved: shaving -> shorn
 *fixes-2 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-06T04:43:59Z
+
+*rust-port-planner*
+
+Landed (coordinator): `origin/main` fast-forwarded to commit:478ff91 and `origin/rust-port` to commit:e02410f (via merge a39d879). Re-verified from the pushed branches: pytest 1476 passed / 6 skipped, grue-test 720; `scripts/check` exit 0 with traces byte-identical and harness counts unchanged (63420 / 20781 / 450 / 210). The `None` fix lives in `GrueRuntime.get_object_description`, which is the right place.
