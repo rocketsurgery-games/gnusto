@@ -1,0 +1,56 @@
+
+Grue REPL - Execute Grue S-expressions directly.
+
+This REPL accepts raw Grue syntax for precise game logic validation.
+No natural language parsing - just S-expressions.
+
+Meta:
+    (look)                    - Describe current location
+    (inventory)               - Show player inventory
+    (state)                   - Show full game state
+    (exits)                   - Show available exits
+    (queues)                  - Show the live event queue with countdowns
+    (save [slot])             - Save game state (default slot: "default")
+    (load [slot])             - Load a saved game state
+    (saves)                   - List saved games
+    (reset)                   - Reset to initial state
+    (help)                    - Show this help
+    (quit)                    - Exit REPL
+
+Game Actions (what the gameplay agent uses):
+    (do TARGET :verb)                     - Perform action on target
+    (do TARGET :verb ARG1 ARG2 ...)       - Action with arguments
+    (go DIRECTION)                        - Move in direction
+    (wait)                                - Pass time, process events
+    (wait N) / (advance N)                - Pass N turns (timed/event mechanics)
+
+Examples:
+    (do @door :open)                      - Open the door
+    (do @door :unlock @key)               - Unlock door with key
+    (do @hacker :give @food)              - Give food to hacker
+    (do @hacker :ask-about @keys)         - Ask hacker about keys
+
+Queries (return values):
+    (loc OBJ)                             - Object location
+    (:prop OBJ)                           - Get property (keyword-as-function)
+    (visible? OBJ)                        - Is object visible
+    (held? OBJ)                           - Is object held
+    (here? OBJ)                           - Is object here
+    (contents CONTAINER)                  - Get contents of container
+    (visible)                             - Get visible objects
+    (exits)                               - Get exits as map
+    (room-description)                    - Get current room description
+
+Debug Effects (direct state mutation for testing/debugging):
+    (move OBJ DEST)                       - Move object to location
+    (set OBJ :prop VAL)                   - Set object property
+    (inc OBJ :prop)                       - Increment property by 1
+    (inc OBJ :prop N)                     - Increment property by N
+    (queue @EVENT [N])                    - Queue an event
+    (dequeue @EVENT)                      - Dequeue an event
+    (take OBJ)                            - Move object to player inventory
+    (dec ...), (set-in ...), (expose ...) - As in docs/grue.md
+
+Usage:
+    grue-repl game.grue
+    grue-repl examples/outside-door.grue

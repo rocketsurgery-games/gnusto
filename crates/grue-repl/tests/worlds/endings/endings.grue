@@ -1,0 +1,20 @@
+; A world for the REPL's end-of-game messages: a victory that carries a context of every kind
+; of form, and two losing conditions. `scripts/repl_fixtures.py` plays it under Python's
+; `grue-repl` and the `grue-repl` session test replays the session under the Rust one.
+(world :name "Endings" :description "Win, or lose, or both." :player @me)
+
+(victory :when (held? @prize)
+  :context {:message "You win!" :score 10 :done true :nothing nil :tag :won
+            :items '(a b) :call (+ 1 2) :quote "tab\there"})
+
+(defeat death :when (:dead @me) :context {:message "You have died."})
+(defeat hunger :when (> (:hunger @me) 2))
+
+(room @start :description "The start." :properties (:lit true)
+  :exits ((east :to @end)))
+(room @end :description "The end." :properties (:lit true)
+  :exits ((west :to @start)))
+
+(object @me :location @start :properties (:dead false :hunger 0 :score 0 :moves 0))
+(object @prize :location @end :description "a prize"
+  :behaviors (:take (fn () (effects (move @prize @me) (success "Got it.")))))

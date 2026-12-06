@@ -11,11 +11,13 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+chrono = { version = "0.4", default-features = false }
 clap = { version = "4", features = ["derive"] }
 imbl = "7"
 indexmap = "2"
 lasso = "0.7"
 rustc-hash = "2"
+rustyline = { version = "19", default-features = false }
 serde_json = "1"
 sha2 = "0.10"
 stacker = "0.1"

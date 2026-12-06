@@ -31,6 +31,10 @@ uv run python scripts/frotz_analysis_fixtures.py
 # game; the `gnusto` conformance test replays the same steps through the Rust crate and diffs.
 uv run python scripts/harness_fixtures.py
 
+# Python's `grue-repl` on scripted sessions (every command, effects, errors, save/load in a
+# temporary HOME); the `grue-repl` `session` test diffs the Rust binary's stdout against them.
+uv run python scripts/repl_fixtures.py
+
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace

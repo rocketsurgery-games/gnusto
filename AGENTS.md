@@ -181,6 +181,10 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   `crates/gnusto/tests/fixtures/` (state, context string, blocks as `block_to_dict` JSON, LLM
   text, knowledge-graph answers per step) that the `gnusto` conformance test replays. Engine
   error wording is masked there (conformance compares error kinds).
+  `scripts/repl_fixtures.py` runs Python's `grue-repl` on scripted sessions (stdin from a file,
+  a temporary `HOME` holding the saves) and writes the gitignored `crates/grue-repl/tests/fixtures/`;
+  the `grue-repl` `session` test runs the Rust binary on the same stdin and requires identical
+  stdout. Only the temporary `HOME` and save timestamps are scrubbed (see the script).
 - **Crates** (`crates/`):
   - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
   - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)
@@ -188,7 +192,8 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   - `grue-test`: test DSL runner, trace writer, `grue-test` bin (the `grue-test` CLI is the same as
     Python's; `crates/grue-test/tests/fixtures/` holds an edge-case world that the conformance
     gate runs too, and that `grue-test` discovery skips)
-  - `grue-repl`: the REPL
+  - `grue-repl`: the REPL (`grue-repl GAME`; `rustyline` on a terminal, Python's plain `grue> `
+    prompt text otherwise)
   - `frotz-explore`: the exact state-graph kernel, differential harness and corpus, and the gated room-graph
     reachability core (petgraph); `scripts/frotz_fixtures.py` writes Python's answer keys for its conformance test
   - `frotz-analysis`: frotz's effect analysis (`effects.py`, matched exhaustively against
