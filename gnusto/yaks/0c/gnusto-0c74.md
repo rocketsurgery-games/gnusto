@@ -60,3 +60,9 @@ moved: shaving -> shorn
 *filfre-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-06T15:23:22Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:ab6184a into `rust-port` as 39d1811. Resolved the `AGENTS.md` and `Cargo.lock` conflicts, keeping both sides. `scripts/check` exit 0, traces byte-identical. Pushed.
