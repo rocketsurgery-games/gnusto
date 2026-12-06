@@ -30,3 +30,9 @@ Done. Zork I: 122 commands, LH terminal: 129 commands (phase 7 of 15), LH web: 1
 *play-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKO5YJIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: shaving -> shorn
+
+#### 2026-12-06T18:26:19Z
+
+*rust-port-planner*
+
+Landed (coordinator): docs/playthroughs merged into rust-port as dd768d3 (docs only, so no gate run).
