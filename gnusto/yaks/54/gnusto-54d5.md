@@ -19,3 +19,9 @@ Port `web.py` to `axum` + `tower-http`: `/`, `/game/theme.css`, `/assets/*`, sta
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T15:23:47Z
+
+*rust-port-planner*
+
+Claim: worker `web-1`, from `origin/rust-port` (221e4d1), arc 54d5 → ebf9. Evidence: WebSocket message sequence identical to Python for scripted sessions (`test_web` ported), the Svelte UI checked in a browser against the Rust server, and the transcript tool output identical. Judge: coordinator.
