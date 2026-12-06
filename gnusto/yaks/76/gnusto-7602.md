@@ -66,3 +66,9 @@ moved: shaving -> shorn
 *repl-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-06T04:04:20Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:6c3c01f into `rust-port` as eb4d344, after cli-1's and harness-1's merges. Resolved keep-both conflicts in `.gitignore` and `AGENTS.md`. Re-ran `scripts/check` on the Mac: exit 0, traces byte-identical. REPL conformance: 11 sessions, 1564 lines identical. Pushed to `origin/rust-port`.
