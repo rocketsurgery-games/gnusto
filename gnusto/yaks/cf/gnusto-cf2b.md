@@ -40,3 +40,33 @@ Found on the first live Anthropic run: the default Sonnet 4.5 was retired on 202
 *rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-be5e · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T18:30:54Z
+
+*cutover-1*
+
+Decision: inventory before deleting (cutover-1, from rust-port dd768d3). Nothing a developer uses lacks a Rust counterpart, so no `yaks ask`.
+
+Python packages (`src/`, all deleted with `pyproject.toml`/`uv.lock`):
+- `grue` (`sexpr`, `forms`, `expr`, `runtime`, `effects`, `values`, `gmap`, `errors`, `save`, `parser`) -> `crates/grue-syntax` + `crates/grue`
+- `grue/builtins.grue` -> NOT deleted. `crates/grue/src/load.rs` `include_str!`s it from `src/grue/`, so it moves to `crates/grue/src/builtins.grue`.
+- `grue.test` (`grue-test`) -> `crates/grue-test`
+- `grue.repl` (`grue-repl`) -> `crates/grue-repl`
+- `grue.{lint,reduce,mapgraph,render}` -> `crates/grue-analysis`
+- `grue.converter` + `zil` (`zilch`) -> `crates/zilch`
+- `frotz.{cli,effects,backward}` -> `crates/frotz`, `crates/frotz-analysis`; `frotz.{kernel,differential,reachability}` -> `crates/frotz-explore`
+- `frotz.{explorer,domains,state}` -> deliberately not ported (docs/frotz.md): `frotz reach`/`analyze` run on the Rust exact kernel instead. Their pytest suites (`test_domains`, `test_state`) go with them.
+- `filfre` -> `crates/filfre`
+- `gnusto.*` (agent, llm, knowledge, state, commands, tui, terminal_images, render, web) -> `crates/gnusto` (web UI assets in `crates/gnusto/webui`). Accepted as not ported: `--llm-narration`, web `/eval`, web `--debug`.
+
+Scripts:
+- `make_transcript.py` -> `crates/gnusto/examples/make_transcript.rs` (the play-grue skill and its walkthrough files must be re-pointed)
+- `frotz_timing.py` -> `crates/frotz-explore/examples/time_explore.rs`
+- `dump_world.py`, `sexpr_fixtures.py`, `save_fixtures.py`, `zilch_fixtures.py`, `analysis_fixtures.py`, `frotz_fixtures.py`, `frotz_analysis_fixtures.py`, `harness_fixtures.py`, `agent_fixtures.py`, `web_fixtures.py`, `transcript_fixtures.py`, `tui_fixtures.py`, `repl_fixtures.py`, `filfre_fixtures.py`, `trace_conformance.sh` -> comparison-only (they write gitignored fixtures that the Rust `*conformance*`/comparison tests diff against, or diff Python `grue-test --trace` against Rust). Deleted, with those Rust tests and their `.gitignore` entries.
+- `scripts/check` is kept, Rust only.
+
+Tests:
+- `tests/**.py` pytest suites: the Rust crates carry ports (headers say "port of tests/..."); deleted. Exceptions noted: `test_domains`/`test_state` (frotz explorer, not ported, see above).
+- `tests/conformance/{eval.grue,fixtures/,README.md}` is data, not Python-derived: the expectations are in `eval.grue` itself and `crates/grue/tests/conformance.rs` is the driver. Kept, moved to `crates/grue/tests/conformance/`. Only `test_eval_table.py` is deleted.
+
+Not touched: `experiments/` (archived art-research scripts; two of them import the deleted `grue.render` / `filfre.cli`). Will add a note in `experiments/README.md` and file a follow-up yak.
