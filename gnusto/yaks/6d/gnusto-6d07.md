@@ -254,3 +254,21 @@ Batch 8 (base 8e0cc9f / 21bf66a):
 - `repl-1`: [gnusto-7602](/gnusto/yaks/76/gnusto-7602.md)
 - `harness-1`: [gnusto-375f](/gnusto/yaks/37/gnusto-375f.md)
 - `fixes-1`: [gnusto-17dd](/gnusto/yaks/17/gnusto-17dd.md) and [gnusto-21cf](/gnusto/yaks/21/gnusto-21cf.md)
+
+#### 2026-12-06T02:30:27Z
+
+*rust-port-planner*
+
+**Machine hop, and what it cost.** The thread moved to Joel's Mac. Local git history does not follow a Delta thread between machines; only replicated worktree files and pushed refs do. What each machine has:
+
+- **Mac:** the old Delta clone (`…/delta/worktrees/q73zmx8qy6r6/gnusto`) has full history up to `main` 7160c85 and `rust-port` e45c131, plus fc3caac.
+- **Linux desktop only:** everything landed there. That is `main` 21bf66a → 3a672d3 and `rust-port` b6fc63d → fe4183a: align-1, explore-1, static-1, fixes-1, cli-1 and harness-1. repl-1's commit, still unreported, is also there.
+
+Done from the Mac (Joel authorized aggressive pushing):
+
+- pushed `origin/main` 6fe66d7 → 7160c85 (all the Python port prep)
+- pushed `origin/rust-port` = e45c131
+
+Every Mac-era ancestor of the Linux branches is now on GitHub, so the Linux clone can fetch `origin`, which fills its shallow history, and push `main` (3a672d3) and `rust-port` (fe4183a) as fast-forwards. That needs a turn on the Linux desktop.
+
+**Policy from here:** after every landing, push `main` and `rust-port` to `origin`, and brief workers to branch from `origin`, not from a local ref.
