@@ -65,3 +65,9 @@ moved: shaving -> shorn
 *kernel-2 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-06T15:23:25Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged `wip/kernel-2` (commit:56cc53b, commit:1c297b6) into `rust-port` as 221e4d1. Clean merge. `scripts/check` exit 0, answer keys 12 games (4 pinned as Rust-only divergences) × 2 renderings. Pushed.
