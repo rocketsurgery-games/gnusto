@@ -34,6 +34,11 @@ uv run python scripts/harness_fixtures.py
 # scripted multi-turn sessions of every game: every model request byte for byte, the blocks
 # emitted, the memory; the `gnusto` `sessions` test replays them through the Rust `GameSession`.
 uv run python scripts/agent_fixtures.py
+# Python's FastAPI web app (`gnusto.web`, through Starlette's TestClient, only the model stubbed):
+# HTTP responses and scripted WebSocket sessions on every game, every frame recorded; the `gnusto`
+# `web` test drives the axum app with the same requests and model replies and diffs. After
+# agent_fixtures.py (shares its stubbed model and plans).
+uv run python scripts/web_fixtures.py
 
 # Python's `grue-repl` on scripted sessions (every command, effects, errors, save/load in a
 # temporary HOME); the `grue-repl` `session` test diffs the Rust binary's stdout against them.

@@ -187,6 +187,11 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   memory); the `gnusto` `sessions` test replays them through the Rust `GameSession` with a scripted
   backend that requires each request to equal Python's byte for byte (engine error wording masked;
   an empty message is sent as `(no output)`).
+  `scripts/web_fixtures.py` then drives Python's FastAPI app (`gnusto.web`, Starlette's `TestClient`,
+  the model stubbed) through HTTP requests and scripted WebSocket sessions on every game and writes the
+  gitignored `crates/gnusto/tests/web-fixtures/` (every response, every text frame); the `gnusto` `web`
+  test replays them against the axum app and requires identical frames (saves directory, save timestamps and
+  engine error wording masked).
   `scripts/repl_fixtures.py` runs Python's `grue-repl` on scripted sessions (stdin from a file,
   a temporary `HOME` holding the saves) and writes the gitignored `crates/grue-repl/tests/fixtures/`;
   the `grue-repl` `session` test runs the Rust binary on the same stdin and requires identical

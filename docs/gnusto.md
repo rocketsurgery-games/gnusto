@@ -352,6 +352,34 @@ text blocks); `GRUE_LLM_TEMPERATURE` and `GRUE_LLM_MAX_TOKENS` also apply with `
 `gemini/` and `openai/` model ids are driven. `cargo run -p gnusto --example play -- games/testgame` plays
 a game on stdin and stdout.
 
+## The web server
+
+`gnusto::web` (`crates/gnusto/src/web/`) is `web.py` on `axum` and `tower-http`: the Svelte UI
+(`src/gnusto/webui`, built with `npm ci && npm run build` into the gitignored `dist/`) is served unchanged,
+so the protocol is Python's byte for byte (`json.dumps` layout, ASCII escapes, key order). HTTP: `/` is
+`dist/index.html` (a JSON hint if the UI is not built), `/game/theme.css` is the game's `theme.css` (an empty
+`200` if it has none), `/assets/*` is the game's `assets/`, and everything else is `dist/`. `WS /ws` takes
+`command`, `get-state`, `get-kg`, `list-saves`, `save` and `load`, and sends `theme`, `scene_context`,
+`blocks`, `turn_complete`, `clear`, `quit`, `state_update`, `state-context`, `kg-context`, `saves-list`,
+`save-result` and `load-result`. A turn is: blocks as the agent produces them, `scene_context`, then a
+`room_enter` block (the room changed) or a `state_update`, then `turn_complete`.
+
+Each connection plays its own game: one `spawn_blocking` task owns the `GameSession` (a `Runtime` is not
+`Send`), reads the client's messages from one channel and writes the replies to another. `web::serve(game_dir,
+options)` runs it (`cargo run -p gnusto --example serve -- games/lurkinghorror --model gemini/gemini-2.5-flash`);
+`web::router(WebApp)` is the same application without a socket, which is what the tests drive.
+
+`scripts/web_fixtures.py` drives Python's FastAPI app (Starlette's `TestClient`, `litellm.completion`
+stubbed, as in `agent_fixtures.py`) through HTTP requests and scripted sessions on every game (every client
+message and slash command, a walkthrough, the agent specials, an ending) and records each response and each
+text frame. `crates/gnusto/tests/web.rs` replays them against the axum app over a real socket with a scripted
+model that must be sent the same requests, and the frames must be identical. Normalised: the saves directory,
+save timestamps and order (a second's resolution), and the engine's error wording.
+
+Not ported: `/eval` (answers with an error block), and `--debug` streaming (`on_debug` blocks; the Rust
+agent does not report its actions yet). Python's `TestClient` never sees a close after `quit`; the Rust
+server sends a normal close (1000) when the game thread ends.
+
 # Open questions
 
 ## Result context
