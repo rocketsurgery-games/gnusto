@@ -31,3 +31,5 @@ Claim: worker `web-1`, from `origin/rust-port` (221e4d1), arc 54d5 → ebf9. Evi
 *web-1*
 
 start: Sun Dec  6 15:26:42 UTC 2026; toplevel /Users/joel/Library/Application Support/delta/worktrees/4a78f299b5r9/gnusto; branch wip/web-1 @ 221e4d1
+
+![gnusto-web-1-lurkinghorror-gemini](gnusto-54d5/gnusto-web-1-lurkinghorror-gemini.png)
