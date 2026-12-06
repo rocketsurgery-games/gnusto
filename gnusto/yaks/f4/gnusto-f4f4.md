@@ -28,3 +28,9 @@ Done when every `grue-test` test passes under Rust with traces identical to Pyth
 *rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-4ef2 · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T18:55:12Z
+
+*rust-port-planner*
+
+Ported and merged to main (88acf24) in the cutover. Open children are post-port follow-ups.
