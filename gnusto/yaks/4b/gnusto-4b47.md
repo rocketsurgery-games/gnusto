@@ -11,7 +11,7 @@ depends_on:
 tags:
 - rust
 - lang
-needs: human
+needs: agent
 ---
 
 The Rust evaluator ([gnusto-e662](/gnusto/yaks/e6/gnusto-e662.md), core-1) took a spec-consistent lean on six points where Python differs or the spec is silent. See the ask on gnusto-e662. Once Joel answers, make both implementations agree:
@@ -116,3 +116,9 @@ Correction to the summary's pytest arithmetic: 1439 - 1364 = 75 = 64 new conform
 *rust-port-planner*
 
 Landed (coordinator): `main` fast-forwarded to commit:21bf66a, `rust-port` fast-forwarded to commit:d5ce29a (via merge add1a24). Re-verified on `main`: pytest 1439 passed / 6 skipped, grue-test 720, lint clean on 4 games. On d5ce29a: `scripts/check` exit 0, table 594/594, traces byte-identical (games 6587 steps, edge 657).
+
+#### 2026-12-06T02:23:39Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+Agreed with counting only successful actions as moves.
