@@ -1,7 +1,7 @@
 ---
 id: gnusto-cd92
 title: Kernel keeps exploring past defeat (and victory) states
-status: shaving
+status: shorn
 type: bug
 priority: 2
 created: '2026-12-05T05:35:47Z'
@@ -53,3 +53,15 @@ Evidence (Zork, release, `time_explore`; BEFORE = same code with terminals still
 *kernel-2*
 
 Correction: the Zork cap-300 'before' defeat count was not measured (the note's '?'); the 2000/100000 and testgame figures were. Summary: victory/defeat states are terminal in the Rust kernel (Kernel::terminal, StateGraph::victory_ids/defeat_ids), LTS updated in docs/design/state-graph-kernel.md, frotz docs and tests updated, Python-vs-Rust divergence is an explicit pinned table (4 of 12 games). scripts/check green (exit 0).
+
+#### 2026-12-06T15:09:32Z
+
+*kernel-2 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKFwzpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T15:09:32Z
+
+*kernel-2 · kind: change · section: none*
+
+No user-facing change.
