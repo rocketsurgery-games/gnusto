@@ -45,7 +45,7 @@ from .render import (
 from .state import get_game_state
 
 # Path to the built web UI
-WEBUI_DIR = Path(__file__).parent / "webui" / "dist"
+WEBUI_DIR = Path(__file__).resolve().parents[2] / "crates" / "gnusto" / "webui" / "dist"
 
 
 def _intent(block: NarrativeBlock) -> dict[str, Any]:
@@ -366,7 +366,7 @@ def create_app(
         index_path = WEBUI_DIR / "index.html"
         if index_path.exists():
             return FileResponse(index_path)
-        return {"error": "Web UI not built. Run: cd src/gnusto/webui && npm run build"}
+        return {"error": "Web UI not built. Run: cd crates/gnusto/webui && npm run build"}
 
     # Per-game THEME chrome (gnusto-4ac5.9): a game may ship a theme.css in its
     # dir to override non-colour presentation (fonts/SFX lettering, panel chrome)

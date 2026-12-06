@@ -60,7 +60,7 @@ The LLM player: agent loop, model interface, knowledge/state tracking, and rende
 - Code: [`src/gnusto/`](src/gnusto/)
 - UI modes ([`docs/ui.md`](docs/ui.md)):
   - **Terminal** ✅ — Rich-formatted TUI, pipe-friendly (default)
-  - **Web** 🚧 — Svelte + Vite UI with scene art and a structured room view ([`src/gnusto/webui/`](src/gnusto/webui/)) — pictured above
+  - **Web** 🚧 — Svelte + Vite UI with scene art and a structured room view ([`crates/gnusto/webui/`](crates/gnusto/webui/)) — pictured above
   - **Voice** 🔮 — planned
 - Model experimentation (small/local models, fine-tuning) is ongoing — see the
   [Roadmap](#roadmap).
@@ -172,10 +172,11 @@ filfre generate --prompt "A troll under a bridge" -o troll.png
 ```
 src/
   grue/          # Grue language: parser, runtime, REPL, converter, save
-  gnusto/        # LLM player: agent, llm, state, render + webui/ (Svelte)
+  gnusto/        # LLM player: agent, llm, state, render
   frotz/         # Static analysis (reach/analyze + planned tooling)
   filfre/        # Scene illustration (NanoBanana / Gemini)
   zil/           # ZIL tokenizer/parser/AST for the conversion stack
+crates/          # Rust port; crates/gnusto/webui is the Svelte web UI
 games/           # Game worlds + ZIL sources (lurkinghorror is the lead)
 experiments/     # Art composition/layout + art-sourcing research
 docs/            # Language reference, tool docs, design notes
@@ -190,7 +191,7 @@ uv run python -m pytest tests/      # Python unit tests
 grue-test games/lurkinghorror/ -v   # Grue game tests
 
 # Web UI (Svelte + Vite + TypeScript)
-cd src/gnusto/webui
+cd crates/gnusto/webui
 npm install
 npm run dev                         # hot-reload dev server (proxies to the Python backend)
 npm run build                       # production build

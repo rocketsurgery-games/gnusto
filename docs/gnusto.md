@@ -410,7 +410,7 @@ Python's `_debug_log` lines for summaries and the iteration cap.
 ## The web server
 
 `gnusto::web` (`crates/gnusto/src/web/`) is `web.py` on `axum` and `tower-http`: the Svelte UI
-(`src/gnusto/webui`, built with `npm ci && npm run build` into the gitignored `dist/`) is served unchanged,
+(`crates/gnusto/webui`, built with `npm ci && npm run build` into the gitignored `dist/`) is served unchanged,
 so the protocol is Python's byte for byte (`json.dumps` layout, ASCII escapes, key order). HTTP: `/` is
 `dist/index.html` (a JSON hint if the UI is not built), `/game/theme.css` is the game's `theme.css` (an empty
 `200` if it has none), `/assets/*` is the game's `assets/`, and everything else is `dist/`. `WS /ws` takes

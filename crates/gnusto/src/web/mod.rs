@@ -1,6 +1,6 @@
 //! The web server: the Svelte UI's HTTP routes and `/ws` protocol.
 //!
-//! A port of `src/gnusto/web.py`. The UI (`src/gnusto/webui`) is not ported
+//! A port of `src/gnusto/web.py`. The UI (`crates/gnusto/webui`) is not ported
 //! and is served unchanged, so the wire format is Python's byte for byte:
 //!
 //! * `GET /` is the built UI's `index.html`; `/game/theme.css` is the game's
@@ -47,7 +47,7 @@ pub type SessionFactory = Arc<dyn Fn() -> Result<GameSession<RuntimeEngine>, Str
 pub struct WebApp {
     /// The game's directory: its `theme.css` and `assets/`.
     pub game_dir: PathBuf,
-    /// The built UI (`src/gnusto/webui/dist`), if there is one.
+    /// The built UI (`crates/gnusto/webui/dist`), if there is one.
     pub webui_dir: Option<PathBuf>,
     /// Where `save` and `list-saves` look (`~/.gnusto/saves` by default).
     pub saves_root: PathBuf,
@@ -104,7 +104,7 @@ async fn index(State(app): State<Arc<WebApp>>) -> Response {
         Some(body) => text_response("text/html; charset=utf-8", body),
         None => json_response(
             StatusCode::OK,
-            r#"{"error":"Web UI not built. Run: cd src/gnusto/webui && npm run build"}"#,
+            r#"{"error":"Web UI not built. Run: cd crates/gnusto/webui && npm run build"}"#,
         ),
     }
 }
@@ -267,7 +267,7 @@ impl Default for ServeOptions {
 /// The UI as `npm run build` leaves it, relative to a checkout of this repo.
 #[must_use]
 pub fn default_webui_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src/gnusto/webui/dist")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("webui/dist")
 }
 
 /// Serves `game_dir` over HTTP and WebSocket until interrupted.
