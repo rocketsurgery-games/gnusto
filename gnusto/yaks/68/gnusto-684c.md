@@ -29,3 +29,10 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `fixes-2`: Python on `main`, then drop the fixture normalization on `rust-port`. Judge: coordinator.
+
+#### 2026-12-06T04:25:21Z
+
+*fixes-2*
+
+Start: 2026-12-06T04:25Z (date -u), toplevel /Users/joel/Library/Application Support/delta/worktrees/2vceqj7t8ehr/gnusto
+Friction: my first terminal calls ran in the somation worktree (the thread's first worktree) and briefly checked out a local wip/fixes-2-main there. Reverted: somation is back on main (a265658), the stray branch was deleted. Nothing was pushed or committed there.
