@@ -1,7 +1,7 @@
 ---
 id: gnusto-54d5
 title: 'gnusto: axum web server, protocol-compatible with the Svelte UI'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:41Z'
@@ -61,3 +61,15 @@ Evidence:
 - Manual: Svelte UI built (`npm ci && npm run build`), `cargo run -p gnusto --example serve -- games/lurkinghorror --model gemini/gemini-2.5-flash`, driven in headless Chrome with Playwright (scratch venv): theme, art and sidebar render, "look around" and "wait a moment" work. Screenshot attached (gnusto-web-1-lurkinghorror-gemini.png, also /tmp). gnusto-7107 seen: "go south" answers "You can't go that way." and "examine the hacker" shows the room (Gemini drops direction/target); the `play` example behaves the same, so the web layer is not at fault. No room change was reachable with Gemini, so room_enter in the browser is covered by the fixtures only.
 
 Not done: `/eval` (error block) and `--debug` streaming (no debug callback in the Rust agent); both noted in docs/gnusto.md. The slash-command logic is private to web/session.rs; unify with tui-1's commands when merged.
+
+#### 2026-12-06T16:30:15Z
+
+*web-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKJlPJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T16:30:15Z
+
+*web-1 · kind: change · section: none*
+
+No user-facing change.
