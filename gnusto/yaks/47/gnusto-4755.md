@@ -28,3 +28,12 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `kernel-2` on `rust-port` (`crates/frotz-explore`), arc 4755 → cd92. Judge: coordinator.
+
+#### 2026-12-06T04:27:21Z
+
+*kernel-2*
+
+Started: Sun Dec  6 04:27:21 UTC 2026 · toplevel: /Users/joel/Library/Application Support/delta/worktrees/yn63q1841dmr/gnusto · branch wip/kernel-2 from origin/rust-port eb4d344 · kernel-2
+
+Baseline (eb4d344, release build, cargo run --example time_explore): corpus mini 20, sealed 2, combo 2, twoarg 8, counter 5, oneway 3, oneway_ok 12, independent 4; games/mini 20 (finishes); testgame cap 2000 -> 2000 hit_limit; zork1 cap 2000 -> 2000 hit_limit; zork1 cap 100000 -> 100000 hit_limit; lurkinghorror cap 300 -> 300.
+Plan: fingerprint queue in firing order (no sort); new Rust-only corpus game 'eventorder' (two indefinite events, ev-a sets :x, ev-b toggles :x, armed only after both queued, so the pull order alone decides :x); test with a test-local copy of the old set-fingerprint BFS to show the false NO; conformance keeps Python comparison where keys are identical, Rust-pinned keys otherwise.
