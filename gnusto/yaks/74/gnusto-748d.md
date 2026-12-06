@@ -48,3 +48,9 @@ Decision: tests use a scripted localhost HTTP server (src/testing.rs, cfg(test))
 Decision: formatting. `cargo fmt --check` is red on main in every crate (296 diff hunks workspace-wide, 34 in lm; no rustfmt.toml). Existing code follows a wide style close to `max_width=135,use_small_heuristics=Max`. New code follows that style (verified: the only remaining diffs under that config are the 3 pre-existing ones), so default `cargo fmt --check` reports more lm hunks than before (86). I did not reformat existing code or add a rustfmt.toml (outside crates/lm).
 Not run: live smoke call. Neither ANTHROPIC_API_KEY nor ANTHROPIC_OAUTH_TOKEN is set in this environment.
 Unverified risk: Anthropic OAuth tokens (Claude Code subscription) may require a particular system prompt for some models; llm.py does not add one, nor do I.
+
+#### 2026-12-06T02:38:16Z
+
+*lm-1*
+
+Summary: native Anthropic Messages backend landed in crates/lm. Evidence (somation worktree, branch lm-for-gnusto): `cargo test -p lm` 31 passed, 0 failed (was 9; +22: 13 in anthropic.rs, 4 in lib.rs for think-stripping/retry, 4 in config.rs, 1 in openai.rs). Record/replay tests: anthropic `recorded_text_and_structured_exchanges_replay_offline` and config `a_configured_anthropic_backend_records_then_replays_by_role`, alongside the existing 2 in record.rs. Mock-server tests cover text, structured (forced tool), streaming, OAuth headers, 401 (not retried), 529/429 retried to success, retries exhausted, in-stream error event. `cargo clippy --workspace --all-targets -- -D warnings` clean; `cargo build --workspace` ok; `cargo fmt --check` red at baseline (see Decision). Live smoke: not run (no Anthropic key in env).
