@@ -1,7 +1,7 @@
 ---
 id: gnusto-f8c3
 title: 'gnusto: parse-only agent loop'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:40Z'
@@ -61,3 +61,15 @@ Evidence:
 Asks raised: gnusto-0bf7.6 (lean A+B), gnusto-0bf7.12 (lean: continue past already-open/already-closed). Python behaviour implemented; both are one-spot changes (build_messages/maybe_summarize; `stops_batch`).
 
 Follow-ups: LLM-narration mode not ported; a non-JSON reply is a silent empty turn in parse-only (Python too) -> surface as an error block; TUI debug view (on_debug) needs Executed to carry raw results; lm's RecordConfig default dir is "" (records into cwd, `Default` derive overrides the serde default_dir).
+
+#### 2026-12-06T04:50:55Z
+
+*agent-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKFtfpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T04:50:55Z
+
+*agent-1 · kind: change · section: none*
+
+No user-facing change.
