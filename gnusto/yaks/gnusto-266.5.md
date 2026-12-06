@@ -1,7 +1,7 @@
 ---
 id: gnusto-266.5
 title: 'State-graph kernel restart: concrete reference oracle + layered sound abstraction'
-status: shaving
+status: hairy
 type: task
 priority: 2
 created: '2026-07-15T03:32:22Z'
@@ -41,3 +41,9 @@ Port note: the kernel restart moves to Rust ([gnusto-43a5](/gnusto/yaks/43/gnust
 *rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-4755 · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T17:03:44Z
+
+*Joel Webber · kind: move · from: shaving · to: hairy*
+
+moved: shaving -> hairy
