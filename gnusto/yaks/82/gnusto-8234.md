@@ -42,3 +42,9 @@ Decision: `thought: true` parts (draft images from thinking image models) are sk
 Decision: `Response` now derives Default; the two `Response {..}` literals in oracle's test code (conversation.rs, tests/guarantees.rs) use `..Response::default()` to keep building. Replay no longer calls on_text for an empty text.
 Decision: added `examples/image.rs` (config backend + prompt + out path + optional aspect) for hand smoke tests.
 Live smoke: RAN. `gemini-2.5-flash-image`, prompt "A small friendly troll waving from under a stone bridge, flat illustration", aspect 16:9, via `cargo run -p lm --example image` with GEMINI_API_KEY from the environment (config in a scratch file naming only `api_key_env`): wrote a valid PNG, 1344x768 (16:9), 1,374,563 bytes, 4.9 s, usage 14 in / 1290 out. Reference-image input was covered by the offline request-shape test only, not live.
+
+#### 2026-12-06T02:56:17Z
+
+*lm-1*
+
+Summary: Gemini image output landed in crates/lm. `cargo test -p lm` 39 passed (was 31 after yak 748d; +8 gemini tests: request shape incl. reference image part, optional aspect ratio, inlineData decoding with thought-image skipped, text streaming, no-image error, HTTP 400, other backends refuse Format::Image, Recording->Replay of an image plus old-recording compatibility). `cargo test -p oracle` 7 passed. `cargo clippy --workspace --all-targets -- -D warnings` clean; `cargo build --workspace` ok. `cargo fmt --check` red at baseline workspace-wide (see Decision on 748d); new code follows the existing wide house style. Live smoke: ran, see Decision above.
