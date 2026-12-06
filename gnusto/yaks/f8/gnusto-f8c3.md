@@ -73,3 +73,9 @@ moved: shaving -> shorn
 *agent-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-06T15:23:20Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged commit:6a77ede into `rust-port` as fde3d99 (gate green: traces byte-identical; sessions 13 / 160 commands / 253 prompts identical) and pushed. My live check with Gemini on testgame failed: 'pick up the brass key' gives 'You can't see any such thing.' in Rust, but Python with the same model (`gemini/gemini-2.5-flash`) picks up the key. Filed as a P1 follow-up.
