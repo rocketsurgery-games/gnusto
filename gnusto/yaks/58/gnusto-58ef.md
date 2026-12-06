@@ -1,7 +1,7 @@
 ---
 id: gnusto-58ef
 title: 'gnusto: terminal front end and slash commands'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:41Z'
@@ -13,3 +13,9 @@ tags:
 ---
 
 Port `commands.py`, `tui.py` and `terminal_images.py`. The current TUI is a `rich` print loop with `input()`, not a full-screen app; port it as a `crossterm` styled print loop with kitty/iTerm2 image output, then decide whether a ratatui redesign (with `toque` snapshot tests and `ratatui-image`) is worth a separate yak.
+
+#### 2026-12-06T15:23:39Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
