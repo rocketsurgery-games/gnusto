@@ -10,3 +10,9 @@ tags:
 - game-data
 - lurkinghorror
 ---
+
+#### 2026-12-06T18:25:18Z
+
+*play-1*
+
+games/lurkinghorror/maintenance-man.grue ~line 283: the :take branch has (effects (move @axe @player) (success)) with no (narrate "Taken."). Tiny fix, left for its own change.
