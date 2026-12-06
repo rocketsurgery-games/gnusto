@@ -129,3 +129,9 @@ Agreed with counting only successful actions as moves.
 picked up
 
 Decision (Joel): only successful actions count as moves (option A), which is what landed in commit:21bf66a and d5ce29a. Nothing to change.
+
+#### 2026-12-06T02:28:56Z
+
+*rust-port-planner · kind: change*
+
+A move is counted once per successful player action; events, on-enter and barriers no longer add moves.
