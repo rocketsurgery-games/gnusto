@@ -472,6 +472,39 @@ fn every_schema_object_sets_additional_properties_and_no_enum_is_nullable() {
 }
 
 #[test]
+fn schema_properties_keep_the_order_the_model_fills_them_in() {
+    // Gemini fills a schema in its listed order and drops the optional
+    // properties it reaches late: sorted (`args, direction, target, tool,
+    // verb`) it left out `target`, and "take the key" failed (`gnusto-7107`).
+    let schema = agent_response_schema();
+    let keys = |v: &Value| -> Vec<String> {
+        v["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect()
+    };
+    assert_eq!(keys(&schema), ["actions", "blocks", "needs_player_input"]);
+    assert_eq!(
+        keys(&schema["properties"]["actions"]["items"]),
+        ["tool", "target", "verb", "args", "direction"]
+    );
+    assert_eq!(
+        keys(&schema["properties"]["blocks"]["items"]),
+        [
+            "type", "text", "speaker", "manner", "entity", "deploy", "beat", "group"
+        ]
+    );
+    // ... and the request body of the Gemini backend keeps it.
+    let request = Llm::new(Box::new(Scripted::new()), 0.7, 2048, false)
+        .request(&gnusto::Prompt::new("s"), true);
+    let body = lm::Gemini::new("m", "k").body(&request);
+    let sent = &body["generationConfig"]["responseJsonSchema"]["properties"]["actions"]["items"];
+    assert_eq!(keys(sent), ["tool", "target", "verb", "args", "direction"]);
+}
+
+#[test]
 fn the_tool_enum_is_the_tools() {
     // Every tool the loop supports is emittable, `look` included
     // (`gnusto-0bf7.7`).

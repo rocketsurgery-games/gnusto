@@ -349,7 +349,15 @@ Not ported: the LLM-narration mode (`--llm-narration`: the long system prompt, m
 renderable-asset catalog). The request schema still offers `blocks`, as Python's does; the loop ignores them.
 Differences from Python, deliberate: an empty message is sent as `(no output)` (Anthropic rejects empty
 text blocks); `GRUE_LLM_TEMPERATURE` and `GRUE_LLM_MAX_TOKENS` also apply with `--model`; only `anthropic/`,
-`gemini/` and `openai/` model ids are driven. `cargo run -p gnusto --example play -- games/testgame` plays
+`gemini/` and `openai/` model ids are driven.
+
+The response schema's key order is part of the prompt: a model fills a schema in the order it lists the
+properties. With sorted keys (`args, direction, target, tool, verb`, what `serde_json` gives without its
+`preserve_order` feature) Gemini left out the action's optional `target`, so no `take` ever reached the game
+(`gnusto-7107`). `lm` and this crate enable `preserve_order`, `agent_loop.rs` and `sessions.rs` pin the order
+(the latter against Python's `json.dumps` text of the schema), and `tests/recorded.rs` replays a real
+Gemini session (`tests/recorded/gemini-2.5-flash/`, recorded with `LM_MODE=record`) that only matches if
+the request is byte for byte the one that worked. `cargo run -p gnusto --example play -- games/testgame` plays
 a game on stdin and stdout.
 
 # Open questions

@@ -186,7 +186,9 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   gitignored `crates/gnusto/tests/session-fixtures/` (every model request, the blocks emitted, the
   memory); the `gnusto` `sessions` test replays them through the Rust `GameSession` with a scripted
   backend that requires each request to equal Python's byte for byte (engine error wording masked;
-  an empty message is sent as `(no output)`).
+  an empty message is sent as `(no output)`). `crates/gnusto/tests/recorded/` (committed) holds a real
+  Gemini session recorded by `lm`; the `recorded` test replays it, which pins the exact request
+  (prompts and schema key order) that got a correct reply.
   `scripts/repl_fixtures.py` runs Python's `grue-repl` on scripted sessions (stdin from a file,
   a temporary `HOME` holding the saves) and writes the gitignored `crates/grue-repl/tests/fixtures/`;
   the `grue-repl` `session` test runs the Rust binary on the same stdin and requires identical

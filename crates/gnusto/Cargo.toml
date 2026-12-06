@@ -14,9 +14,12 @@ grue = { path = "../grue" }
 grue-analysis = { path = "../grue-analysis" }
 grue-syntax = { path = "../grue-syntax" }
 indexmap = { workspace = true, features = ["serde"] }
-lm = { git = "https://github.com/rocketsurgery-games/lm" }
+# `branch`: the fix for Gemini dropping `target` (schema property order) is on lm's wip/agent-2 until merged;
+# then this goes back to the default branch (`cargo update -p lm`).
+lm = { git = "https://github.com/rocketsurgery-games/lm", branch = "wip/agent-2" }
 serde = { version = "1", features = ["derive"] }
-serde_json.workspace = true
+# `preserve_order`: the response schema's property order reaches the model (see `agent_response_schema`).
+serde_json = { workspace = true, features = ["preserve_order"] }
 thiserror.workspace = true
 
 [dev-dependencies]

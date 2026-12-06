@@ -404,6 +404,9 @@ def main() -> int:
         doc = {
             "game": str(game_dir.relative_to(ROOT)),
             "schema": AGENT_RESPONSE_SCHEMA,
+            # As written, key order and all: the file is saved with sorted keys, but a model fills a
+            # schema in the order it lists the properties (gnusto-7107).
+            "schema_text": json.dumps(AGENT_RESPONSE_SCHEMA, separators=(",", ":"), ensure_ascii=False),
             "sessions": sessions_for(game_dir),
         }
         doc["counts"] = count(doc)

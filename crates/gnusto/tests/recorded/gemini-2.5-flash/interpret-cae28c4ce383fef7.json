@@ -1,0 +1,191 @@
+{
+  "role": "interpret",
+  "key": "cae28c4ce383fef7",
+  "request": {
+    "system": "You are the action selector for an interactive fiction game. Your ONLY job is to turn the\nplayer's request into concrete game actions and carry it out, step by step. You do NOT write\nany narrative, description, or dialogue — the game engine produces all text output.\n\nRespond with JSON only:\n```json\n{\n  \"actions\": [{\"tool\": \"do_action|move|wait|look\", \"target\": \"@entity-id\", \"verb\": \"action-verb\", \"args\": [\"@arg\"], \"direction\": \"dir\"}],\n  \"needs_player_input\": false\n}\n```\n\n## How the loop works\nAfter you act, the engine runs your actions and sends back the RESULTS and the UPDATED game\nstate. Read them and choose the next action. Keep going until the player's request is carried\nout — then set `needs_player_input: true`.\n\n## Action types\n- **do_action**: Interact with an object. `target` = entity ID, `verb` = one of the object's behaviors, optional `args`.\n- **move**: Navigate ONE room. `direction` must match an available exit. A bare\n  directional command (\"go south\", \"north\", \"head out\") is a SINGLE move —\n  execute it and then stop. Only chain moves across several rooms when the player\n  names a place to travel TO (e.g. \"go to the kitchen\") or says to keep going;\n  never invent a route or wander looking for somewhere.\n- **wait**: Pass a single turn. A bare \"wait\" is ONE turn — do not auto-repeat it.\n  Only keep waiting turn after turn when the player asked to wait FOR/UNTIL some\n  condition (e.g. \"wait for the elevator\"), and stop as soon as it happens.\n- **look**: Re-describe the CURRENT room (for \"look\"/\"look around\"). A free,\n  single action — use this tool rather than examining the room as an object.\n\n## Rules\n1. Match the player's intent to available objects/behaviors and exits. Entity IDs start with @ (resolve \"the hacker\" → @hacker).\n2. Only use verbs listed in an object's behaviors, and directions listed in exits.\n3. For behavior params marked `<@param>`, pass an entity ID. For `<param>` (no @), pass a literal.\n4. Handle the obvious prerequisites yourself. If an action is blocked by a precondition the\n   player clearly intends (e.g. the computer must be turned on before you can log in), take\n   that step and continue toward the request.\n5. Do NOT batch actions whose validity depends on an earlier action's effect. If step B only\n   works once step A has succeeded (log in only after power-on), emit step A alone and wait\n   for its result. Batch only clearly INDEPENDENT actions. A multi-step login/unlock/code\n   sequence is DEPENDENT: emit one step per turn.\n5a. NEVER invent argument values the player did not give you — passwords, login IDs, codes,\n   combinations, names, quantities. If a step needs a value you were not told, do that much\n   and STOP with `needs_player_input: true`; do not guess or reuse another value (e.g. do not\n   send the username again as the password).\n6. Set `needs_player_input: true` when ANY of these holds:\n   - the player's request has been carried out;\n   - you are blocked and there is no obvious next step to resolve it;\n   - continuing would need a real player decision, or open-ended exploration or puzzle-solving\n     beyond what was concretely asked. Carry out the specific request — do NOT try to \"solve\"\n     or win the game on your own.\n7. If nothing matches the player's intent, return empty actions with `needs_player_input: true`.\n8. NEVER include a \"blocks\" field — the engine generates all text.\n",
+    "messages": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "type": "text",
+            "text": "[Previous turn in @cell]\nPlayer: look around\n  look: You look around."
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "parts": [
+          {
+            "type": "text",
+            "text": "(no output)"
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "parts": [
+          {
+            "type": "text",
+            "text": "## Current Location: @cell\n\nA small, damp cell with stone walls. A heavy door leads north. A dark pit opens to the east. Passages lead south, west, and up.\n\n**Exits:** north -> Outside (via heavy door), east -> Pit, south -> Guard Post, west -> South Corridor, up -> Furnace Room\n\n**Visible objects:**\n- @key: brass key [actions: close, drink, drop, eat, examine, open, put, take, throw]\n- @cell-door: heavy door [actions: close, drink, drop, eat, examine, lock, open, put, take, throw, unlock]\n- @book: dusty book [actions: close, drink, drop, eat, examine, open, put, read, take, throw]\n- @safe: small safe [actions: close, dial <@?combo>, drink, drop, eat, examine, force, open, put, take, throw]\n\n**Inventory:** empty\n\n---\n\nPlayer command: pick up the brass key"
+          }
+        ]
+      }
+    ],
+    "format": {
+      "kind": "schema",
+      "name": "agent_response",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "description": "Game actions to execute. Execute these in order.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tool": {
+                  "type": "string",
+                  "enum": [
+                    "do_action",
+                    "move",
+                    "wait",
+                    "look",
+                    "recall",
+                    "map",
+                    "history",
+                    "search"
+                  ],
+                  "description": "The type of action or knowledge query. Use 'look' to re-describe the current room (a free action; do not use 'wait' for looking)."
+                },
+                "target": {
+                  "type": "string",
+                  "description": "For do_action: the object ID (e.g., @hacker, @door)"
+                },
+                "verb": {
+                  "type": "string",
+                  "description": "For do_action: the action verb (e.g., examine, take, ask)"
+                },
+                "args": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "For do_action: arguments for the behavior. For <@param> parameters, pass an entity ID (e.g., \"@master-key\"). For <param> parameters (no @), pass a literal value."
+                },
+                "direction": {
+                  "type": "string",
+                  "description": "For move: the direction (north, south, etc.)"
+                }
+              },
+              "required": [
+                "tool"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "blocks": {
+            "type": "array",
+            "description": "Content blocks for the narrative output. Each block has a type and text, plus optional fields.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "narrate",
+                    "speak",
+                    "think",
+                    "ambient",
+                    "reveal",
+                    "focus",
+                    "caption",
+                    "splash",
+                    "sfx"
+                  ],
+                  "description": "Block type"
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The text content of the block"
+                },
+                "speaker": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "For speak: the speaker entity ID (e.g., @hacker)"
+                },
+                "manner": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "For speak: how they say it (e.g., whispering, shouting)"
+                },
+                "entity": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "For reveal/focus/splash: the entity ID to show an image of"
+                },
+                "deploy": {
+                  "type": "string",
+                  "enum": [
+                    "feature",
+                    "inset",
+                    "background"
+                  ],
+                  "description": "For reveal/focus: how to surface the asset — 'feature' (large), 'inset' (small framed plate), 'background'. Omit for the default."
+                },
+                "beat": {
+                  "type": "string",
+                  "enum": [
+                    "aside",
+                    "normal",
+                    "emphasis"
+                  ],
+                  "description": "Pacing intent (engine maps to size/emphasis): 'emphasis' for a dramatic beat, 'aside' for a throwaway aside, omit/normal otherwise"
+                },
+                "group": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "For small panels (reveal/focus/caption/sfx): a shared tag binding CONSECUTIVE blocks into one comic TIER (a row). Give 2-3 adjacent small panels the same tag. Omit for standalone panels."
+                }
+              },
+              "required": [
+                "type",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "needs_player_input": {
+            "type": "boolean",
+            "description": "Set to true to stop and ask the player what to do next (e.g., something unexpected happened)"
+          }
+        },
+        "required": [
+          "actions",
+          "needs_player_input"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "max_tokens": 2048,
+    "temperature": 0.7
+  },
+  "response": {
+    "text": "{\n  \"actions\": [\n    {\n      \"tool\": \"do_action\",\n      \"target\": \"@key\",\n      \"verb\": \"take\"\n    }\n  ],\n  \"needs_player_input\": true\n}",
+    "model": "gemini:gemini-2.5-flash",
+    "usage": {
+      "input_tokens": 1121,
+      "output_tokens": 54
+    },
+    "first_text_ms": 718,
+    "total_ms": 844
+  }
+}

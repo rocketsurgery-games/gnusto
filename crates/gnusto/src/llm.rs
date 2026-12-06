@@ -294,6 +294,13 @@ pub fn parse_response(reply: &lm::Response) -> AgentResponse {
 ///
 /// Every object sets `additionalProperties`, and no `enum` sits on a nullable
 /// type; Anthropic's strict mode rejects both (`gnusto-ntr.30`).
+///
+/// The order of the keys matters: a model fills a schema's properties in the
+/// order it lists them. Gemini, given an action's properties as `args,
+/// direction, target, tool, verb` (what sorted keys give), left out the
+/// optional `target`, so every "take the key" failed (`gnusto-7107`). This is
+/// Python's order, and it holds only because `serde_json` is built with
+/// `preserve_order`; the tests pin it.
 #[must_use]
 pub fn agent_response_schema() -> Value {
     json!({

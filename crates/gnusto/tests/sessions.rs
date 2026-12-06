@@ -150,6 +150,14 @@ fn replay(fixture: &Path) -> Counts {
         "the response schema is Python's"
     );
 
+    // The same text, key order included: the model fills a schema in the order
+    // it lists its properties (`gnusto-7107`).
+    assert_eq!(
+        serde_json::to_string(&agent_response_schema()).unwrap(),
+        doc["schema_text"].as_str().unwrap(),
+        "the response schema's key order is Python's"
+    );
+
     for session in doc["sessions"].as_array().unwrap() {
         counts.sessions += 1;
         let name = format!("{} / {}", doc["game"], session["name"]);
