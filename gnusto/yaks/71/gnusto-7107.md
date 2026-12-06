@@ -22,3 +22,9 @@ Fix: capture both raw requests (litellm debug on the Python side, `LM_MODE=recor
 *rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T15:23:44Z
+
+*rust-port-planner*
+
+Claim: `agent-1` (woken in its thread with its context) on `wip/agent-2`. Judge: coordinator, with a live Gemini replay of the same three commands.
