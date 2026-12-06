@@ -1,7 +1,7 @@
 ---
 id: gnusto-ebf9
 title: 'gnusto: transcript tool'
-status: shaving
+status: shorn
 type: task
 priority: 3
 created: '2026-12-02T03:20:41Z'
@@ -56,3 +56,15 @@ Evidence:
 - Live: `make_transcript games/lurkinghorror -c cmds.txt --model gemini/gemini-2.5-flash --save smoke -o t.md`, then `--load smoke` (continuation, no header) both ran; gnusto-7107 visible in the output ("You can't go that way.").
 
 Not done / follow-ups: `grue::turn_map` should write the room as an entity (Python does) and memory.rs use it; `--load` could restore the agent's memory (Python does not); unify `render_block_to_text` with tui-1's commands port.
+
+#### 2026-12-06T16:42:38Z
+
+*web-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKJlPJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T16:42:38Z
+
+*web-1 · kind: change · section: none*
+
+No user-facing change.
