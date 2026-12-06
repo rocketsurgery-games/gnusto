@@ -11,7 +11,6 @@ depends_on:
 tags:
 - rust
 - lang
-needs: agent
 ---
 
 The Rust evaluator ([gnusto-e662](/gnusto/yaks/e6/gnusto-e662.md), core-1) took a spec-consistent lean on six points where Python differs or the spec is silent. See the ask on gnusto-e662. Once Joel answers, make both implementations agree:
@@ -122,3 +121,11 @@ Landed (coordinator): `main` fast-forwarded to commit:21bf66a, `rust-port` fast-
 *Joel Webber · kind: answer · needs: agent*
 
 Agreed with counting only successful actions as moves.
+
+#### 2026-12-06T02:28:46Z
+
+*rust-port-planner · kind: pickup*
+
+picked up
+
+Decision (Joel): only successful actions count as moves (option A), which is what landed in commit:21bf66a and d5ce29a. Nothing to change.
