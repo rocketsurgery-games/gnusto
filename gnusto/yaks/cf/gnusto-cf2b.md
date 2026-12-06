@@ -1,7 +1,7 @@
 ---
 id: gnusto-cf2b
 title: 'Cutover: delete the Python, merge rust-port'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-12-02T03:20:43Z'
@@ -34,3 +34,9 @@ Decisions (Joel, 2026-12-06):
 - Not ported, accepted: --llm-narration, web /eval, web --debug.
 
 Found on the first live Anthropic run: the default Sonnet 4.5 was retired on 2026-11-30, and Claude 5.5 models reject a forced tool_choice and a temperature (Python broke the same way, via litellm). Fixed on the Rust side: lm 3ae33a5 uses output_config.format JSON output; gnusto aliases are now sonnet/opus/haiku 5.5, with no temperature for anthropic/ models. Landed as rust-port 30edef5; the gate passes. Live: testgame on the default model plays (unlock+open+go in one command; /hint on haiku-5-5).
+
+#### 2026-12-06T17:49:13Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-be5e · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
