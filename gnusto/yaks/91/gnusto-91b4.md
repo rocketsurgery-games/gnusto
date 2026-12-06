@@ -5,7 +5,7 @@ status: hairy
 type: task
 priority: 3
 created: '2026-12-06T16:56:13Z'
-parent: gnusto-a0d0
+parent: gnusto-6d07
 tags:
 - rust
 - runtime
