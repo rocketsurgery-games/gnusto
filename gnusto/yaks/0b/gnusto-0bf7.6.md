@@ -10,7 +10,7 @@ depends_on:
 - gnusto-f8c3
 tags:
 - harness
-needs: human
+needs: agent
 ---
 
 #### 2026-07-13T03:22:03Z
@@ -52,3 +52,9 @@ My lean: A+B.
 Consequence of A+B: the Rust parse-only loop makes exactly one LLM call per iteration and the story-so-far is the engine's own words, so the golden session fixtures need a one-line change. Alternative C (keep the LLM summary for narration mode only) is moot while narration mode is not ported.
 
 Reply with A+B, or say which parts to keep.
+
+#### 2026-12-06T04:53:48Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+SGTM; let's give that a shot and see how it goes.
