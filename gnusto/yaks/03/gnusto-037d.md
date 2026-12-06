@@ -5,7 +5,7 @@ status: hairy
 type: task
 priority: 4
 created: '2026-12-06T02:58:04Z'
-parent: gnusto-9168
+parent: gnusto-6d07
 tags:
 - rust
 ---
