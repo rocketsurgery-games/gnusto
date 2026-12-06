@@ -433,7 +433,7 @@ dependencies = [
  "grue",
  "grue-analysis",
  "image",
- "lm 0.1.0 (git+https://github.com/rocketsurgery-games/lm)",
+ "lm",
  "serde_json",
  "tempfile",
 ]
@@ -591,7 +591,7 @@ dependencies = [
  "grue-analysis",
  "grue-syntax",
  "indexmap",
- "lm 0.1.0 (git+https://github.com/rocketsurgery-games/lm?branch=wip%2Fagent-2)",
+ "lm",
  "serde",
  "serde_json",
  "tempfile",
@@ -956,19 +956,7 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 [[package]]
 name = "lm"
 version = "0.1.0"
-source = "git+https://github.com/rocketsurgery-games/lm?branch=wip%2Fagent-2#2a43462e2a316b21de7c23aaadb3f9434e2b3d2e"
-dependencies = [
- "base64 0.22.1",
- "serde",
- "serde_json",
- "toml",
- "ureq",
-]
-
-[[package]]
-name = "lm"
-version = "0.1.0"
-source = "git+https://github.com/rocketsurgery-games/lm#7f37a0f753181d33a0f141f4acc02d1f2a3cbf2f"
+source = "git+https://github.com/rocketsurgery-games/lm#2a43462e2a316b21de7c23aaadb3f9434e2b3d2e"
 dependencies = [
  "base64 0.22.1",
  "serde",
