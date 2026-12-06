@@ -8,7 +8,7 @@ created: '2026-12-02T03:20:38Z'
 parent: gnusto-6d07
 tags:
 - rust
-needs: human
+needs: agent
 ---
 
 gnusto uses `litellm` for two calls (strict JSON-schema structured output, and plain chat) and filfre uses `google-genai` for one image call. The existing `lm` crate (`~/src/rs/somation/crates/lm`: blocking, OpenAI-compatible and Gemini backends, structured output, record/replay) covers most of it.
@@ -32,3 +32,9 @@ How should gnusto depend on `lm`? It lives in somation's workspace (`crates/lm`)
 - C. A path dependency on a sibling checkout. Ruled out: it breaks on any machine without that checkout, and this thread moves between machines.
 
 Lean: **B**. You said one reason for the port is sharing crates across projects, and `lm` already says "this crate knows nothing about Somation". Until you decide, the extensions land on a somation branch (`lm-for-gnusto`), and gnusto uses a git dependency on that branch.
+
+#### 2026-12-06T03:48:16Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+Agreed, let's extract it to its own crate, under rocketsurgery.
