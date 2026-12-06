@@ -88,3 +88,14 @@ Coverage lost, with no cheap replacement (follow-ups filed):
 - gnusto-4c33: kernel answer keys on real games, per-game text of lint/map/render/requires, render manifest/briefs/asset keys, gnusto harness on every game (context string, blocks, KG), agent-loop sessions on real games, web frames per game, the transcript tool (no test now), TUI render widths, zilch output text, save of played states.
 - gnusto-de46: ~280 Python mentions in Rust comments, and the Python-format emulation in output (pystr/pyfmt, `True`/`None` in `frotz requires`).
 - gnusto-1b92: experiments/ Python scripts; pytest mentions under games/ (untouched: games/ is not edited by the cutover).
+
+#### 2026-12-06T18:48:46Z
+
+*cutover-1 · commit: 0bd7bcf56fdb2eb1923a8e73613c6dd7ed03451f*
+
+cutover-1 result: wip/cutover-1 pushed (8ca9824 delete Python + comparisons, 0bd7bcf docs/skills), based on rust-port dd768d3. Not shorn: waiting for Joel's approval of the merge into main.
+
+- Gate: `scripts/check` green with `python3`, `python`, `uv`, `pytest`, `pip` shadowed on PATH by stubs that exit 99 (none called): fmt, clippy -D warnings, cargo test --workspace (629 tests), `grue-test games/` (720 tests), `frotz lint` on the four games. `cargo build --release` ok.
+- Smoke (release binaries): `frotz reach --to "@key@player" games/testgame` YES in 1 step; `zilch --help`; `filfre brief games/lurkinghorror` prints briefs (testgame and mini have no render specs, so their brief is empty); `grue-repl` piped `(look)` prints @cell; `gnusto games/testgame --plain --model gemini/gemini-2.5-flash` with piped "look around" / "take the key" -> "You pick up the key." (live Gemini). `grue-test games/testgame` exits 1 with "No test files found": testgame has no tests; zork1 (213) and lurkinghorror (507) pass.
+- `grep -rnE "\.py\b|pytest|uv run|pip install"` outside docs/playthroughs: remaining hits are experiments/ (archived art scripts, note added to experiments/README.md), `.gitignore` (compose.py), and games/ (history notes; games/ untouched). See gnusto-1b92.
+- Friction: README claimed the web UI dev server proxies to the backend, but vite.config.ts has no proxy; removed the claim. serve.json (`uv run python -m gnusto`) now runs `cargo run --release -p gnusto`.
