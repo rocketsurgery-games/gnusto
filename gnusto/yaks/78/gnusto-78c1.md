@@ -21,3 +21,9 @@ The expected win is large: Python spends ~20 ms per state in the interpreter and
 *rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-43a5 · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T18:55:14Z
+
+*rust-port-planner*
+
+Ported and merged to main (88acf24) in the cutover. Open children are post-port follow-ups.
