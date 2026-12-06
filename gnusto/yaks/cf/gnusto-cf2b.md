@@ -99,3 +99,9 @@ cutover-1 result: wip/cutover-1 pushed (8ca9824 delete Python + comparisons, 0bd
 - Smoke (release binaries): `frotz reach --to "@key@player" games/testgame` YES in 1 step; `zilch --help`; `filfre brief games/lurkinghorror` prints briefs (testgame and mini have no render specs, so their brief is empty); `grue-repl` piped `(look)` prints @cell; `gnusto games/testgame --plain --model gemini/gemini-2.5-flash` with piped "look around" / "take the key" -> "You pick up the key." (live Gemini). `grue-test games/testgame` exits 1 with "No test files found": testgame has no tests; zork1 (213) and lurkinghorror (507) pass.
 - `grep -rnE "\.py\b|pytest|uv run|pip install"` outside docs/playthroughs: remaining hits are experiments/ (archived art scripts, note added to experiments/README.md), `.gitignore` (compose.py), and games/ (history notes; games/ untouched). See gnusto-1b92.
 - Friction: README claimed the web UI dev server proxies to the backend, but vite.config.ts has no proxy; removed the claim. serve.json (`uv run python -m gnusto`) now runs `cargo run --release -p gnusto`.
+
+#### 2026-12-06T18:52:22Z
+
+*rust-port-planner*
+
+Landed on rust-port (coordinator): cutover-1's 8ca9824 + 0bd7bcf, plus 88acf24 dropping .python-version. scripts/check re-run with python3/python/uv/pip/pytest stubbed to fail: exit 0, no stub called, cargo tests green, grue-test 720/720, frotz lint clean on 4 games. origin/main..rust-port is a fast-forward. Waiting on Joel's sign-off to merge into main.
