@@ -83,3 +83,9 @@ moved: shaving -> shorn
 *tui-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-06T17:21:32Z
+
+*rust-port-planner*
+
+Landed (coordinator): merged wip/tui-1 (0f96d44) into rust-port as b0875b1, after web-1. Conflicts in AGENTS.md, Cargo.toml, lib.rs, docs/gnusto.md, Cargo.lock were parallel additions; kept both. Replaced the serve stub: `gnusto --web` now calls `gnusto::web::serve`. Full scripts/check passes, traces byte-identical. Smoke-tested the release binary: testgame --plain --debug with gemini-2.5-flash (take key, unlock+open chain) and --web on lurkinghorror (WS session, room change).
