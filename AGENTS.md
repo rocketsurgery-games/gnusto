@@ -185,6 +185,10 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   a temporary `HOME` holding the saves) and writes the gitignored `crates/grue-repl/tests/fixtures/`;
   the `grue-repl` `session` test runs the Rust binary on the same stdin and requires identical
   stdout. Only the temporary `HOME` and save timestamps are scrubbed (see the script).
+  `scripts/filfre_fixtures.py` runs Python's `filfre` (`brief`, `fill --dry-run`, runs that draw nothing,
+  usage and load errors) on every game and the render-case worlds and writes the gitignored
+  `crates/filfre/tests/fixtures/conformance.json`; the `filfre` `conformance` test requires identical
+  stdout, stderr and exit status.
 - **Crates** (`crates/`):
   - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
   - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)
@@ -207,7 +211,12 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   - `gnusto`: agent loop, state, blocks, knowledge, TUI, web. Written so far: the
     LLM-independent layer (`state`, the `ContentBlock` registry and result-to-blocks
     mapping, `knowledge`); the agent loop, TUI and web server come later
-  - `filfre`: brief/fill/generate over `grue-analysis`
+  - `filfre`: the `filfre` clap binary (`brief` and `fill --dry-run` byte-identical to Python;
+    `generate` and `fill` draw through `lm::Gemini` image output, with the `image` crate for EXIF
+    orientation, RGB, resize and JPEG q90). Its `conformance` test runs the binary against Python's
+    output recorded by `scripts/filfre_fixtures.py` (gitignored `crates/filfre/tests/fixtures/`); its
+    `replay` test runs generation on `lm` `Replay` exchanges committed in `crates/filfre/tests/replay/`
+    (re-record with `cargo test -p filfre --test replay -- --ignored bless`)
   - `zilch`: ZIL reader and converter
 - **Conformance gate:** `scripts/trace_conformance.sh` runs Python `uv run grue-test games/ --trace A`
   and Rust `grue-test games/ --trace B` from the repo root and `diff -r A B` (see

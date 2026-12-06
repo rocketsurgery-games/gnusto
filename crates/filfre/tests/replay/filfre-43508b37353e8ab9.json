@@ -1,0 +1,33 @@
+{
+  "role": "filfre",
+  "key": "43508b37353e8ab9",
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "type": "text",
+            "text": "Inked horror. Palette: dark blues. An empty dingy lab."
+          }
+        ]
+      }
+    ],
+    "format": {
+      "kind": "image",
+      "aspect_ratio": "1:1"
+    }
+  },
+  "response": {
+    "text": "",
+    "model": "stand-in",
+    "images": [
+      {
+        "mime": "image/png",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAUElEQVR4Ae3AA6AkWZbG8f937o3IzKdyS2Oubdu2bdu2bdu2bWmMnpZKr54yMyLu+Xa3anqmhztr1a/+8S23mAd4xx9FPBvBC0fwwhG8cPwjeycDD/vdSuAAAAAASUVORK5CYII="
+      }
+    ],
+    "first_text_ms": 0,
+    "total_ms": 0
+  }
+}

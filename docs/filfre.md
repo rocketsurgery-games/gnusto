@@ -1,9 +1,20 @@
 # filfre - Scene Illustration
 
 Named after the Enchanter spell that creates gratuitous fireworks, `filfre` generates
-illustrations for interactive fiction via the NanoBanana (Google Gemini 2.5 Flash
-Image) cloud backend. Requires a `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) environment
-variable.
+illustrations for interactive fiction via the NanoBanana (Google Gemini image) cloud
+backend, model `gemini-3-pro-image-preview`. Drawing needs a `GEMINI_API_KEY` (or
+`GOOGLE_API_KEY`, which wins if both are set) environment variable; `brief` and
+`fill --dry-run` need no key and no network.
+
+`filfre` is a Rust binary (`crates/filfre`; the Python `src/filfre/cli.py` stays until
+cutover and is the oracle for `brief` and `fill --dry-run`):
+
+```bash
+cargo run -p filfre -- brief games/lurkinghorror        # or: cargo build --release -p filfre
+```
+
+The examples below write plain `filfre`; with Cargo, run `cargo run -p filfre --` or
+use `target/release/filfre`.
 
 `filfre` is a standalone tool, not integrated with gnusto at runtime. Use it to
 generate images for game assets.
@@ -66,8 +77,10 @@ filfre fill games/lurkinghorror --key microwave-open --force
 | `--seed` | Random seed (default: 0) |
 | `--dry-run` | List what would be generated, with prompts, without calling the model |
 
-Output is always normalized to **RGB JPG** (no alpha — composition is the UI
-layer's job). The single-subject discipline (rooms as empty stages, objects as
+Output is always normalized to **RGB JPG** at quality 90 (no alpha — composition is the
+UI layer's job). A key already on disk under another extension (`lab.png`) is replaced
+by `lab.jpg` when regenerated. The progress lines go to stdout; a model failure prints
+`Error: ...` on stderr and exits 1, keeping the images written before it. The single-subject discipline (rooms as empty stages, objects as
 single subjects) is carried by the `:rdesc` briefs themselves; see
 [`docs/render.md`](render.md). Run `frotz render <game>` first to lint the specs
 and check coverage.
@@ -88,6 +101,13 @@ filfre generate --prompt "A young man at desk showing his keyring" \
     -r hacker.png -r desk.png -r keyring.png -o composed.png
 ```
 
+The image is written as the model returned it (PNG, in practice); if the output path
+ends in `.jpg`/`.jpeg` (or `.png`) and the image is the other format, it is converted so
+the extension is true. Reference images are opened upright (EXIF orientation applied),
+flattened to RGB and sent as PNG; with references the prompt asks the model for visual
+consistency and carries the seed. `--count N` draws N images with seeds `seed..seed+N-1`
+and keeps the last (it exists for timing).
+
 ## Generate Options
 
 | Option | Description |
@@ -100,6 +120,17 @@ filfre generate --prompt "A young man at desk showing his keyring" \
 | `--count`, `-n` | Number of images to generate (default: 1) |
 
 ## Implementation Notes
+
+`brief` and `fill --dry-run` come from `grue-analysis` (`build_render_manifest`,
+`assemble_brief`, `render_aspect`, `find_asset`, `assets_dir`), so the keyset, prompts and
+aspect ratios are the ones `frotz render` shows. Drawing is one function
+(`filfre::draw::draw`, a `Drawing` of prompt, reference images, aspect ratio and seed sent
+through any `lm::Backend`), and the CLI takes the backend as an argument. Tests therefore run
+`generate` and `fill` on recorded `lm` exchanges (`crates/filfre/tests/replay/`, no network;
+re-record with `cargo test -p filfre --test replay -- --ignored bless`), and a conformance
+test (`scripts/filfre_fixtures.py`) requires `brief` and `fill --dry-run` to match Python
+byte for byte on every game. Pillow's job (open, EXIF orientation, RGB, resize, JPEG q90)
+is done by the `image` crate; there is no compositing.
 
 Previous work on hierarchical scene composition (dynamic rendering integrated with
 gnusto at runtime) was retired. That code is archived for reference in
