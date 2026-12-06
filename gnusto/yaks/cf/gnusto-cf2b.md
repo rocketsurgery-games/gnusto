@@ -70,3 +70,21 @@ Tests:
 - `tests/conformance/{eval.grue,fixtures/,README.md}` is data, not Python-derived: the expectations are in `eval.grue` itself and `crates/grue/tests/conformance.rs` is the driver. Kept, moved to `crates/grue/tests/conformance/`. Only `test_eval_table.py` is deleted.
 
 Not touched: `experiments/` (archived art-research scripts; two of them import the deleted `grue.render` / `filfre.cli`). Will add a note in `experiments/README.md` and file a follow-up yak.
+
+#### 2026-12-06T18:48:45Z
+
+*cutover-1*
+
+Decision: Rust tests removed, and what coverage went with them (cutover-1, wip/cutover-1 8ca9824 + 0bd7bcf).
+
+Removed (they read Python-generated, gitignored fixtures): frotz-explore `conformance`, `reachability_conformance` (+ `tests/pinned/*`, the Rust-pinned keys only they read; `CorpusGame::in_python` dropped); frotz `conformance`; grue-analysis `render.rs`, and the fixture halves of `lint.rs`, `mapgraph.rs`, `reduce.rs`; frotz-analysis fixture halves of `effects.rs`, `requires.rs`; grue `world_dump`, `save` (Python saves); grue-syntax round trip (Python reader output); zilch `conformance`; filfre `conformance`; grue-repl `session` (Python sessions); gnusto `conformance`, `sessions`, `transcript`, `transcripts`, the fixture halves of `web`, `commands`, `tui_render`, `terminal_images`. The `.gitignore` fixture entries are gone, and so are the dev-deps only they used.
+
+Kept: every self-contained test, and `crates/grue/tests/conformance.rs` with `eval.grue` (expectations are in the table, not in Python; moved to crates/grue/tests/conformance/). `crates/grue/src/dump.rs` stays (`tests/load.rs` uses `to_json`).
+
+Replaced cheaply (inline expectations, no frozen output): frotz `tests/commands.rs` (lint/map/render/requires run on every game, `map --dot FILE`, error statuses); grue-syntax round trip (every game file reads and print is a fixed point); grue-repl `session.rs` (6 scripted sessions: look, actions/effects, errors, save/reset/load, endings world, missing game); grue `save.rs` (every game's initial state saves, loads and re-saves byte-identical); zilch `tests/trees.rs`; filfre `tests/brief.rs`; frotz-analysis `requires` exact text on Mini; gnusto `web.rs` index route test.
+
+Coverage lost, with no cheap replacement (follow-ups filed):
+- gnusto-975b: `reduce`. tests/grue/test_reduce.py (557 lines) had its cases carried only by the Python fixture; 4 native tests remain.
+- gnusto-4c33: kernel answer keys on real games, per-game text of lint/map/render/requires, render manifest/briefs/asset keys, gnusto harness on every game (context string, blocks, KG), agent-loop sessions on real games, web frames per game, the transcript tool (no test now), TUI render widths, zilch output text, save of played states.
+- gnusto-de46: ~280 Python mentions in Rust comments, and the Python-format emulation in output (pystr/pyfmt, `True`/`None` in `frotz requires`).
+- gnusto-1b92: experiments/ Python scripts; pytest mentions under games/ (untouched: games/ is not edited by the cutover).
