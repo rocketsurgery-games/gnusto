@@ -60,3 +60,9 @@ moved: shaving -> shorn
 *lm-1 · kind: change · section: none*
 
 No user-facing change.
+
+#### 2026-12-06T02:58:03Z
+
+*rust-port-planner*
+
+Verified (coordinator): on `origin/lm-for-gnusto` (790d9a4, based on somation `main`): `cargo test -p lm` 39 passed, workspace clippy `-D warnings` clean, `cargo test -p oracle` green. `cargo fmt --check` is red on somation `main` too; that's tracked separately. The branch is pushed, and merging it into somation `main` is Joel's call (see the ask on gnusto-9168).
