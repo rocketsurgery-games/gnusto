@@ -71,8 +71,8 @@ asked: needs human
 
 Question (non-blocking; I went with the lean, one line to flip): does a *blocked* player action count as a move?
 Today only a `success` counts (`_process_effect_list` incremented on success; ecb4 decision 3 says "one per `do` or `go`" and removes the over-counting, it does not say what a failed action does).
-A. Count only successful `do`/`go` (lean: keeps today's rule for the one-behavior case, so the only changes are the removed over-counts).
-B. Count every `do`/`go` the player attempts, blocked or not (ZIL's MOVES counts every parsed command).
+1. Count only successful `do`/`go` (lean: keeps today's rule for the one-behavior case, so the only changes are the removed over-counts).
+2. Count every `do`/`go` the player attempts, blocked or not (ZIL's MOVES counts every parsed command).
 Flipping to B is one line in `GrueRuntime.do` (drop the `outcome == "success"` test) and Rust's `apply.rs`, plus edge-world counts.
 
 #### 2026-12-05T04:17:36Z
