@@ -9,15 +9,29 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[lib]
+name = "gnusto"
+
+[[bin]]
+name = "gnusto"
+path = "src/main.rs"
+
 [dependencies]
+base64 = "0.22"
+chrono = { workspace = true, features = ["clock"] }
+clap.workspace = true
+crossterm = "0.29"
 grue = { path = "../grue" }
 grue-analysis = { path = "../grue-analysis" }
 grue-syntax = { path = "../grue-syntax" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 indexmap = { workspace = true, features = ["serde"] }
 lm = { git = "https://github.com/rocketsurgery-games/lm" }
+rustyline.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 thiserror.workspace = true
+unicode-width = "0.2"
 
 [dev-dependencies]
 tempfile.workspace = true

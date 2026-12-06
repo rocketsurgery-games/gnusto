@@ -61,6 +61,7 @@ impl Engine for Fake {
             text: format!("{verb} {}", if blocked { "blocked" } else { "ok" }),
             blocks: self.blocks.clone(),
             blocked,
+            details: String::new(),
         })
     }
 
