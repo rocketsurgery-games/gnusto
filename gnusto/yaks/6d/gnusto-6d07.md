@@ -278,3 +278,16 @@ Every Mac-era ancestor of the Linux branches is now on GitHub, so the Linux clon
 *rust-port-planner*
 
 Resolved the machine split: ssh'd to the Linux box (`j15r`) and pushed its Delta clone's branches to GitHub (`main` 7160c85→3a672d3, `rust-port` e45c131→fe4183a, both fast-forwards). Then merged repl-1's commit (6c3c01f, pushed via a temporary `wip/` branch, since deleted) on the Mac as eb4d344. Gate green. `origin/rust-port` = eb4d344 and `origin/main` = 3a672d3 now hold all the work. From here every landing is pushed, and workers start from `origin`.
+
+#### 2026-12-06T04:22:14Z
+
+*rust-port-planner*
+
+Batch 9 (coordinator; base `origin/rust-port` eb4d344, `origin/main` 3a672d3). Workers branch from `origin` and push their own work branch (`wip/<name>`); the coordinator merges, gates, and pushes `rust-port` and `main`.
+
+- `agent-1`: [gnusto-f8c3](/gnusto/yaks/f8/gnusto-f8c3.md), the agent loop on `lm`
+- `filfre-1`: [gnusto-0c74](/gnusto/yaks/0c/gnusto-0c74.md)
+- `fixes-2`: [gnusto-684c](/gnusto/yaks/68/gnusto-684c.md)
+- `kernel-2`: [gnusto-4755](/gnusto/yaks/47/gnusto-4755.md) → [gnusto-cd92](/gnusto/yaks/cd/gnusto-cd92.md)
+
+`lm` now lives in `rocketsurgery-games/lm` (7f37a0f).
