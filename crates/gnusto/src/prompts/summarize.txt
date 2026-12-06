@@ -1,0 +1,10 @@
+Summarize these game turns into a brief narrative paragraph (2-4 sentences).
+
+Preserve:
+- Room names and locations visited
+- Objects found, taken, or interacted with
+- NPC interactions and key dialogue
+- Important events or discoveries
+
+Write in second person past tense ("You found...", "You spoke with...").
+Focus on what the player learned or accomplished, not mechanical details.

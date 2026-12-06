@@ -181,6 +181,12 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   `crates/gnusto/tests/fixtures/` (state, context string, blocks as `block_to_dict` JSON, LLM
   text, knowledge-graph answers per step) that the `gnusto` conformance test replays. Engine
   error wording is masked there (conformance compares error kinds).
+  `scripts/agent_fixtures.py` then plays multi-turn sessions of every game through Python's
+  `GameSession` on the real runtime with only `litellm.completion` stubbed, and writes the
+  gitignored `crates/gnusto/tests/session-fixtures/` (every model request, the blocks emitted, the
+  memory); the `gnusto` `sessions` test replays them through the Rust `GameSession` with a scripted
+  backend that requires each request to equal Python's byte for byte (engine error wording masked;
+  an empty message is sent as `(no output)`).
   `scripts/repl_fixtures.py` runs Python's `grue-repl` on scripted sessions (stdin from a file,
   a temporary `HOME` holding the saves) and writes the gitignored `crates/grue-repl/tests/fixtures/`;
   the `grue-repl` `session` test runs the Rust binary on the same stdin and requires identical
@@ -206,7 +212,11 @@ until cutover; the Rust crates are built one at a time and diffed against Python
     atom by atom against the kernel's answer keys
   - `gnusto`: agent loop, state, blocks, knowledge, TUI, web. Written so far: the
     LLM-independent layer (`state`, the `ContentBlock` registry and result-to-blocks
-    mapping, `knowledge`); the agent loop, TUI and web server come later
+    mapping, `knowledge`), the model side (`llm`: prompts, schema, response parsing; `models`:
+    Python's aliases and env vars as an `lm::Config` with roles `interpret`, `summarize`, `hint`)
+    and the parse-only agent loop (`agent`: `GameSession::process_input` over an `Engine`);
+    `cargo run -p gnusto --example play -- games/testgame` plays it on stdin/stdout. The TUI,
+    web server and LLM-narration mode come later
   - `filfre`: brief/fill/generate over `grue-analysis`
   - `zilch`: ZIL reader and converter
 - **Conformance gate:** `scripts/trace_conformance.sh` runs Python `uv run grue-test games/ --trace A`
