@@ -1,0 +1,18 @@
+---
+id: gnusto-7107
+title: Rust agent with Gemini drops action targets (Python picks up the key)
+status: hairy
+type: bug
+priority: 1
+created: '2026-12-06T15:23:26Z'
+parent: gnusto-a0d0
+tags:
+- rust
+- harness
+---
+
+Live divergence found at landing ([gnusto-f8c3](/gnusto/yaks/f8/gnusto-f8c3.md)): with `--model gemini/gemini-2.5-flash` on `games/testgame`, "pick up the brass key" in the Rust agent gives "You can't see any such thing." (the action comes back without a `target`). Python's `gnusto` with the same model and the same input picks up the key.
+
+The recorded-session conformance makes the prompts byte-identical, so the difference is in what reaches Gemini or how its reply is read. Likely `lm`'s Gemini structured-output encoding differs from litellm's: `responseSchema` vs `responseJsonSchema`, `strict` handling, nullable or optional fields, the property ordering Gemini needs. A reply-parsing difference is also possible.
+
+Fix: capture both raw requests (litellm debug on the Python side, `LM_MODE=record` on the Rust side), diff them, fix `lm` (rocketsurgery-games/lm) or the agent, and add a replay fixture of a real Gemini reply that pins it. Also fix `lm`'s record-dir default (agent-1: `RecordConfig` derives `Default`, so records go to the cwd instead of `captures/lm`). Live Anthropic is still unverified; no key on this machine.
