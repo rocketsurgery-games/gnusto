@@ -1,8 +1,8 @@
 # State-graph analysis: a first-principles kernel
 
 This is a ground-up restart of winnability / reachability analysis (superseding
-the tangle in `explorer.py` and the deferred experiments formerly in
-`src/frotz/deferred/`, since deleted). The strategy: define a tiny, obviously-correct **reference
+the old guided explorer and the deferred experiments formerly beside it,
+both since deleted). The strategy: define a tiny, obviously-correct **reference
 kernel**, then grow scope only by adding abstraction layers that are each
 *provably sound* against that kernel. We control state-space explosion by
 construction, one proven layer at a time, rather than retrofitting graph theory
@@ -44,7 +44,7 @@ made true after the game has ended (dropping the gem elsewhere once holding it
 has won) is NO. Everything downstream is an *approximation* of this, and
 *correctness = soundness against this definition*.
 
-## 2. The kernel (`src/frotz/kernel.py`)
+## 2. The kernel (`crates/frotz-explore/src/kernel.rs`)
 
 A concrete BFS over the reachable graph, states as exact value-tuples. It is the
 **oracle**, not a production tool:
@@ -124,13 +124,13 @@ Map large/infinite value domains to small abstract ones via a Galois connection
 (α/γ) with an over-approximating abstract `step`. Booleans and small enums are
 already finite; the open work is **numeric intervals** for counters
 (`inc`/`dec`) — e.g. a countdown abstracted to `{0, >0}` or an interval lattice.
-`domains.py` already infers read-patterns; this layer consumes them. Related
+The old explorer's `domains.py` inferred read-patterns; this layer would consume the same information. Related
 yaks: gnusto-266.3, gnusto-l8k (queue countdowns), gnusto-81s (contained
 location), the numeric-interval work.
 
 ### 4.3 Reversibility / independence quotient  (the explosion killer)
 Collapse states related by reversible, independent operators — movement first
-(the room-reachability quotient, `reachability.py`), then object placement, doors,
+(the room-reachability quotient, `crates/frotz-explore/src/reachability.rs`), then object placement, doors,
 NPC positioning. **Sound** as a bisimulation quotient / partial-order reduction,
 subject to the conditions in `reachability-quotient.md` (reversibility ⇒ SCCs
 only; no per-move side effects; hazards/darkness; gate-parameterized regions;
@@ -144,7 +144,7 @@ layers did their job, this residual is small.
 ## 5. Correctness methodology
 
 - **Kernel = spec.** It is simple enough to trust and is asserted on the
-  hand-enumerable Mini game (`tests/frotz/test_kernel.py`).
+  hand-enumerable Mini game (`crates/frotz-explore/tests/kernel.rs`).
 - **Each layer: theorem + differential test.** State and discharge the soundness
   obligation (α/γ, bisimulation, or POR independence), then assert agreement with
   the kernel across a growing corpus of tiny games (a metamorphic-testing
@@ -155,7 +155,7 @@ layers did their job, this residual is small.
 
 ## 6. Status / next
 
-- Done: the kernel + Mini fixture (this doc, `kernel.py`, `mini/`).
+- Done: the kernel + Mini fixture (this doc, `kernel.rs`, `games/mini/`).
 - Done: **oracle-honesty pass** (gnusto-266.5.1) — `enumerate_actions` now covers
   multi-argument behaviors (cartesian product) and value arguments (source-
   literal pool, narrowed by param-type annotations), so the sound-superset claim
@@ -167,10 +167,10 @@ layers did their job, this residual is small.
   unreachable targets), computes the kernel's **answer key** over them, and
   `differential(...)` compares any two analyses — flagging a *false NO* as an
   **unsound** disagreement vs. an over-approximation as merely *imprecise*.
-  `tests/frotz/corpus.py` holds eight tiny games seeded to stress each planned
+  `crates/frotz-explore/src/corpus.rs` holds tiny games seeded to stress each planned
   layer (movement/gate, value-arg combo, two-arg, numeric counter, one-way
   soft-lock, order-independent takes), each with hand-verified anchor facts.
-  `tests/frotz/test_differential.py` anchors the kernel, proves the self-
+  `crates/frotz-explore/tests/differential.rs` anchors the kernel, proves the self-
   differential agrees everywhere, and proves the harness *detects* a wrong layer.
 - Next increment (proposed): land **4.1 cone-of-influence projection** as the
   first proven abstraction layer, measured against the kernel with this harness.
@@ -179,5 +179,5 @@ layers did their job, this residual is small.
 - `deferred/` is deleted. The Rust `frotz` CLI (`crates/frotz`) rebuilds `reach`/`analyze` on the
   kernel (breadth-first search to the goal, shortest witness, "unknown" at the state cap) and adds
   `frotz kernel GAME` (the answer key with the `hit_limit` flag) and `frotz differential GAME`
-  (`reach` on every static atom against the kernel); see `docs/frotz.md`. The old Python
-  `explorer.py` is not ported and is retired at cutover (hard cutover).
+  (`reach` on every static atom against the kernel); see `docs/frotz.md`. The old
+  explorer was removed at the cutover.

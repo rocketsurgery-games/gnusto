@@ -97,7 +97,7 @@ under-approximating merely forfeits some collapse.
 
 ## What we build first: the gated room-graph reachability core
 
-`src/frotz/reachability.py` implements the movement instance, as a shared
+`crates/frotz-explore/src/reachability.rs` implements the movement instance, as a shared
 primitive with three consumers:
 
 | Consumer | Query | Direction |

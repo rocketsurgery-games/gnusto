@@ -5,6 +5,11 @@ Code here is **not** part of the live system, **not** maintained, and may have
 stale imports. The durable design decisions distilled from this work live in
 [`../docs/render.md`](../docs/render.md).
 
+The Python implementation of gnusto (`grue`, `gnusto`, `frotz`, `filfre`, `zil`) was deleted at
+the Rust cutover (gnusto-cf2b); its last commit is `dd768d3` on `rust-port`. The scripts below that
+import those packages (`grue.render`, `filfre.cli`) do not run any more; to rerun one, check out
+that commit and use its `pyproject.toml`.
+
 | Dir / file | What it is |
 |------------|------------|
 | [`dynamic-composition/`](dynamic-composition/) | **Archived** runtime scene-composition system (retired). `scene_renderer.py`, `render_cache.py`, and a `README.md` post-mortem of what worked / didn't. Imports are stale (the Grue render API it depended on was simplified). |

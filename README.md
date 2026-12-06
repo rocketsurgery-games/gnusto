@@ -104,7 +104,7 @@ into authoritative root `.grue` files (workflow in [`games/notes.md`](games/note
 **The Lurking Horror** is the lead conversion and primary driver of language features —
 see [`games/lurkinghorror/README.md`](games/lurkinghorror/README.md).
 
-- Code: [`src/zil/`](src/zil/) (tokenizer, parser, AST, loader, extractor) + `src/grue/converter.py`
+- Code: [`crates/zilch/`](crates/zilch/) (tokenizer, parser, AST, loader, extractor, converter)
 - CLI: `zilch`
 
 ### Editor tooling
@@ -130,14 +130,17 @@ Grue LSP (goto-def/ref, refactoring) is planned (yak `gnusto-cb51`).
 
 ## Installation
 
+A Rust toolchain is all it takes (the version is pinned by `rust-toolchain.toml`). Each command is one
+crate under `crates/`:
+
 ```bash
-uv sync                 # install deps + project (editable)
-# or
-pip install -e .
+cargo install --path crates/gnusto      # likewise grue-test, grue-repl, frotz, zilch, filfre
+# or run in place, without installing
+cargo run -p gnusto -- games/lurkinghorror/
 ```
 
-Image generation needs extra dependencies (the external image API client, plus an optional
-local GPU pipeline): `pip install -e '.[render]'`. Local-model experiments use `'.[mlx]'`.
+LLM play and image generation need API keys in the environment (`GEMINI_API_KEY`,
+`ANTHROPIC_API_KEY`, ...); see `docs/gnusto.md` and `docs/filfre.md`.
 
 ## Quickstart
 
@@ -170,15 +173,14 @@ filfre generate --prompt "A troll under a bridge" -o troll.png
 ## Project layout
 
 ```
-src/
-  grue/          # Grue language: parser, runtime, REPL, converter, save
-  gnusto/        # LLM player: agent, llm, state, render
-  frotz/         # Static analysis (reach/analyze + planned tooling)
+crates/          # The Rust workspace, one crate per command or library (see AGENTS.md, "Architecture")
+  grue/ grue-syntax/ grue-analysis/ grue-test/ grue-repl/   # the language, its tests and REPL
+  gnusto/        # LLM player: agent, llm, state, TUI, web server; webui/ is the Svelte web UI
+  frotz/ frotz-analysis/ frotz-explore/                     # static analysis
   filfre/        # Scene illustration (NanoBanana / Gemini)
-  zil/           # ZIL tokenizer/parser/AST for the conversion stack
-crates/          # Rust port; crates/gnusto/webui is the Svelte web UI
+  zilch/         # ZIL tokenizer/parser/converter for the conversion stack
 games/           # Game worlds + ZIL sources (lurkinghorror is the lead)
-experiments/     # Art composition/layout + art-sourcing research
+experiments/     # Archived art composition/layout + art-sourcing research
 docs/            # Language reference, tool docs, design notes
 .yaks/           # Task tracker data (see "Task tracking" below)
 ```
@@ -186,14 +188,14 @@ docs/            # Language reference, tool docs, design notes
 ## Development
 
 ```bash
-uv sync
-uv run python -m pytest tests/      # Python unit tests
+scripts/check                       # the gate: fmt, clippy, cargo test, every game's grue-test, frotz lint
+cargo test -p grue                  # one crate's tests
 grue-test games/lurkinghorror/ -v   # Grue game tests
 
 # Web UI (Svelte + Vite + TypeScript)
 cd crates/gnusto/webui
 npm install
-npm run dev                         # hot-reload dev server (proxies to the Python backend)
+npm run dev                         # hot-reload dev server
 npm run build                       # production build
 ```
 
@@ -211,7 +213,7 @@ Active and near-term ideas captured in the tracker and design notes:
   reusable multi-part encapsulation (e.g. the elevator), and assorted design tweaks
   (tracked under the *Language & runtime design tweaks* epic, `gnusto-ntr`).
   See [`docs/grue_notes.md`](docs/grue_notes.md).
-- **Grue LSP** — goto-def/ref and refactoring on top of the existing Python parser
+- **Grue LSP** — goto-def/ref and refactoring on top of the existing `grue-syntax` reader
   (`gnusto-cb51`), potentially superseding parts of the tree-sitter tooling.
 - **Frotz design-tools suite** — `requires`, `blockers`, `deadends`, `critical`,
   `depgraph`, `solutions`, `complexity`, `statediff`, `whatif` (epic `gnusto-otr`).

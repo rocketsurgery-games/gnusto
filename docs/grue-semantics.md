@@ -2,13 +2,11 @@
 
 This is the normative definition of how Grue evaluates. `docs/grue.md` is the
 reference for forms and the standard library; where the two disagree, this
-document wins and `grue.md` is a bug. Both the Python runtime and the Rust port
-implement exactly this, and neither VM's host-language behaviour is part of the
-language. The conformance suite (`tests/conformance/`, `docs/conformance.md`)
-is the executable form of this document.
+document wins and `grue.md` is a bug. The runtime implements exactly this, and
+the host language's behaviour is not part of the language. The conformance table
+(`crates/grue/tests/conformance/`) is the executable form of this document.
 
-Status: **implemented**. The Python runtime follows every rule here; the Rust
-port implements the same. A future change to the language changes this
+Status: **implemented**. A future change to the language changes this
 document first, in the same commit as the runtime and the games.
 
 The guiding rule: Grue is a small, pure, Clojure-flavoured Lisp. When this

@@ -22,7 +22,7 @@ conversion — mirror its style. ZIL source lives under
 4. **Remove the ported ZIL comments once the code is fully implemented** — do
    not leave translated ZIL lingering as comments.
 5. **Add Grue tests as you go** (`*.test.grue`; see the `grue-testing` skill).
-6. **Run `frotz lint <game>` and keep both suites green** (`grue-test`, `pytest`)
+6. **Run `frotz lint <game>` and keep both suites green** (`grue-test`, `cargo test`)
    before moving on — the lint catches undeclared-property reads and writes and dropped
    event chains in cold paths the tests never hit.
 7. **File bugs found in *already-converted* code as P1 yaks** so they're fixed

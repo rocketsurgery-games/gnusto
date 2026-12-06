@@ -94,7 +94,7 @@ In the original Infocom games, wrestling with the text parser and identifying po
 
 ## Model Configuration
 
-By default, Gnusto uses Claude Sonnet 4.5 via the Anthropic API. You can switch models using environment variables:
+By default, Gnusto uses Claude Sonnet 5.5 via the Anthropic API. You can switch models using environment variables:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -108,9 +108,10 @@ By default, Gnusto uses Claude Sonnet 4.5 via the Anthropic API. You can switch 
 
 On Apple Silicon, you can run a local model using `mlx-lm`:
 
-```bash
-pip install gnusto[mlx]
+`mlx-lm` is a separate Python package that provides the server; gnusto only talks to its
+OpenAI-compatible endpoint.
 
+```bash
 # Start the MLX server (downloads model on first run)
 mlx_lm.server --model mlx-community/Qwen3-4B-4bit --port 8800
 
@@ -305,65 +306,57 @@ rather than migrated. A value that cannot be saved (a function, say) is an
 error and nothing is written. The knowledge graph is a separate
 `<slot>.knowledge.json` beside it.
 
-# The Rust port of the harness
+# The harness
 
-The `gnusto` crate (`crates/gnusto`) is the LLM-independent layer, ported from this package and
-checked against it (`scripts/harness_fixtures.py`, `crates/gnusto/tests/conformance.rs`):
+The `gnusto` crate (`crates/gnusto`) is the LLM-independent layer, the agent loop, the terminal front
+end and the web server.
 
-| Rust | Python |
+| Module | |
 |---|---|
-| `game_state`, `GameState::to_context_string` | `state.py` |
-| `ContentBlock` (`#[serde(tag = "type")]`; its JSON is `block_to_dict`'s output) | `render.py` block types, `web.block_to_dict` |
-| `blocks_from_results`, `Step`, `focus_entity_for`, `result_text`, `blocks_to_text` | `agent._blocks_from_results`, `_focus_entity_for`, `_eval_and_format`, `_blocks_to_text` |
-| `build_room_block`, `build_scene_context` | `render.build_room_block`, `build_scene_context` |
-| `KnowledgeGraph` (JSON companion file, its own format) | `knowledge.py` |
+| `state`: `game_state`, `GameState::to_context_string` | what the agent is told about the world |
+| `blocks`: `ContentBlock` (`#[serde(tag = "type")]`; its JSON is the wire shape the web UI reads) | the block vocabulary |
+| `results`: `blocks_from_results`, `Step`, `focus_entity_for`, `result_text`, `blocks_to_text` | action results to blocks |
+| `scene`: `build_room_block`, `build_scene_context` | the room block and scene context |
+| `knowledge`: `KnowledgeGraph` (JSON companion file) | player-scoped knowledge |
 
 `ContentBlock` is the single block-vocabulary registry: a new block type is a new variant, and the
 exhaustive matches in the crate stop compiling until each consumer handles it. The LLM's block
 schema is to be derived from it (`gnusto-26e7`).
 
-Differences from Python, where Python is unstable or broken: the inventory is in definition order
-(Python builds it from a `set`, so its order changes from process to process), and an object with
-no `:description` has the description `""` (Python's `None` prints as `None` in the context and
-crashes `KnowledgeGraph.search`).
+The inventory is in definition order, and an object with no `:description` has the description `""`.
 
 ## The agent loop
 
-`GameSession<E: Engine>::process_input` (`crates/gnusto/src/agent.rs`) is the parse-only loop of
-`GameSession.process_input`, tested against Python by `scripts/agent_fixtures.py` and
-`crates/gnusto/tests/sessions.rs`: Python plays multi-turn sessions of every game on the real runtime with
-only `litellm.completion` stubbed, and the Rust loop, answered by a scripted `lm` backend, must be sent
-each request byte for byte as Python sent it (system prompt, every message, sampling, response format), emit
-the same blocks, and keep the same memory. `tests/agent_loop.rs` ports `test_parse_only_loop` and
-`test_llm_schema` on a scripted engine.
+`GameSession<E: Engine>::process_input` (`crates/gnusto/src/agent.rs`) is the parse-only loop. The model
+only selects actions; the engine writes every word the player reads. `tests/agent_loop.rs` tests it on a
+scripted engine and a scripted `lm` backend.
 
-| Rust | Python |
+| Rust | |
 |---|---|
-| `GameSession::process_input`, `Engine`, `RuntimeEngine` | `GameSession.process_input`, `_execute_action`, `_do_action`, `_move`, `_wait`, `_end_state` |
-| `TurnRecord`, `summarize_action`, `GameSession::build_messages`, `maybe_summarize` | `TurnRecord`, `_summarize_action`, `_build_messages`, `_maybe_summarize` |
-| `GameSession::hint` | `/hint` of `commands.py` |
-| `llm`: `PARSING_ONLY_PROMPT` etc. (`src/prompts/*.txt`), `agent_response_schema`, `parse_response`, `Llm` | `llm.py`, the prompts of `agent.py` and `commands.py` |
-| `ModelSetup::resolve` (an `lm::Config` with roles `interpret`, `summarize`, `hint`) | `MODEL_ALIASES`, `resolve_llm_config`, `LLMConfig`, `GRUE_HINT_MODEL` |
+| `GameSession::process_input`, `Engine`, `RuntimeEngine` | the loop over an engine (the real runtime or a script) |
+| `TurnRecord`, `summarize_action`, `GameSession::build_messages`, `maybe_summarize` | the turn history and its progressive summaries |
+| `GameSession::hint` | `/hint` |
+| `llm`: `PARSING_ONLY_PROMPT` etc. (`src/prompts/*.txt`), `agent_response_schema`, `parse_response`, `Llm` | prompts, schema, response parsing |
+| `ModelSetup::resolve` (an `lm::Config` with roles `interpret`, `summarize`, `hint`) | model aliases and `GRUE_*` environment variables |
 
-Not ported: the LLM-narration mode (`--llm-narration`: the long system prompt, model-written blocks, the
-renderable-asset catalog). The request schema still offers `blocks`, as Python's does; the loop ignores them.
-Differences from Python, deliberate: an empty message is sent as `(no output)` (Anthropic rejects empty
-text blocks); `GRUE_LLM_TEMPERATURE` and `GRUE_LLM_MAX_TOKENS` also apply with `--model`; only `anthropic/`,
-`gemini/` and `openai/` model ids are driven.
+Not supported: the LLM-narration mode (`--llm-narration`: the long system prompt, model-written blocks, the
+renderable-asset catalog). The request schema still offers `blocks`; the loop ignores them. An empty message
+is sent as `(no output)` (Anthropic rejects empty text blocks); `GRUE_LLM_TEMPERATURE` and
+`GRUE_LLM_MAX_TOKENS` also apply with `--model`; only `anthropic/`, `gemini/` and `openai/` model ids are driven.
 
 The response schema's key order is part of the prompt: a model fills a schema in the order it lists the
 properties. With sorted keys (`args, direction, target, tool, verb`, what `serde_json` gives without its
 `preserve_order` feature) Gemini left out the action's optional `target`, so no `take` ever reached the game
-(`gnusto-7107`). `lm` and this crate enable `preserve_order`, `agent_loop.rs` and `sessions.rs` pin the order
-(the latter against Python's `json.dumps` text of the schema), and `tests/recorded.rs` replays a real
-Gemini session (`tests/recorded/gemini-2.5-flash/`, recorded with `LM_MODE=record`) that only matches if
-the request is byte for byte the one that worked. `cargo run -p gnusto --example play -- games/testgame` plays
-a game on stdin and stdout (the bare loop; the `gnusto` binary is the terminal front end, below).
+(`gnusto-7107`). `lm` and this crate enable `preserve_order`, `agent_loop.rs` pins the order, and
+`tests/recorded.rs` replays a real Gemini session (`tests/recorded/gemini-2.5-flash/`, recorded with
+`LM_MODE=record`) that only matches if the request is byte for byte the one that worked.
+`cargo run -p gnusto --example play -- games/testgame` plays a game on stdin and stdout (the bare loop; the
+`gnusto` binary is the terminal front end, below).
 
 ## The terminal front end
 
 `cargo run -p gnusto -- GAME [flags]` (the `gnusto` binary, `crates/gnusto/src/main.rs`) plays a game in
-the terminal with the flags of `__main__.py`:
+the terminal:
 
 | Flag | |
 |---|---|
@@ -372,46 +365,37 @@ the terminal with the flags of `__main__.py`:
 | `-d, --debug` | before each action, show it as the Grue form it comes to (`(do @key :take)`) and the engine's answer |
 | `--plain` | no styles, no images |
 | `-w, --web`, `-p, --port`, `--host` | the web server (`gnusto::web::serve`; see "The web server") |
-| `--llm-narration` | not ported: an error saying so |
+| `--llm-narration` | not supported: an error saying so |
 
 The front end is a styled print loop, not a full-screen app: each block prints as it arrives, a `> `
 prompt reads a line (`rustyline` on a terminal; plain stdin, with the prompt written to stdout, when
 piped), and `/` starts a slash command. Styles (`crossterm`) and images are for a terminal: a pipe,
 `--plain` and `NO_COLOR` turn them off.
 
-| Rust | Python |
+| Module | |
 |---|---|
-| `tui::render`: `render_block` (the style table of `tui.py`, as `Printed` items), `layout` (Rich's word wrapping and rules), `write_lines` | `SimpleTUI.render_block`, `style_narrative` |
-| `tui`: `Console`, `run` | `SimpleTUI.run`, `run_tui` |
-| `terminal_images`: `TermEnv::detect_protocol`, `write_kitty`, `write_iterm2`, `display_image` | `terminal_images.py` (kitty, WezTerm, Ghostty by the kitty protocol; iTerm2 by `OSC 1337`) |
-| `commands::handle_command`, `CommandResult`, `debug_context` | `commands.py`, `GameSession.format_debug_context` |
-| `OpenGame::{open, session}` | `GameSession.from_game_file` |
-| `debug`: `action_sexpr`, `compact_debug`; `GameSession::debug` | `_format_action_sexpr`, `_format_compact_debug`, `on_debug` |
+| `tui::render`: `render_block` (the style table, as `Printed` items), `layout` (Rich-style word wrapping and rules), `write_lines` | blocks to styled lines |
+| `tui`: `Console`, `run` | the print loop |
+| `terminal_images`: `TermEnv::detect_protocol`, `write_kitty`, `write_iterm2`, `display_image` | images (kitty, WezTerm, Ghostty by the kitty protocol; iTerm2 by `OSC 1337`) |
+| `commands::handle_command`, `CommandResult`, `debug_context` | the slash commands |
+| `OpenGame::{open, session}` | opening a game |
+| `debug`: `action_sexpr`, `compact_debug`; `GameSession::debug` | the debug view |
 
 Slash commands (`/help` lists them): `/hint` (the `hint` role, a cheaper model), `/look`, `/save [slot]`,
 `/load [slot]`, `/saves`, `/debug [on|off]`, `/state`, `/history`, `/kg [map|@entity|word]`, `/eval <form>`,
 `/clear`, `/reset`, `/quit`. `handle_command` returns blocks and an action (`Quit`, `Clear`, `Reset`) for
-the front end, so the web UI can share it.
+the front end, so the web UI can share it. `/eval` shows the value's readable form, applies effect
+constructors as `grue-repl` does, and does not run the REPL's own commands (`(do …)`, `(look)`); `/save` and
+`/load` also write and read the knowledge graph.
 
-Checked against Python by `scripts/tui_fixtures.py`: `tests/tui_render.rs` (every block type at four
-widths and Rich's rules at 21 widths, run for run: text, bold, dim, italic, color), `tests/terminal_images.rs`
-(detection and the escape bytes), `tests/commands.rs` (a played session's commands and debug view) and
-`tests/transcripts.rs` (`--plain` sessions of every game, byte for byte).
-
-Differences from Python, deliberate: `Splash` is centered (Python's `justify="center"` is lost when Rich
-joins the text, so it printed flush left); styles are `crossterm`'s (`ESC[38;5;Nm` for a palette color, not
-`ESC[3Nm`) and off in a pipe (Python forced them); a kitty image that is already a PNG is sent as it is
-(Python re-encoded it); `/eval` shows the value's readable form where Python showed `QueryValue(value=…)`
-(a leaked repr), applies effect constructors as `grue-repl` does, and does not run the REPL's own commands
-(`(do …)`, `(look)`); `/save` and `/load` also write and read the knowledge graph, as the web UI does
-(Python's terminal `/load` kept the graph of the game it replaced); `--debug` does not print
-Python's `_debug_log` lines for summaries and the iteration cap.
+Tests: `tests/tui_render.rs` (every block type rendered, and the style table), `tests/terminal_images.rs`
+(detection and the escape sequences), `tests/commands.rs` (a played session's commands and debug view).
 
 ## The web server
 
-`gnusto::web` (`crates/gnusto/src/web/`) is `web.py` on `axum` and `tower-http`: the Svelte UI
-(`crates/gnusto/webui`, built with `npm ci && npm run build` into the gitignored `dist/`) is served unchanged,
-so the protocol is Python's byte for byte (`json.dumps` layout, ASCII escapes, key order). HTTP: `/` is
+`gnusto::web` (`crates/gnusto/src/web/`) is an `axum` and `tower-http` server: the Svelte UI
+(`crates/gnusto/webui`, built with `npm ci && npm run build` into the gitignored `dist/`) is served unchanged.
+The protocol is JSON text frames (`json.dumps`-style layout, ASCII escapes, key order; `web::wire`). HTTP: `/` is
 `dist/index.html` (a JSON hint if the UI is not built), `/game/theme.css` is the game's `theme.css` (an empty
 `200` if it has none), `/assets/*` is the game's `assets/`, and everything else is `dist/`. `WS /ws` takes
 `command`, `get-state`, `get-kg`, `list-saves`, `save` and `load`, and sends `theme`, `scene_context`,
@@ -422,33 +406,22 @@ so the protocol is Python's byte for byte (`json.dumps` layout, ASCII escapes, k
 Each connection plays its own game: one `spawn_blocking` task owns the `GameSession` (a `Runtime` is not
 `Send`), reads the client's messages from one channel and writes the replies to another. `web::serve(game_dir,
 options)` runs it (`cargo run -p gnusto --example serve -- games/lurkinghorror --model gemini/gemini-2.5-flash`);
-`web::router(WebApp)` is the same application without a socket, which is what the tests drive.
+`web::router(WebApp)` is the same application without a socket, which is what `tests/web.rs` drives (real
+WebSocket sessions with a scripted model).
 
-`scripts/web_fixtures.py` drives Python's FastAPI app (Starlette's `TestClient`, `litellm.completion`
-stubbed, as in `agent_fixtures.py`) through HTTP requests and scripted sessions on every game (every client
-message and slash command, a walkthrough, the agent specials, an ending) and records each response and each
-text frame. `crates/gnusto/tests/web.rs` replays them against the axum app over a real socket with a scripted
-model that must be sent the same requests, and the frames must be identical. Normalised: the saves directory,
-save timestamps and order (a second's resolution), and the engine's error wording.
-
-Not ported: `/eval` (answers with an error block), and `--debug` streaming (`on_debug` blocks; the Rust
-agent does not report its actions yet). Python's `TestClient` never sees a close after `quit`; the Rust
-server sends a normal close (1000) when the game thread ends.
+Not supported: `/eval` (answers with an error block), and `--debug` streaming (the agent does not report its
+actions to the web UI). The server sends a normal close (1000) when the game thread ends.
 
 ## The transcript tool
 
 `cargo run -p gnusto --example make_transcript -- GAME [-c COMMANDS] [-o OUT] [--save SLOT] [--load SLOT]`
-(`gnusto::transcript`, `examples/make_transcript.rs`) is `scripts/make_transcript.py` with the same flags and
-the same Markdown: the title, intro and opening room, then each command (`> ...`) with the game's own words,
-and the destination room when it changes. `-c` is a file of natural-language commands (`#` lines and blank
-lines ignored; the Zork I first-treasure walkthrough by default); `--save` checkpoints after the last command
-and `--load` resumes from one (a continuation segment: no title, intro or opening room, and, as in Python, the
-model starts it with no memory of the earlier segments); `-o` writes a file and prints where and how the game
-ended (`[END: dead]`). `scripts/transcript_fixtures.py` runs Python's script (its real `main`) with the model
-stubbed on scripted sessions of every game (built-in walkthrough, a command file with summaries, three
-`--save`/`--load` segments, an ending), and `crates/gnusto/tests/transcript.rs` requires the same model
-requests, the same transcripts and stdout, and byte-identical save files. A save's `:history` writes a turn's
-room as an entity (`:room @cell`), as Python does (`gnusto::memory`).
+(`gnusto::transcript`, `examples/make_transcript.rs`) writes a Markdown playthrough: the title, intro and
+opening room, then each command (`> ...`) with the game's own words, and the destination room when it
+changes. `-c` is a file of natural-language commands (`#` lines and blank lines ignored; the Zork I
+first-treasure walkthrough by default); `--save` checkpoints after the last command and `--load` resumes from
+one (a continuation segment: no title, intro or opening room, and the model starts it with no memory of the
+earlier segments); `-o` writes a file and prints where and how the game ended (`[END: dead]`). A save's
+`:history` writes a turn's room as an entity (`:room @cell`; `gnusto::memory`). See the `play-grue` skill.
 
 # Open questions
 

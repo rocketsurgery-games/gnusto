@@ -2,7 +2,7 @@
 #
 # This is the natural-language command record of a complete, verified playthrough.
 # It was played region by region with save-checkpoints (see the play-grue skill:
-# scripts/make_transcript.py --load/--save) so a stochastic misparse or a wrong
+# the make_transcript example's --load/--save) so a stochastic misparse or a wrong
 # turn late in the run never wastes the whole thing. Running it as one flat file
 # through the parse-only harness will *mostly* reproduce, but the reliable way to
 # regenerate is the checkpointed, segment-by-segment method the skill describes.

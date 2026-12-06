@@ -6,8 +6,7 @@ backend, model `gemini-3-pro-image-preview`. Drawing needs a `GEMINI_API_KEY` (o
 `GOOGLE_API_KEY`, which wins if both are set) environment variable; `brief` and
 `fill --dry-run` need no key and no network.
 
-`filfre` is a Rust binary (`crates/filfre`; the Python `src/filfre/cli.py` stays until
-cutover and is the oracle for `brief` and `fill --dry-run`):
+`filfre` is the binary of `crates/filfre`:
 
 ```bash
 cargo run -p filfre -- brief games/lurkinghorror        # or: cargo build --release -p filfre
@@ -127,9 +126,8 @@ aspect ratios are the ones `frotz render` shows. Drawing is one function
 (`filfre::draw::draw`, a `Drawing` of prompt, reference images, aspect ratio and seed sent
 through any `lm::Backend`), and the CLI takes the backend as an argument. Tests therefore run
 `generate` and `fill` on recorded `lm` exchanges (`crates/filfre/tests/replay/`, no network;
-re-record with `cargo test -p filfre --test replay -- --ignored bless`), and a conformance
-test (`scripts/filfre_fixtures.py`) requires `brief` and `fill --dry-run` to match Python
-byte for byte on every game. Pillow's job (open, EXIF orientation, RGB, resize, JPEG q90)
+re-record with `cargo test -p filfre --test replay -- --ignored bless`), and `tests/brief.rs`
+runs `brief` on real games. The image work (open, EXIF orientation, RGB, resize, JPEG q90)
 is done by the `image` crate; there is no compositing.
 
 Previous work on hierarchical scene composition (dynamic rendering integrated with

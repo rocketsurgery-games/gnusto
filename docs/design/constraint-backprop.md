@@ -339,24 +339,27 @@ analysis to track which function is called.
 ### File Structure
 
 ```
-src/frotz/
-├── effects.py    # Phase 1: Effect analysis
-├── backward.py   # Phase 2-4: Constraint back-propagation
-├── explorer.py   # State space exploration using constraint refs
-└── cli.py        # CLI interface
+crates/frotz-analysis/src/
+├── effects.rs    # Phase 1: Effect analysis
+├── backward.rs   # Phase 2-4: Constraint back-propagation
+└── requires.rs   # the `frotz requires` text
 ```
+
+(The state-space explorer that used constraint refs was replaced by the exact kernel in
+`crates/frotz-explore`; see `state-graph-kernel.md`.) The sketches below are in Python-like
+pseudocode.
 
 ### Key Classes
 
 ```python
-# effects.py
+# effects.rs
 class EffectAnalysis:
     modifies: dict[StateRef, set[BehaviorRef]]
     modifies_to: dict[StateRef, dict[BehaviorRef, set[Any]]]
     reads: dict[StateRef, set[BehaviorRef]]
     constants: set[StateRef]
 
-# backward.py
+# backward.rs
 class Constraint:
     ref: StateRef
     operator: str  # "=", "!=", ">=", etc.
@@ -443,7 +446,7 @@ being tracked.
 
 ## References
 
-- `src/frotz/effects.py` - Effect analysis implementation
-- `src/frotz/backward.py` - Back-propagation implementation
+- `crates/frotz-analysis/src/effects.rs` - Effect analysis implementation
+- `crates/frotz-analysis/src/backward.rs` - Back-propagation implementation
 - `games/lurkinghorror/` - LH game files
 - Yaks: gnusto-gv2.13 (navigation barriers), gnusto-gv2.14 (abstract predicates)

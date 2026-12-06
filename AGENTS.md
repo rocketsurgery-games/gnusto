@@ -6,7 +6,10 @@ Always prefer hard cutovers to backward-compatible migrations - just change thin
 
 # CLI Tools
 
-The project provides several CLI commands (installed via `pip install -e .`):
+The project provides several CLI commands, one crate each under `crates/`. Install one with
+`cargo install --path crates/<crate>` (`crates/gnusto`, `crates/grue-test`, `crates/grue-repl`,
+`crates/frotz`, `crates/zilch`, `crates/filfre`), or run it in place with `cargo run -p <crate> -- ARGS`
+(for example `cargo run -p grue-test -- games/testgame/`). The commands below assume the installed names:
 
 ## gnusto - Play Games
 
@@ -93,8 +96,8 @@ filfre generate --prompt "A scene" -r lantern.png -r table.png -o scene.png
 Project-local skills live in `.agents/skills/<name>/SKILL.md`. Reach for them by name:
 
 - **`translate-zil`** — converting ZIL/MDL source to Grue (vocabulary, event-queue contract, truthiness gotchas).
-- **`grue-testing`** — how to test games: `grue-test` vs `pytest` vs `grue-repl`, multi-turn `(until ...)` tests, event-lifecycle assertions, and manual TUI/REPL probing.
-- **`play-grue`** — playing a game as a natural-language agent and producing a human-readable transcript (natural-play philosophy, driving the harness, `scripts/make_transcript.py`, and a Zork I walkthrough).
+- **`grue-testing`** — how to test games: `grue-test` vs `cargo test` vs `grue-repl`, multi-turn `(until ...)` tests, event-lifecycle assertions, and manual TUI/REPL probing.
+- **`play-grue`** — playing a game as a natural-language agent and producing a human-readable transcript (natural-play philosophy, driving the harness, the `make_transcript` example, and a Zork I walkthrough).
 
 
 # Converting ZIL to Grue
@@ -125,19 +128,17 @@ constructor calls collected by `(effects (move ...) (set ...) (success))`, never
 This enables future state-space exploration for winnability analysis.
 
 **Effect model is the single source of truth — keep frotz in sync.** The runtime's
-effect vocabulary is the closed enum `MutationKind` in `src/grue/effects.py`
-(`EffectInterpreter.MUTATIONS` in `src/grue/expr.py` is its set of names; plus the
-engine default actions take/drop/put/go). Each is an ordinary constructor call
-(`(move ...)`, `(set ...)`, `(queue @event 2)`, ...), and frotz walks those calls. The frotz
-static analyzer (`src/frotz/effects.py`) must model *every* one of these — any
-mutation the runtime can apply but the analyzer doesn't see is hidden state that
-silently corrupts every design tool (reach, requires, depgraph, deadends). So
-**whenever you add or change an effect constructor or a default action, update
-`frotz.effects` in the same change**: add a handler in `_walk_expr` (or
-`_collect_takeable_effects` for engine actions) and update the
-`HANDLED_EFFECT_MUTATIONS` constant. The drift is caught by
-`tests/frotz/test_effects_completeness.py`, which asserts analyzer vocabulary ==
-runtime vocabulary exactly. See `docs/frotz.md`.
+effect vocabulary is the closed enum `MutationKind` in `crates/grue/src/effects.rs` (the heads of
+`Mutation`; plus the engine default actions take/drop/put/go, `EngineAction` in `frotz-analysis`).
+Each is an ordinary constructor call (`(move ...)`, `(set ...)`, `(queue @event 2)`, ...), and frotz
+walks those calls. The frotz static analyzer (`crates/frotz-analysis/src/effects.rs`) must model
+*every* one of these — any mutation the runtime can apply but the analyzer doesn't see is hidden
+state that silently corrupts every design tool (reach, requires, depgraph, deadends). The sync is
+enforced by the compiler: every `match` over `MutationKind`, `Mutation` and `EngineAction` in
+`frotz-analysis` has no `_` arm, so **a new effect constructor or default action does not build
+until the analyzer models it**; model it in the same change. The `effects` test in
+`frotz-analysis` also checks that the source-level walker and `writes_of` agree for every kind.
+See `docs/frotz.md`.
 
 **LLM interface:** The game will be played via an LLM, so prefer explicit formal action interfaces like
 `(do @hacker :ask @master-key)` over fiddly parser-dependent constructs. Don't rely on adjectives or other
@@ -154,109 +155,55 @@ Always track language & runtime improvements and fixes as yaks (label them `lang
 - `docs/gnusto.md` - Game runtime and LLM interface
 
 
-# Rust port
+# Architecture
 
-The `rust-port` branch holds a Cargo workspace (`Cargo.toml`, `crates/*`) that ports the
-Python implementation to Rust. The Python code in `src/` stays in place and keeps working
-until cutover; the Rust crates are built one at a time and diffed against Python.
+A Cargo workspace (`Cargo.toml`, `crates/*`). The toolchain is pinned by `rust-toolchain.toml`.
 
-- **Branch:** work on `rust-port`, never `main`. The branch merges `main` regularly so the
-  Python oracle and the games stay in step.
 - **Gate:** `scripts/check` runs `cargo fmt --check`, `cargo clippy --workspace --all-targets
-  -- -D warnings` and `cargo test --workspace`. It must pass before committing. Its
-  last step is the Python-vs-Rust conformance diff, `scripts/trace_conformance.sh` (below). It first runs
-  `scripts/sexpr_fixtures.py` (via `uv`), which regenerates the gitignored
-  `crates/grue-syntax/tests/fixtures/` that the `grue-syntax` round-trip test compares against. It then runs `scripts/dump_world.py`, which writes the gitignored
-  `crates/grue/tests/fixtures/<game>.json` (Python's loaded world) that the `grue` `world_dump` test
-  compares against. `scripts/save_fixtures.py` then plays all 720 tests under Python and writes a
-  save plus state dump for each (`crates/grue/tests/save-fixtures/`); the `grue` `save` test loads them and
-  re-saves byte-identically, and `save_fixtures.py --verify-rust` (last step of the gate) loads
-  the Rust-written saves in Python.
-  `scripts/frotz_analysis_fixtures.py` writes the gitignored `crates/frotz-analysis/tests/fixtures/`
-  (Python's effect analysis and `frotz requires` output, run in a fixed iteration order because
-  Python's depends on string hashing; see `crates/frotz-analysis/src/backward.rs`) that the
-  `frotz-analysis` tests compare against.
-  `scripts/harness_fixtures.py` plays scripted scenarios of every game (each test's steps, the
-  Lurking Horror walkthrough) through Python's `gnusto` and writes the gitignored
-  `crates/gnusto/tests/fixtures/` (state, context string, blocks as `block_to_dict` JSON, LLM
-  text, knowledge-graph answers per step) that the `gnusto` conformance test replays. Engine
-  error wording is masked there (conformance compares error kinds).
-  `scripts/agent_fixtures.py` then plays multi-turn sessions of every game through Python's
-  `GameSession` on the real runtime with only `litellm.completion` stubbed, and writes the
-  gitignored `crates/gnusto/tests/session-fixtures/` (every model request, the blocks emitted, the
-  memory); the `gnusto` `sessions` test replays them through the Rust `GameSession` with a scripted
-  backend that requires each request to equal Python's byte for byte (engine error wording masked;
-  an empty message is sent as `(no output)`). `crates/gnusto/tests/recorded/` (committed) holds a real
-  Gemini session recorded by `lm`; the `recorded` test replays it, which pins the exact request
-  (prompts and schema key order) that got a correct reply.
-  `scripts/web_fixtures.py` then drives Python's FastAPI app (`gnusto.web`, Starlette's `TestClient`,
-  the model stubbed) through HTTP requests and scripted WebSocket sessions on every game and writes the
-  gitignored `crates/gnusto/tests/web-fixtures/` (every response, every text frame); the `gnusto` `web`
-  test replays them against the axum app and requires identical frames (saves directory, save timestamps and
-  engine error wording masked).
-  `scripts/transcript_fixtures.py` runs Python's `scripts/make_transcript.py` (real `main`, model stubbed)
-  on scripted sessions of every game and writes the gitignored `crates/gnusto/tests/transcript-fixtures/`; the
-  `gnusto` `transcript` test requires identical transcripts, stdout and save files from the Rust tool.
-  `scripts/tui_fixtures.py` records Python's terminal front end (every block type rendered at four
-  widths and Rich's rules, as styled runs; the image escape bytes; a played session's slash commands and
-  debug view; `python -m gnusto GAME --plain` transcripts) into the gitignored
-  `crates/gnusto/tests/tui-fixtures/`, which the `gnusto` tests `tui_render`, `terminal_images`,
-  `commands` and `transcripts` compare against (`docs/gnusto.md`, "The terminal front end").
-  `scripts/repl_fixtures.py` runs Python's `grue-repl` on scripted sessions (stdin from a file,
-  a temporary `HOME` holding the saves) and writes the gitignored `crates/grue-repl/tests/fixtures/`;
-  the `grue-repl` `session` test runs the Rust binary on the same stdin and requires identical
-  stdout. Only the temporary `HOME` and save timestamps are scrubbed (see the script).
-  `scripts/filfre_fixtures.py` runs Python's `filfre` (`brief`, `fill --dry-run`, runs that draw nothing,
-  usage and load errors) on every game and the render-case worlds and writes the gitignored
-  `crates/filfre/tests/fixtures/conformance.json`; the `filfre` `conformance` test requires identical
-  stdout, stderr and exit status.
+  -- -D warnings` and `cargo test --workspace`, then `grue-test games/` (every game's
+  `*.test.grue` tests) and `frotz lint` on each game that has Grue source. It must pass before
+  committing. It needs a Rust toolchain and nothing else.
 - **Crates** (`crates/`):
-  - `grue-syntax`: reader, AST with spans, printer (replaces `sexpr.py`)
-  - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate)
+  - `grue-syntax`: reader, AST with spans, printer
+  - `grue`: world model, loader, values, evaluator, effects, runtime, save (the embeddable crate).
+    `crates/grue/src/builtins.grue` holds the builtins written in Grue; the loader embeds it.
+    `crates/grue/tests/conformance/` holds the language conformance table (`eval.grue`, with its
+    README), run by `crates/grue/tests/conformance.rs`
   - `grue-analysis`: partial evaluator, lint, mapgraph, render manifest
-  - `grue-test`: test DSL runner, trace writer, `grue-test` bin (the `grue-test` CLI is the same as
-    Python's; `crates/grue-test/tests/fixtures/` holds an edge-case world that the conformance
-    gate runs too, and that `grue-test` discovery skips)
-  - `grue-repl`: the REPL (`grue-repl GAME`; `rustyline` on a terminal, Python's plain `grue> `
-    prompt text otherwise)
-  - `frotz-explore`: the exact state-graph kernel, differential harness and corpus, and the gated room-graph
-    reachability core (petgraph); `scripts/frotz_fixtures.py` writes Python's answer keys for its conformance test
-  - `frotz-analysis`: frotz's effect analysis (`effects.py`, matched exhaustively against
-    `grue::MutationKind`), the backward analyzer (`backward.py`) and the logic of
-    `frotz requires`
-  - `frotz`: the `frotz` clap binary (`map`, `lint`, `render`, `requires` byte-identical to Python;
-    `reach` and `analyze` rebuilt on the `frotz-explore` kernel, not ported from `explorer.py`;
-    `kernel` and `differential`). Its `conformance` test runs the binary against Python's CLI output
-    recorded in the `grue-analysis` and `frotz-analysis` fixtures; its `reach` test checks `reach`
-    atom by atom against the kernel's answer keys
-  - `gnusto`: agent loop, state, blocks, knowledge, TUI, web. Written so far: the
-    LLM-independent layer (`state`, the `ContentBlock` registry and result-to-blocks
-    mapping, `knowledge`), the model side (`llm`: prompts, schema, response parsing; `models`:
-    Python's aliases and env vars as an `lm::Config` with roles `interpret`, `summarize`, `hint`)
-    and the parse-only agent loop (`agent`: `GameSession::process_input` over an `Engine`);
-    `cargo run -p gnusto --example play -- games/testgame` plays it on stdin/stdout. The terminal front
-    end is the `gnusto` binary (`gnusto GAME [--model M] [--debug] [--plain]`, Python's flags; `tui`: a
-    `crossterm` print loop with `tui::render` as the style table of `tui.py`; `commands`: the slash
-    commands; `terminal_images`: kitty and iTerm2 images; `debug`; `open`). The web server and
-    LLM-narration mode come later
-  - `filfre`: the `filfre` clap binary (`brief` and `fill --dry-run` byte-identical to Python;
-    `generate` and `fill` draw through `lm::Gemini` image output, with the `image` crate for EXIF
-    orientation, RGB, resize and JPEG q90). Its `conformance` test runs the binary against Python's
-    output recorded by `scripts/filfre_fixtures.py` (gitignored `crates/filfre/tests/fixtures/`); its
-    `replay` test runs generation on `lm` `Replay` exchanges committed in `crates/filfre/tests/replay/`
-    (re-record with `cargo test -p filfre --test replay -- --ignored bless`)
+  - `grue-test`: test DSL runner, trace writer (`--trace`, `docs/conformance.md`), `grue-test` bin;
+    `crates/grue-test/tests/fixtures/` holds an edge-case world that `grue-test` discovery skips
+  - `grue-repl`: the REPL (`grue-repl GAME`; `rustyline` on a terminal, plain `grue> ` prompt
+    text otherwise)
+  - `frotz-explore`: the exact state-graph kernel, differential harness and corpus, and the gated
+    room-graph reachability core (petgraph)
+  - `frotz-analysis`: frotz's effect analysis (matched exhaustively against `grue::MutationKind`),
+    the backward analyzer and the logic of `frotz requires`
+  - `frotz`: the `frotz` clap binary (`reach`, `requires`, `analyze`, `render`, `lint`, `map`,
+    `kernel`, `differential`); `reach` and `analyze` run on the `frotz-explore` kernel
+  - `gnusto`: agent loop, state, blocks, knowledge, TUI, web. Layers: the LLM-independent core
+    (`state`, the `ContentBlock` registry and result-to-blocks mapping, `knowledge`), the model
+    side (`llm`: prompts, schema, response parsing; `models`: aliases and env vars as an
+    `lm::Config` with roles `interpret`, `summarize`, `hint`) and the parse-only agent loop
+    (`agent`: `GameSession::process_input` over an `Engine`). The `gnusto` binary is the terminal
+    front end (`gnusto GAME [--model M] [--debug] [--plain] [--web]`; `tui`: a `crossterm` print
+    loop with `tui::render` as the style table; `commands`: the slash commands;
+    `terminal_images`: kitty and iTerm2 images; `debug`; `open`) and the web server (`web`, with
+    the Svelte UI in `crates/gnusto/webui`). Not supported: `--llm-narration`, web `/eval`, web
+    `--debug`. `cargo run -p gnusto --example play -- games/testgame` plays the loop on
+    stdin/stdout; `cargo run -p gnusto --example make_transcript` writes playthrough transcripts
+    (`play-grue` skill). `crates/gnusto/tests/recorded/` (committed) holds a real Gemini session
+    recorded by `lm`; the `recorded` test replays it, which pins the exact request (prompts and
+    schema key order) that got a correct reply
+  - `filfre`: the `filfre` clap binary (`brief`, `fill`, `generate`; images come from
+    `lm::Gemini` image output, with the `image` crate for EXIF orientation, RGB, resize and JPEG
+    q90). Its `replay` test runs generation on `lm` `Replay` exchanges committed in
+    `crates/filfre/tests/replay/` (re-record with
+    `cargo test -p filfre --test replay -- --ignored bless`)
   - `zilch`: ZIL reader and converter
-- **Conformance gate:** `scripts/trace_conformance.sh` runs Python `uv run grue-test games/ --trace A`
-  and Rust `grue-test games/ --trace B` from the repo root and `diff -r A B` (see
-  `docs/conformance.md`); a difference is a bug in one implementation, never filtered in the script.
-  It also runs the edge-case world (most of its tests fail on purpose; the two must agree on every
-  printed line, the exit status and every trace byte).
-- **Effects:** the effect vocabulary is one Rust enum in `grue` (`Mutation`, with its head
-  names `MutationKind`), matched without a `_` arm by both the runtime and `frotz-analysis`'s
-  effect analysis (`crates/frotz-analysis/src/effects.rs`), so a new effect head is a compile
-  error in the analyzer. The engine default actions take/drop/put/go are `EngineAction` there.
-  This replaces `HANDLED_EFFECT_MUTATIONS` and `test_effects_completeness.py` on the Rust side;
-  until cutover keep the Python analyzer in step as the "single source of truth" rule above says.
+- **Effects:** the effect vocabulary is one Rust enum in `grue` (`Mutation`, with its head names
+  `MutationKind`), matched without a `_` arm by both the runtime and `frotz-analysis`'s effect
+  analysis, so a new effect head is a compile error in the analyzer (see the effect-sync rule
+  above). The engine default actions take/drop/put/go are `EngineAction` there.
 - Lints live in `[workspace.lints]`; each crate opts in with `[lints] workspace = true`.
 
 ## Task tracking

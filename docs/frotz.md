@@ -71,9 +71,6 @@ Grue's design directly enables static analysis:
 | `frotz-analysis` | Effect analysis (`modifies`/`reads`/`constants`), backward analyzer, the text of `requires` |
 | `grue-analysis` | Partial evaluator, `lint`, `map`, `render` |
 
-The Python `src/frotz/` modules (`explorer.py`, `cli.py`, ...) are what the Rust crates port;
-`explorer.py` is deliberately *not* ported (see below).
-
 ## Key Algorithms
 
 ### 1. Effect Analysis
@@ -87,31 +84,25 @@ This is standard def-use analysis adapted for Grue's effect system.
 
 **Completeness contract (single source of truth).** For this analysis to be
 sound, it must model *every* state mutation the runtime can apply. The runtime's
-authoritative vocabulary is the closed enum `MutationKind` (`src/grue/effects.py`,
-also `EffectInterpreter.MUTATIONS`): `move, set, set-in, inc, dec, queue,
-dequeue, take, expose`. Each is an ordinary constructor call in game code, so
-the analyzer walks *calls* (`(set @obj :p v)`, `(queue @event 1)`), never quoted
-lists. In addition, the engine applies four *default actions* that mutate
-location without an effect constructor — `take`, `drop`, `put`, `go` — modeled in
-`_collect_takeable_effects` / navigation-ref collection. A mutation the runtime
-can apply but the analyzer doesn't see is **hidden state** that silently
-corrupts every tool downstream (reach, requires, depgraph, deadends). Two
-historical gaps of this kind: `inc`/`dec`/`set-in`/`expose` (property writes the
-walker skipped) and the default `put` (defect A — a deposit goal like
-`@painting:location = @trophy-case` had no achiever, so the backward analyzer
-marked it *constant* and produced an empty dependency tree).
+authoritative vocabulary is the closed enum `MutationKind` (`crates/grue/src/effects.rs`):
+`move, set, set-in, inc, dec, queue, dequeue, take, expose`. Each is an ordinary
+constructor call in game code, so the analyzer walks *calls* (`(set @obj :p v)`,
+`(queue @event 1)`), never quoted lists. In addition, the engine applies four
+*default actions* that mutate location without an effect constructor — `take`,
+`drop`, `put`, `go` — modeled as `EngineAction`. A mutation the runtime can apply
+but the analyzer doesn't see is **hidden state** that silently corrupts every tool
+downstream (reach, requires, depgraph, deadends). Two historical gaps of this kind:
+`inc`/`dec`/`set-in`/`expose` (property writes the walker skipped) and the default
+`put` (defect A — a deposit goal like `@painting:location = @trophy-case` had no
+achiever, so the backward analyzer marked it *constant* and produced an empty
+dependency tree).
 
-The analyzer's handled vocabulary is pinned in the constant
-`HANDLED_EFFECT_MUTATIONS`, and `tests/frotz/test_effects_completeness.py`
-asserts it equals `EffectInterpreter.MUTATIONS` **exactly**. So whenever you add
-or change an effect constructor (or a default action), update `frotz.effects` in the
-same change — add a `_walk_expr` handler and update the constant — or the drift
-guard fails CI. (Mirrors the `EffectInterpreter.MUTATIONS` note in `AGENTS.md`.)
-
-In the Rust port (`crates/frotz-analysis`) the guard is the compiler: the walker matches
-`grue::MutationKind` and the engine actions (`EngineAction`: `take`, `drop`, `put`, `go`) with no
-`_` arm, so a new effect head does not build until the analyzer models it. There is no constant
-to update.
+The guard is the compiler: the walker in `crates/frotz-analysis/src/effects.rs`
+matches `grue::MutationKind` and the engine actions (`EngineAction`: `take`, `drop`,
+`put`, `go`) with no `_` arm, so a new effect head does not build until the analyzer
+models it. There is no list to keep in step. The `effects` test also checks that the
+source-level walker and `writes_of` on the evaluated value describe the same effect
+for every kind. (Mirrors the effect-sync rule in `AGENTS.md`.)
 
 ### 2. Constraint Back-Propagation
 
@@ -129,10 +120,9 @@ Victory: @power-cord:severed = true
 `frotz requires` is this tree. The tree does not decide which state `reach` tracks: the kernel keeps
 the whole state, so nothing a goal depends on can be projected away.
 
-`frotz requires` prints this tree for a goal. Python builds it in the iteration order of `set`s,
-which depends on string hashing, so its output can differ between runs (which branch a cycle or
-the depth limit cuts). The Rust port (`crates/frotz-analysis`) fixes the order: behaviors as the
-effect analysis found them, doors as the rooms name them.
+`frotz requires` prints this tree for a goal. The output is the same on every run: behaviors in
+the order the effect analysis found them, doors in the order the rooms name them (which branch a
+cycle or the depth limit cuts depends on that order).
 
 See [design/constraint-backprop.md](design/constraint-backprop.md) for details.
 
@@ -158,18 +148,16 @@ game's *exact* state graph, on the runtime's own `do` and one turn of events, wi
   (cone-of-influence projection, the reversibility quotient) will be checked against this kernel
   with `frotz differential`.
 
-The old `explorer.py` (a guided search over a hand-projected state, with its depth cutoff) is not
-ported: it collapsed states that were not equivalent and so reported NO for reachable goals
-(gnusto-otr.12, otr.14). Its output cannot be reproduced and is not golden-tested.
+The old explorer (a guided search over a hand-projected state, with its depth cutoff) was removed:
+it collapsed states that were not equivalent and so reported NO for reachable goals
+(gnusto-otr.12, otr.14).
 
-### 4. Value Domain Inference
+### 4. Value Domain Inference (planned)
 
-Analyzes expressions to determine minimal value domains:
-- If a location is only checked `= @player`, abstract to {held, not-held}
-- If checked against finite set, use that set
-- Otherwise, full concrete values
-
-See [design/abstract-interpretation.md](design/abstract-interpretation.md) for the theoretical framework.
+Analyzing expressions to determine minimal value domains (a location only checked `= @player`
+abstracts to {held, not-held}; a property checked against a finite set uses that set; otherwise
+full concrete values) is part of the abstraction layers that are not built yet. See
+[design/abstract-interpretation.md](design/abstract-interpretation.md) for the theoretical framework.
 
 ## CLI Commands
 
@@ -347,8 +335,9 @@ Current checks:
    `:location`); this lint covers the ones in code.
 
 Exits non-zero on any error, and on warnings under `--strict`. The lint lives in
-`grue.lint` (`lint_world`) and is also asserted lint-clean for The Lurking
-Horror in the pytest suite, so a re-introduced dropped chain fails CI.
+`grue-analysis` (`lint_world`) and is also asserted lint-clean for The Lurking
+Horror in its tests, and `scripts/check` lints every game, so a re-introduced dropped chain
+fails the gate.
 
 ### `frotz map` - Room Topology + Dangling-Reference Report
 

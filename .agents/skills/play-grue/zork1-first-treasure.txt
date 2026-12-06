@@ -1,6 +1,6 @@
 # Zork I — "recover your first treasure" arc.
-# A runnable natural-language walkthrough for scripts/make_transcript.py:
-#   python scripts/make_transcript.py games/zork1 \
+# A runnable natural-language walkthrough for the make_transcript example:
+#   cargo run -p gnusto --example make_transcript -- games/zork1 \
 #       -c .agents/skills/play-grue/zork1-first-treasure.txt -o out.md
 # One natural intent per line; blank lines and #-comments are ignored.
 # Phrasings are deliberately human (multi-action, a dead-end, exploration).

@@ -1,6 +1,6 @@
 ---
 name: grue-testing
-description: How to test Grue games — choosing between grue-test, pytest, and grue-repl; writing multi-turn (until ...) tests; asserting event lifecycles; and driving the TUI/REPL for manual probing. Use when adding or debugging tests for game logic, especially timed/event-driven mechanics.
+description: How to test Grue games — choosing between grue-test, cargo test, and grue-repl; writing multi-turn (until ...) tests; asserting event lifecycles; and driving the TUI/REPL for manual probing. Use when adding or debugging tests for game logic, especially timed/event-driven mechanics.
 ---
 
 # Testing Grue games
@@ -14,20 +14,20 @@ elevator soft-lock slipped past ~30 unit tests (see yak `gnusto-3306`).
 | Tool | Use for | Command |
 |------|---------|---------|
 | **grue-test** | Game logic in the game's own language (`*.test.grue`). First choice for behavior/events. | `grue-test games/lurkinghorror/ -q` |
-| **pytest** | Engine/runtime internals, parsing, cross-cutting invariants, Python-level end-to-end. | `python -m pytest tests -q` |
+| **cargo test** | Engine/runtime internals, parsing, cross-cutting invariants, the tools' own behavior (Rust tests under `crates/*/tests`). | `cargo test --workspace` |
 | **grue-repl** | Manual/scripted exploration with **no LLM** (deterministic). Pipe commands in. | `grue-repl games/lurkinghorror/ < script.grue` |
 | **gnusto TUI** | Manual play through the real LLM parse→action loop. | `gnusto games/lurkinghorror/ --plain --debug < cmds.txt` |
 
 Both suites must stay green: **`grue-test games/lurkinghorror/`** and
-**`python -m pytest tests -q`**.
+**`cargo test --workspace`**; **`scripts/check`** runs them with fmt, clippy and the lint of every game.
 
 **Static lint:** run **`frotz lint <game>`** for two checks (see `docs/frotz.md`):
 (1) **dropped event chains** — a self-advancing counter event queued only
 finitely that forgets to re-queue itself (the `compulsion` bug class); and
 (2) **undeclared property writes** — a `set`/`inc`/`dec` to a property the target
 never declares, which raises at runtime but only on the path that executes
-(the endgame `hacker-returns` bug). Both are asserted clean for LH in pytest, so
-a regression fails CI. Lint before you trust a green suite: it catches
+(the endgame `hacker-returns` bug). Both are asserted clean for LH in `cargo test`, and
+`scripts/check` lints every game, so a regression fails the gate. Lint before you trust a green suite: it catches
 cold-path bugs the tests never exercised.
 
 **Engine errors fail loudly.** An action or event that errors (`outcome=error`
@@ -150,5 +150,5 @@ Clean up any probe files you create.
 
 When a manual probe reveals a bug: (1) reproduce it deterministically in
 `grue-repl` to confirm it's engine/game (not the LLM), (2) encode it as a
-`*.test.grue` (or pytest) regression using `until` + a lifecycle assertion,
+`*.test.grue` (or `cargo test`) regression using `until` + a lifecycle assertion,
 (3) fix, (4) confirm both suites green.

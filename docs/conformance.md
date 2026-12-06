@@ -1,21 +1,19 @@
 # Conformance traces (`grue-test --trace`)
 
 `grue-test --trace DIR` records a **golden, per-step trace** of every test it
-runs. The Python runtime is the oracle: the Rust port runs the same
-`*.test.grue` files and its trace is diffed byte-for-byte against Python's.
-Test assertions alone are not enough for that — they match output by substring
-(`output?`) and look at a few properties — so the trace also carries the full
-output, the result fields, and a digest of the *entire* game state after every
-step.
-
-The Rust runner must emit **exactly this format**. This document is the spec;
-`src/grue/test/trace.py` is the reference implementation.
+runs. Test assertions alone are not enough to see what changed when the runtime
+changes — they match output by substring (`output?`) and look at a few
+properties — so the trace also carries the full output, the result fields, and a
+digest of the *entire* game state after every step. Run a trace before and after
+a runtime change and `diff -r` the two directories: any behavior change shows up
+at the step where it happens. The traces are an inspection tool, not committed
+fixtures. This document specifies the format; `crates/grue-test/src/trace.rs`
+writes it.
 
 ```bash
 grue-test games/ --trace out/                    # one .jsonl per test file
 grue-test games/ --trace out/ --trace-full-state # also inline the state dump
-diff -r out-python/ out-rust/                     # the conformance check
-scripts/trace_conformance.sh                      # both runs and the diff (part of scripts/check)
+diff -r out-before/ out-after/                   # what a change did
 ```
 
 Tracing only observes. It does not change what runs or how a test is judged
@@ -28,8 +26,8 @@ One file per `*.test.grue`, at `DIR/<test file path relative to the cwd>` with
 
     games/lurkinghorror/kitchen.test.grue -> DIR/games/lurkinghorror/kitchen.test.jsonl
 
-Paths never contain `..`, and nothing in a trace is an absolute path. Run both
-implementations from the repository root with the same path arguments.
+Paths never contain `..`, and nothing in a trace is an absolute path. Run from the
+repository root with the same path arguments to compare two traces.
 
 A file is **JSON Lines**: UTF-8, `\n` line endings, one object per line, a
 trailing newline after the last line, tests in file order (a `test-group`'s
@@ -40,7 +38,7 @@ tests in order, named `GROUP / TEST`).
 Every line is serialized as: keys sorted (by Unicode code point), no
 whitespace (`,` and `:` separators), all non-ASCII escaped as `\uXXXX` (with
 surrogate pairs above U+FFFF), no `NaN`/`Infinity`. Integers are plain decimal.
-Other string escapes follow Python's `json.dumps` (`\"`, `\\`, `\n`, `\r`,
+Other string escapes are the standard JSON ones (`\"`, `\\`, `\n`, `\r`,
 `\t`, `\b`, `\f`; other control characters as `\u00XX`).
 
 ## Step record
@@ -100,8 +98,8 @@ bug).
 - `reason`: string or `null`.
 - `error`: the **kind** of the error (`docs/grue-semantics.md` section 8, e.g.
   `"undeclared-property"`) when `outcome` is `error`, else `null`. Messages are
-  runtime-owned free text and are not traced, so the Rust port needs only the
-  same kinds, not the same wording.
+  runtime-owned free text and are not traced, so a trace compares
+  kinds, not wording.
 - `context`: **ordered** list of `[key, value]` pairs (keys may repeat;
   values encoded as below).
 - `output`: the ordered output effects `{type, entity, text}`; `entity` is a

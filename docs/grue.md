@@ -1979,8 +1979,8 @@ Setup can use any standard effect: `move`, `set`, `inc`, `queue`, `dequeue`, `ta
 `grue-test games/ --trace DIR` also writes a deterministic per-step JSONL trace
 (action, outcome, output, effects, and a sha256 digest of the full game state
 after every step) for each test file; `--trace-full-state` inlines the state
-dump. The traces are the conformance oracle for the Rust port. The format is
-specified in [conformance.md](conformance.md).
+dump. The format is specified in [conformance.md](conformance.md); diff two traces to see what
+a runtime change did.
 
 ## Open Questions
 
