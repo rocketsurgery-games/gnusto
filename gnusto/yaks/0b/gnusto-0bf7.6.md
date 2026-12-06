@@ -10,6 +10,7 @@ depends_on:
 - gnusto-f8c3
 tags:
 - harness
+needs: human
 ---
 
 #### 2026-07-13T03:22:03Z
@@ -33,3 +34,21 @@ Prefer A+B. Raised to user; do not implement until they weigh in on the memory m
 *rust-port-planner*
 
 Port freeze ([gnusto-6d07](/gnusto/yaks/6d/gnusto-6d07.md)): no new work in Python during the Rust port. Decide A+B (extractive story-so-far, no 'continue narrating' priming) with Joel when porting the agent loop [gnusto-f8c3](/gnusto/yaks/f8/gnusto-f8c3.md), so the Rust loop doesn't copy the leak.
+
+#### 2026-12-06T04:27:55Z
+
+*agent-1 · kind: ask · needs: human*
+
+asked: needs human
+
+Question (from agent-1, porting the parse-only loop, gnusto-f8c3): in the Rust loop, what should parse-only memory look like?
+
+Today (Python, and what I am implementing until you answer): once the action buffer exceeds 25 actions, the oldest turns are compressed by an extra LLM call (`summarize` role, SUMMARIZE_PROMPT: "Summarize these game turns into a brief narrative paragraph") and re-injected as `[Story so far:]` followed by the canned assistant line "(Acknowledged - I'll continue narrating from here.)".
+
+My lean: A+B.
+- A: in parse-only mode build the story-so-far extractively from the dropped turn records (`[room] command → actions` plus each non-"Done." result, i.e. `TurnRecord.to_summary()`), with no LLM call. Cheaper, drift-free, and the `summarize` role stays only for a future narration mode.
+- B: replace the priming line with "(Acknowledged - I'll continue selecting actions from here.)".
+
+Consequence of A+B: the Rust parse-only loop makes exactly one LLM call per iteration and the story-so-far is the engine's own words, so the golden session fixtures need a one-line change. Alternative C (keep the LLM summary for narration mode only) is moot while narration mode is not ported.
+
+Reply with A+B, or say which parts to keep.
