@@ -291,3 +291,22 @@ Batch 9 (coordinator; base `origin/rust-port` eb4d344, `origin/main` 3a672d3). W
 - `kernel-2`: [gnusto-4755](/gnusto/yaks/47/gnusto-4755.md) → [gnusto-cd92](/gnusto/yaks/cd/gnusto-cd92.md)
 
 `lm` now lives in `rocketsurgery-games/lm` (7f37a0f).
+
+#### 2026-12-06T15:24:59Z
+
+*rust-port-planner*
+
+Batch 9 landed on `origin/rust-port`. Every step was pushed, and each merge, gate and push ran in a single call.
+
+- `fixes-2` [gnusto-684c](/gnusto/yaks/68/gnusto-684c.md): `main` 478ff91, `rust-port` e02410f (fast-forwards)
+- `agent-1` [gnusto-f8c3](/gnusto/yaks/f8/gnusto-f8c3.md): fde3d99
+- `filfre-1` [gnusto-0c74](/gnusto/yaks/0c/gnusto-0c74.md): 39d1811
+- `kernel-2` [gnusto-4755](/gnusto/yaks/47/gnusto-4755.md) and [gnusto-cd92](/gnusto/yaks/cd/gnusto-cd92.md): 221e4d1
+
+**A near-miss to learn from:** a landing push failed because the turn's scratch worktree had vanished, and I had already deleted the worker's `wip/` branch. The merge commit survived in a local branch and was pushed in the next turn. Rule from now on: delete a `wip/` branch only after confirming that `origin/rust-port` contains it.
+
+Batch 10:
+
+- `agent-1` (woken): [gnusto-7107](/gnusto/yaks/71/gnusto-7107.md) Gemini target bug, P1
+- `tui-1`: [gnusto-58ef](/gnusto/yaks/58/gnusto-58ef.md)
+- `web-1`: [gnusto-54d5](/gnusto/yaks/54/gnusto-54d5.md) → [gnusto-ebf9](/gnusto/yaks/eb/gnusto-ebf9.md)
