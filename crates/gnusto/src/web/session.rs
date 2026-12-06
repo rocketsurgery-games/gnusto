@@ -11,15 +11,16 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use grue::{GrueError, Map, SaveError, Value};
+use grue::{GrueError, SaveError};
 use serde_json::Value as Json;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 use super::SessionFactory;
 use super::wire::{OrderedJson, Out, SaveInfo, to_json};
-use crate::agent::{GameSession, RuntimeEngine, TurnRecord};
+use crate::agent::{GameSession, RuntimeEngine};
 use crate::blocks::{ContentBlock, Level};
 use crate::knowledge::KnowledgeGraph;
+use crate::memory;
 use crate::scene::{build_room_block, build_scene_context};
 
 /// How many model calls one command may take (`process_input`'s default).
@@ -444,44 +445,14 @@ impl Connection {
             .collect()
     }
 
-    /// Writes the game, the agent's memory, and returns the file.
+    /// Writes the game and the agent's memory, and returns the file.
     fn write_save(&mut self, slot: &str) -> Result<PathBuf, SaveError> {
-        let rt = &mut self.session.engine.runtime;
-        let history: Vec<Value> = self
-            .session
-            .turn_history
-            .iter()
-            .map(|t| {
-                grue::turn_map(
-                    &t.room,
-                    &t.player_command,
-                    &t.actions,
-                    &t.results,
-                    &t.narrative,
-                    rt.interp().names_mut(),
-                )
-            })
-            .collect();
-        grue::save_game(
-            rt,
-            &self.saves_root,
-            slot,
-            &history,
-            &self.session.summaries,
-        )
+        memory::save_session(&mut self.session, &self.saves_root, slot)
     }
 
     /// Loads a slot into the runtime and replaces the agent's memory.
     fn read_save(&mut self, slot: &str) -> Result<grue::Loaded, SaveError> {
-        let loaded = grue::load_game(&mut self.session.engine.runtime, &self.saves_root, slot)?;
-        let rt = &self.session.engine.runtime;
-        self.session.turn_history = loaded
-            .history
-            .iter()
-            .map(|map| turn_from_map(rt, map))
-            .collect();
-        self.session.summaries.clone_from(&loaded.summaries);
-        Ok(loaded)
+        memory::load_session(&mut self.session, &self.saves_root, slot)
     }
 
     fn save(&mut self, slot: &str) -> Result<(), Gone> {
@@ -597,36 +568,6 @@ fn kg_answer(kg: &KnowledgeGraph, arg: &str) -> String {
         kg.recall(arg)
     } else {
         kg.search(arg)
-    }
-}
-
-/// A turn record from a save's map.
-fn turn_from_map(rt: &grue::Runtime, map: &Map) -> TurnRecord {
-    let get = |key: &str| {
-        rt.names()
-            .get(key)
-            .and_then(|name| map.get(&Value::Keyword(name)))
-    };
-    let text = |key: &str| match get(key) {
-        Some(Value::Str(s)) => s.to_string(),
-        _ => String::new(),
-    };
-    let list = |key: &str| match get(key) {
-        Some(Value::List(items)) => items
-            .iter()
-            .filter_map(|v| match v {
-                Value::Str(s) => Some(s.to_string()),
-                _ => None,
-            })
-            .collect(),
-        _ => Vec::new(),
-    };
-    TurnRecord {
-        room: text("room"),
-        player_command: text("command"),
-        actions: list("actions"),
-        results: list("results"),
-        narrative: text("narrative"),
     }
 }
 

@@ -64,10 +64,18 @@ a natural-language command file (one intent per line; `#` lines are comments/
 section headers) and run the generator:
 
 ```bash
+cargo run -p gnusto --example make_transcript -- games/zork1 \
+    -c .agents/skills/play-grue/zork1-first-treasure.txt \
+    -o transcript.md
+# the Python original takes the same flags and writes the same Markdown:
 python scripts/make_transcript.py games/zork1 \
     -c .agents/skills/play-grue/zork1-first-treasure.txt \
     -o transcript.md
 ```
+
+The Rust tool reads the model from `--model` (an alias such as `haiku`, or an id like
+`gemini/gemini-2.5-flash`), else `GRUE_LLM_MODEL`; keys come from the environment
+(`ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN`, `GEMINI_API_KEY`, `OPENAI_API_KEY`).
 
 It drives the real parse-only harness and writes `> command` followed by the
 game's output for each turn — no debug, no invented prose. See
@@ -82,9 +90,10 @@ region's checkpoint, so a slip only costs *that* region:
 
 ```bash
 # region 1 (fresh start) -> save checkpoint cp1
-python scripts/make_transcript.py games/zork1 -c seg1.txt --save cp1 -o t1.md
+cargo run -p gnusto --example make_transcript -- games/zork1 -c seg1.txt --save cp1 -o t1.md
 # region 2 resumes from cp1 -> cp2  (header omitted so segments stitch cleanly)
-python scripts/make_transcript.py games/zork1 --load cp1 -c seg2.txt --save cp2 -o t2.md
+cargo run -p gnusto --example make_transcript -- games/zork1 --load cp1 -c seg2.txt --save cp2 -o t2.md
+# (python scripts/make_transcript.py takes the same arguments)
 # ... then concatenate t1.md t2.md ... for the seamless final transcript.
 ```
 

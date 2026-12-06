@@ -498,9 +498,9 @@ async fn every_game_matches_python() {
 // --- cases that need no Python ---------------------------------------------------
 
 /// A server on `games/testgame` with a model that is never asked, and a client.
-async fn testgame_socket(saves: &Path) -> Socket {
+async fn testgame_socket(saves: &Path, script: &Scripted) -> Socket {
     let case = json!({"game": "games/testgame", "webui": "no-dist", "name": "testgame"});
-    let app = router(web_app(&case, saves, &Scripted::new(), Vec::new()));
+    let app = router(web_app(&case, saves, script, Vec::new()));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
@@ -533,7 +533,7 @@ async fn turn(socket: &mut Socket, text: &str) -> Vec<Json> {
 #[tokio::test(flavor = "multi_thread")]
 async fn quit_hangs_up_with_a_normal_close() {
     let saves = tempfile::tempdir().unwrap();
-    let mut socket = testgame_socket(saves.path()).await;
+    let mut socket = testgame_socket(saves.path(), &Scripted::new()).await;
     for _ in 0..2 {
         next_frame(&mut socket).await.unwrap(); // the initial state
     }
@@ -555,7 +555,7 @@ async fn quit_hangs_up_with_a_normal_close() {
 async fn loading_a_corrupt_save_keeps_the_game() {
     let saves = tempfile::tempdir().unwrap();
     let root = saves.path().join("saves");
-    let mut socket = testgame_socket(&root).await;
+    let mut socket = testgame_socket(&root, &Scripted::new()).await;
     for _ in 0..2 {
         next_frame(&mut socket).await.unwrap();
     }
@@ -578,5 +578,45 @@ async fn loading_a_corrupt_save_keeps_the_game() {
             .as_str()
             .unwrap()
             .contains("@cell")
+    );
+}
+
+/// A save keeps the agent's turns, and a load brings them back (the room as
+/// Python's saves write it, an entity).
+#[tokio::test(flavor = "multi_thread")]
+async fn save_and_load_keep_the_agents_turns() {
+    let saves = tempfile::tempdir().unwrap();
+    let script = Scripted::new();
+    script.queue([Call::say(
+        r#"{"actions": [{"tool": "look"}], "needs_player_input": true}"#,
+    )]);
+    let mut socket = testgame_socket(&saves.path().join("saves"), &script).await;
+    for _ in 0..2 {
+        next_frame(&mut socket).await.unwrap();
+    }
+    turn(&mut socket, "look around").await;
+    let saved = turn(&mut socket, "/save keep").await;
+    let text = saved[0]["blocks"][0]["text"].as_str().unwrap();
+    let file = std::fs::read_to_string(text.strip_prefix("Game saved to ").unwrap()).unwrap();
+    assert!(
+        file.contains(":room @cell :command \"look around\""),
+        "{file}"
+    );
+
+    // A fresh game has no turns; loading brings the saved one back.
+    turn(&mut socket, "/reset").await;
+    let empty = turn(&mut socket, "/history").await;
+    assert_eq!(empty[0]["blocks"][0]["text"], "No turns yet.");
+    let loaded = turn(&mut socket, "/load keep").await;
+    assert!(
+        loaded[0]["blocks"][0]["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("Game loaded (1 turns")
+    );
+    let history = turn(&mut socket, "/history").await;
+    assert_eq!(
+        history[0]["blocks"][0]["text"],
+        "1. [@cell] look around\n   Actions: look"
     );
 }

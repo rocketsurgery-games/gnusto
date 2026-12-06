@@ -192,6 +192,9 @@ until cutover; the Rust crates are built one at a time and diffed against Python
   gitignored `crates/gnusto/tests/web-fixtures/` (every response, every text frame); the `gnusto` `web`
   test replays them against the axum app and requires identical frames (saves directory, save timestamps and
   engine error wording masked).
+  `scripts/transcript_fixtures.py` runs Python's `scripts/make_transcript.py` (real `main`, model stubbed)
+  on scripted sessions of every game and writes the gitignored `crates/gnusto/tests/transcript-fixtures/`; the
+  `gnusto` `transcript` test requires identical transcripts, stdout and save files from the Rust tool.
   `scripts/repl_fixtures.py` runs Python's `grue-repl` on scripted sessions (stdin from a file,
   a temporary `HOME` holding the saves) and writes the gitignored `crates/grue-repl/tests/fixtures/`;
   the `grue-repl` `session` test runs the Rust binary on the same stdin and requires identical

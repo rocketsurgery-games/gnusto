@@ -380,6 +380,21 @@ Not ported: `/eval` (answers with an error block), and `--debug` streaming (`on_
 agent does not report its actions yet). Python's `TestClient` never sees a close after `quit`; the Rust
 server sends a normal close (1000) when the game thread ends.
 
+## The transcript tool
+
+`cargo run -p gnusto --example make_transcript -- GAME [-c COMMANDS] [-o OUT] [--save SLOT] [--load SLOT]`
+(`gnusto::transcript`, `examples/make_transcript.rs`) is `scripts/make_transcript.py` with the same flags and
+the same Markdown: the title, intro and opening room, then each command (`> ...`) with the game's own words,
+and the destination room when it changes. `-c` is a file of natural-language commands (`#` lines and blank
+lines ignored; the Zork I first-treasure walkthrough by default); `--save` checkpoints after the last command
+and `--load` resumes from one (a continuation segment: no title, intro or opening room, and, as in Python, the
+model starts it with no memory of the earlier segments); `-o` writes a file and prints where and how the game
+ended (`[END: dead]`). `scripts/transcript_fixtures.py` runs Python's script (its real `main`) with the model
+stubbed on scripted sessions of every game (built-in walkthrough, a command file with summaries, three
+`--save`/`--load` segments, an ending), and `crates/gnusto/tests/transcript.rs` requires the same model
+requests, the same transcripts and stdout, and byte-identical save files. A save's `:history` writes a turn's
+room as an entity (`:room @cell`), as Python does (`gnusto::memory`).
+
 # Open questions
 
 ## Result context

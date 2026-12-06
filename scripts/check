@@ -39,6 +39,11 @@ uv run python scripts/agent_fixtures.py
 # `web` test drives the axum app with the same requests and model replies and diffs. After
 # agent_fixtures.py (shares its stubbed model and plans).
 uv run python scripts/web_fixtures.py
+# Python's `scripts/make_transcript.py` (its real main, argument parsing included, only the model
+# stubbed) on scripted sessions of every game: built-in walkthrough, command file with summaries,
+# --save/--load segments, an ending. The `gnusto` `transcript` test replays them through the Rust
+# tool and requires identical transcripts, stdout and save files. After agent_fixtures.py.
+uv run python scripts/transcript_fixtures.py
 
 # Python's `grue-repl` on scripted sessions (every command, effects, errors, save/load in a
 # temporary HOME); the `grue-repl` `session` test diffs the Rust binary's stdout against them.
