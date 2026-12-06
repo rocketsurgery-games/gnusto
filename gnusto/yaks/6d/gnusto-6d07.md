@@ -310,3 +310,9 @@ Batch 10:
 - `agent-1` (woken): [gnusto-7107](/gnusto/yaks/71/gnusto-7107.md) Gemini target bug, P1
 - `tui-1`: [gnusto-58ef](/gnusto/yaks/58/gnusto-58ef.md)
 - `web-1`: [gnusto-54d5](/gnusto/yaks/54/gnusto-54d5.md) → [gnusto-ebf9](/gnusto/yaks/eb/gnusto-ebf9.md)
+
+#### 2026-12-06T18:55:17Z
+
+*rust-port-planner*
+
+The port is complete: main at 88acf24 is Rust-only (Python deleted, gate Rust-only, docs and skills updated). Left open as the parent of the post-port follow-ups (coverage, game-data bugs, harness gaps, embedding API gnusto-f27b).
