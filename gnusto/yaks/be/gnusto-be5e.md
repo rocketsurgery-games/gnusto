@@ -1,7 +1,7 @@
 ---
 id: gnusto-be5e
 title: 'Cutover check: natural-language Zork and Lurking Horror playthroughs on the Rust harness'
-status: shaving
+status: shorn
 type: task
 priority: 3
 created: '2026-12-06T17:49:05Z'
@@ -24,3 +24,9 @@ moved: hairy -> shaving
 *play-1*
 
 Done. Zork I: 122 commands, LH terminal: 129 commands (phase 7 of 15), LH web: 10 turns via Playwright, 237/251 terminal commands first-try OK. Bugs filed: gnusto-0416 (P2 hacker give food), gnusto-74cb, gnusto-9eb3, gnusto-ac25, gnusto-0de9 (P3), gnusto-5deb, gnusto-58fb (P4). gnusto-99dd did not reproduce on the Rust web UI. No code changed. See docs/playthroughs/SUMMARY-gnusto-be5e.md on wip/play-1.
+
+#### 2026-12-06T18:25:19Z
+
+*play-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKO5YJIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
