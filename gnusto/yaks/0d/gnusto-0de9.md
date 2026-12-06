@@ -5,7 +5,7 @@ status: hairy
 type: bug
 priority: 3
 created: '2026-12-06T18:18:28Z'
-parent: gnusto-a0d0
+parent: gnusto-6d07
 tags:
 - game-data
 - lurkinghorror
