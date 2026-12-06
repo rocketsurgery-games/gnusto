@@ -1,7 +1,7 @@
 ---
 id: gnusto-f8a2
 title: Web UI sidebar keeps the previous room's exits and objects after a room change
-status: hairy
+status: shorn
 type: task
 priority: 3
 created: '2026-12-06T16:55:44Z'
@@ -24,3 +24,9 @@ Fix in the Svelte UI. Add a Playwright check that the sidebar matches the room_e
 *rust-port-planner*
 
 Duplicate of gnusto-99dd (created twice by a retried command).
+
+#### 2026-12-06T16:56:44Z
+
+*rust-port-planner · kind: move · from: hairy · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shorn
