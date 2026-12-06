@@ -1,7 +1,7 @@
 ---
 id: gnusto-4755
 title: Kernel fingerprint ignores event-queue order (unsound per spec §7)
-status: shaving
+status: shorn
 type: bug
 priority: 2
 created: '2026-12-05T04:40:01Z'
@@ -53,3 +53,15 @@ Evidence (state counts, before eb4d344 -> after, release): corpus mini 20->20, s
 *kernel-2*
 
 Summary: queue order now in the fingerprint; eventorder corpus game + tests (old fingerprint false NO shown in tests/kernel.rs); no game diverges from Python's keys (queue_order_merges=0 everywhere else). scripts/check green (exit 0, after fixing a venv whose packages were half-uninstalled, and a clippy unused-mut). Committing as one commit on wip/kernel-2.
+
+#### 2026-12-06T04:48:26Z
+
+*kernel-2 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKFwzpIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T04:48:26Z
+
+*kernel-2 · kind: change · section: none*
+
+No user-facing change.
