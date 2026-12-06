@@ -26,8 +26,17 @@
 //! * `independent`: two order-independent takes; stresses partial-order
 //!   reduction (commuting operators, layer 4.3).
 //!
-//! The sources are also written out by `scripts/frotz_fixtures.py`, and the
-//! conformance test checks these copies against Python's.
+//! * `eventorder` (Rust only): two events whose firing order decides the
+//!   outcome; stresses the fingerprint's queue order (`docs/grue-semantics.md`
+//!   section 7, gnusto-4755).
+//!
+//! * `deathtrap` (Rust only): the only way to the crown leads through a
+//!   defeat state, which ends the game (gnusto-cd92).
+//!
+//! The sources of the Python corpus are also written out by
+//! `scripts/frotz_fixtures.py`, and the conformance test checks these copies
+//! against Python's. `eventorder` is not in Python's corpus (Python is
+//! frozen), see [`CorpusGame::in_python`].
 
 use std::rc::Rc;
 
@@ -78,6 +87,10 @@ pub struct CorpusGame {
     pub goal_reachable: bool,
     /// Atoms and whether each is reachable.
     pub anchors: Vec<(Fact, bool)>,
+    /// Whether `tests/frotz/corpus.py` has this game too (its source is then
+    /// checked against Python's). Python is frozen, so later games are Rust
+    /// only.
+    pub in_python: bool,
 }
 
 impl CorpusGame {
@@ -183,6 +196,64 @@ const INDEPENDENT: &str = r#"
 (object @gem :location @room :properties (:takeable true))
 "#;
 
+// Two indefinite events and two levers that queue them. Pulling a lever
+// queues its event, so the order of the pulls is the queue's order; the
+// events do nothing until the machine is armed, which needs both pulled and
+// locks the levers, so *nothing but queue order* tells the two pull orders
+// apart. Then both fire in one turn: `ev-a` sets `:x`, `ev-b` toggles it, so
+// `:x` ends false after a, b and true after b, a. A fingerprint that forgets
+// the queue's order merges the two states after the second pull, keeps
+// whichever the search met first (a, b: levers are enumerated by name), and
+// answers NO to the victory that only b, a reaches.
+const EVENTORDER: &str = r#"
+(world :name "EventOrder" :player @player)
+(victory :when (:x @machine))
+(room @hall :description "Hall" :properties (:lit true))
+(object @player :location @hall)
+(object @lever-a :location @hall :properties (:pulled false)
+  :behaviors (
+    :pull (fn ()
+      (if (:armed @machine)
+        (blocked "stuck")
+        (effects (set @lever-a :pulled true) (queue @ev-a) (success))))))
+(object @lever-b :location @hall :properties (:pulled false)
+  :behaviors (
+    :pull (fn ()
+      (if (:armed @machine)
+        (blocked "stuck")
+        (effects (set @lever-b :pulled true) (queue @ev-b) (success))))))
+(object @machine :location @hall :properties (:armed false :x false)
+  :behaviors (
+    :arm (fn ()
+      (if (and (:pulled @lever-a) (:pulled @lever-b) (not (:armed @machine)))
+        (effects (set @machine :armed true) (success))
+        (blocked "not wired")))))
+(event ev-a
+  :on-turn (if (:armed @machine)
+    (effects (set @machine :x true) (dequeue @ev-a) (success))
+    (success)))
+(event ev-b
+  :on-turn (if (:armed @machine)
+    (effects (set @machine :x (not (:x @machine))) (dequeue @ev-b) (success))
+    (success)))
+"#;
+
+// The only way to the crown is through the pit, and standing in the pit is a
+// defeat: a dead player cannot walk on. A kernel that explores past defeat
+// finds the crown (a false YES for "can the player win?").
+const DEATHTRAP: &str = r#"
+(world :name "Deathtrap" :player @player)
+(victory :when (held? @crown))
+(defeat fell :when (= (loc @player) @pit))
+(room @ledge :description "Ledge" :properties (:lit true)
+  :exits ((east :to @pit)))
+(room @pit :description "Pit" :properties (:lit true)
+  :exits ((east :to @vault)))
+(room @vault :description "Vault" :properties (:lit true))
+(object @player :location @ledge)
+(object @crown :location @vault :properties (:takeable true))
+"#;
+
 /// The corpus, in a fixed order.
 #[must_use]
 pub fn corpus() -> Vec<CorpusGame> {
@@ -201,6 +272,7 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Loc("@player", Some("@hall")), true),
                 (Prop("@door", "open", true), true),
             ],
+            in_python: true,
         },
         CorpusGame {
             name: "sealed",
@@ -215,6 +287,7 @@ pub fn corpus() -> Vec<CorpusGame> {
                 // The key is still takeable.
                 (Held("@key"), true),
             ],
+            in_python: true,
         },
         // A value-argument action: a combination lock.
         CorpusGame {
@@ -225,6 +298,7 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Prop("@safe", "unlocked", true), true),
                 (Prop("@safe", "unlocked", false), true),
             ],
+            in_python: true,
         },
         // A two-argument behavior.
         CorpusGame {
@@ -232,6 +306,7 @@ pub fn corpus() -> Vec<CorpusGame> {
             source: TWOARG.to_owned(),
             goal_reachable: true,
             anchors: vec![(Prop("@panel", "joined", true), true)],
+            in_python: true,
         },
         // A numeric counter gate (stresses value-domain abstraction, 4.2).
         CorpusGame {
@@ -242,6 +317,7 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Prop("@gate", "open", true), true),
                 (Prop("@gate", "open", false), true),
             ],
+            in_python: true,
         },
         // An irreversible descent (stresses the directionality quotient, 4.3).
         //
@@ -261,6 +337,7 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Held("@crystal"), true),
                 (Loc("@player", Some("@cave")), true),
             ],
+            in_python: true,
         },
         CorpusGame {
             name: "oneway_ok",
@@ -270,6 +347,7 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Prop("@altar", "offered", true), true),
                 (Held("@crystal"), true),
             ],
+            in_python: true,
         },
         // Order-independent takes (stresses partial-order reduction, 4.3).
         CorpusGame {
@@ -277,6 +355,37 @@ pub fn corpus() -> Vec<CorpusGame> {
             source: INDEPENDENT.to_owned(),
             goal_reachable: true,
             anchors: vec![(Held("@coin"), true), (Held("@gem"), true)],
+            in_python: true,
+        },
+        // Two events whose firing order decides the outcome (Rust only).
+        CorpusGame {
+            name: "eventorder",
+            source: EVENTORDER.to_owned(),
+            goal_reachable: true,
+            anchors: vec![
+                // Only the pulls b, a make `:x` true; a, b leave it false.
+                (Prop("@machine", "x", true), true),
+                (Prop("@machine", "x", false), true),
+                (Prop("@machine", "armed", true), true),
+                (Prop("@lever-a", "pulled", true), true),
+                (Prop("@lever-b", "pulled", true), true),
+            ],
+            in_python: false,
+        },
+        // A defeat on the only way to the victory (Rust only).
+        CorpusGame {
+            name: "deathtrap",
+            source: DEATHTRAP.to_owned(),
+            goal_reachable: false,
+            anchors: vec![
+                // The pit is reachable (and fatal)...
+                (Loc("@player", Some("@pit")), true),
+                // ...but nothing lies beyond it, for a dead player.
+                (Loc("@player", Some("@vault")), false),
+                (Held("@crown"), false),
+                (Loc("@crown", Some("@vault")), true),
+            ],
+            in_python: false,
         },
     ]
 }

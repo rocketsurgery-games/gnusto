@@ -206,6 +206,9 @@ was searched), or `Reachable: unknown (hit state cap N)`. Exit status: **0** YES
 error), **3** unknown. `-q` leaves out the header and the path, `-v` adds the transition count,
 `--dot FILE` writes the searched state graph (goal states green, the path blue). The search stops
 at the first state satisfying the goal, so *States explored* is how far it had to look.
+Winning and dying end the game: the search never goes on from a victory or defeat state, so a
+state that can only be reached after the game has ended is NO (a goal that is itself a victory or
+defeat state is reachable).
 
 A spec that names an entity, property or event the game does not have is an error (`Error: the
 game has no entity @nowhere`), not a NO. `reach` has no `--max-depth`, `--deep` or `--from`: the

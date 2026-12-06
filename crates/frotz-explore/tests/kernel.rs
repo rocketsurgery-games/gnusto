@@ -38,7 +38,9 @@ fn mini_is_small_and_finite() {
     let graph = explore(&game("mini").game(), None, 100_000).unwrap();
     assert!(!graph.hit_limit);
     assert!((4..=64).contains(&graph.num_states()));
-    assert_eq!(graph.num_states(), 20, "the same 20 as Python");
+    // Python's 20, less the nine states after the victory (holding the gem
+    // ends the game, gnusto-cd92): 11.
+    assert_eq!(graph.num_states(), 11);
 }
 
 #[test]
@@ -214,4 +216,273 @@ fn explore_to_stops_at_the_first_goal() {
     let all = explore_to(&game, None, 100_000, false).unwrap();
     assert_eq!(all.num_states(), full.num_states());
     assert_eq!(all.goal_ids, full.goal_ids);
+}
+
+// --- Event-queue order is part of a state (gnusto-4755) ---
+//
+// `docs/grue-semantics.md` section 7: events fire in queue order, so two
+// states that differ only in the order of their queue behave differently. The
+// kernel used to fingerprint the queue as a set, merging them.
+
+fn pull(game: &grue::Game, lever: &str) -> Action {
+    Action::Do {
+        target: game.names().get(lever).unwrap(),
+        verb: "pull".into(),
+        args: vec![],
+    }
+}
+
+/// The search as it was before gnusto-4755 (but with terminal states, as
+/// after gnusto-cd92): the queue is a *set* of (event, countdown) in the
+/// fingerprint. Returns whether the victory was
+/// reached and how many states were found. A re-implementation on the
+/// kernel's public parts, to show what the old fingerprint answered.
+fn explore_with_queue_as_a_set(game: &std::rc::Rc<grue::Game>) -> (bool, usize) {
+    use std::collections::{BTreeSet, HashSet, VecDeque};
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    let key = |kernel: &mut Kernel, state: &grue::GameState| {
+        let fp = kernel.fingerprint_of(state);
+        let table = kernel.table();
+        let queue: BTreeSet<_> = table
+            .queue(fp.queue())
+            .iter()
+            .map(|(e, n)| (game.names().resolve(*e).to_owned(), *n))
+            .collect();
+        (fp.forms().to_vec(), queue)
+    };
+    let start = kernel.runtime().snapshot();
+    let mut seen = HashSet::from([key(&mut kernel, &start)]);
+    let mut reached = kernel.runtime().check_victory();
+    let mut frontier = VecDeque::new();
+    if kernel.terminal().is_none() {
+        frontier.push_back(start);
+    }
+    while let Some(state) = frontier.pop_front() {
+        kernel.runtime().restore(state.clone());
+        for action in kernel.enumerate_actions().unwrap() {
+            let Some(next) = kernel.step(&state, &action) else {
+                continue;
+            };
+            if seen.insert(key(&mut kernel, &next)) {
+                reached |= kernel.runtime().check_victory();
+                if kernel.terminal().is_none() {
+                    frontier.push_back(next);
+                }
+            }
+        }
+    }
+    (reached, seen.len())
+}
+
+#[test]
+fn queue_order_is_part_of_the_fingerprint() {
+    let game = game("eventorder").game();
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    let start = kernel.runtime().snapshot();
+    let arm = Action::Do {
+        target: game.names().get("@machine").unwrap(),
+        verb: "arm".into(),
+        args: vec![],
+    };
+    let after = |kernel: &mut Kernel, first: &str, second: &str| {
+        let s = kernel.step(&start, &pull(&game, first)).unwrap();
+        kernel.step(&s, &pull(&game, second)).unwrap()
+    };
+    let ab = after(&mut kernel, "@lever-a", "@lever-b");
+    let ba = after(&mut kernel, "@lever-b", "@lever-a");
+    let (fp_ab, fp_ba) = (kernel.fingerprint_of(&ab), kernel.fingerprint_of(&ba));
+
+    // Every entity is the same, and so is the queue as a set...
+    assert_eq!(fp_ab.forms(), fp_ba.forms());
+    let table = kernel.table();
+    let (q_ab, q_ba) = (table.queue(fp_ab.queue()), table.queue(fp_ba.queue()));
+    let (ev_a, ev_b) = (
+        game.names().get("@ev-a").unwrap(),
+        game.names().get("@ev-b").unwrap(),
+    );
+    assert_eq!(q_ab, [(ev_a, None), (ev_b, None)]);
+    assert_eq!(q_ba, [(ev_b, None), (ev_a, None)]);
+    // ...but the states are not the same state:
+    assert_ne!(fp_ab, fp_ba);
+
+    // and they behave differently: arming fires the events in queue order.
+    let armed_ab = kernel.step(&ab, &arm).unwrap();
+    assert!(
+        !kernel.runtime().check_victory(),
+        "a, b: set, then toggled off"
+    );
+    let armed_ba = kernel.step(&ba, &arm).unwrap();
+    assert!(
+        kernel.runtime().check_victory(),
+        "b, a: toggled on, then set"
+    );
+    assert_ne!(
+        kernel.fingerprint_of(&armed_ab),
+        kernel.fingerprint_of(&armed_ba)
+    );
+}
+
+#[test]
+fn a_queue_blind_fingerprint_makes_a_false_no_and_the_kernel_does_not() {
+    let game = game("eventorder").game();
+
+    // The old fingerprint merges the two pull orders, keeps the first met
+    // (a, then b: the levers are enumerated by name), and so never sees the
+    // victory that only b, a reaches: a false NO.
+    let (reached, states) = explore_with_queue_as_a_set(&game);
+    assert!(!reached, "the old fingerprint answers NO");
+    assert_eq!(states, 5, "start, a, b, a+b (b+a merged), armed");
+
+    let graph = explore(&game, None, 100_000).unwrap();
+    assert!(!graph.hit_limit);
+    assert!(graph.goal_reachable(), "the kernel answers YES");
+    assert_eq!(graph.num_states(), 7);
+    let path: Vec<String> = graph
+        .path_to(graph.goal_ids[0])
+        .iter()
+        .map(|a| a.render(game.names()))
+        .collect();
+    assert_eq!(
+        path,
+        ["pull @lever-b", "pull @lever-a", "arm @machine"],
+        "the witness is the order the old fingerprint lost"
+    );
+}
+
+#[test]
+fn queue_blind_and_queue_ordered_searches_agree_where_order_cannot_matter() {
+    // The other corpus games queue no events, so the change is invisible.
+    for g in corpus().into_iter().filter(|g| g.name != "eventorder") {
+        let game = g.game();
+        let graph = explore(&game, None, 100_000).unwrap();
+        let (reached, states) = explore_with_queue_as_a_set(&game);
+        assert_eq!(
+            (reached, states),
+            (graph.goal_reachable(), graph.num_states()),
+            "{}",
+            g.name
+        );
+    }
+}
+
+// --- Victory and defeat end the game (gnusto-cd92) ---
+//
+// A state in which the player has won or lost is recorded (and the goal is
+// tested in it) but nothing is explored from it: a dead player cannot walk on.
+
+use frotz_explore::Terminal;
+
+fn load_source(name: &str, source: &str) -> std::rc::Rc<grue::Game> {
+    let world = grue::load_sources(&[(name, source)]).unwrap();
+    std::rc::Rc::new(grue::Game::new(world).unwrap())
+}
+
+#[test]
+fn terminal_states_have_no_outgoing_edges() {
+    for g in corpus() {
+        let game = g.game();
+        let graph = explore(&game, None, 100_000).unwrap();
+        for edge in &graph.edges {
+            assert!(
+                !graph.victory_ids.contains(&edge.from) && !graph.defeat_ids.contains(&edge.from),
+                "{}: an edge leaves terminal state {}",
+                g.name,
+                edge.from
+            );
+        }
+        // With the world's victory as the goal, the goal states are exactly
+        // the victory states (none of these games declares `:won`).
+        assert_eq!(graph.goal_ids, graph.victory_ids, "{}", g.name);
+    }
+    let graph = explore(&game("mini").game(), None, 100_000).unwrap();
+    assert_eq!(
+        graph.victory_ids.len(),
+        3,
+        "gem held, in the hall, with and without the key"
+    );
+    assert!(graph.defeat_ids.is_empty());
+}
+
+/// The kernel's search with no state terminal: what it did before gnusto-cd92.
+fn victory_reachable_through_terminal_states(game: &std::rc::Rc<grue::Game>) -> bool {
+    use std::collections::{HashSet, VecDeque};
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    let start = kernel.runtime().snapshot();
+    let mut seen = HashSet::from([kernel.fingerprint_of(&start)]);
+    let mut reached = kernel.runtime().check_victory();
+    let mut frontier = VecDeque::from([start]);
+    while let Some(state) = frontier.pop_front() {
+        kernel.runtime().restore(state.clone());
+        for action in kernel.enumerate_actions().unwrap() {
+            if let Some(next) = kernel.step(&state, &action)
+                && seen.insert(kernel.fingerprint_of(&next))
+            {
+                reached |= kernel.runtime().check_victory();
+                frontier.push_back(next);
+            }
+        }
+    }
+    reached
+}
+
+#[test]
+fn defeat_ends_the_search_and_the_victory_behind_it_is_unreachable() {
+    let game = game("deathtrap").game();
+    // Walking on through the pit finds the crown...
+    assert!(victory_reachable_through_terminal_states(&game));
+    // ...but the player is dead in the pit, so the kernel answers NO.
+    let graph = explore(&game, None, 100_000).unwrap();
+    assert!(!graph.hit_limit);
+    assert!(!graph.goal_reachable());
+    assert_eq!(graph.num_states(), 2, "the ledge and the pit");
+    assert_eq!(graph.defeat_ids, [1]);
+    assert!(graph.victory_ids.is_empty());
+    assert_eq!(
+        graph.edges.len(),
+        2,
+        "waiting on the ledge and the way into the pit; none out of the pit"
+    );
+}
+
+#[test]
+fn the_death_and_victory_flags_end_the_game_without_a_declared_condition() {
+    // No `(victory ...)` or `(defeat ...)`: the games end only through the
+    // `(death true)` / `(victory true)` context an action reports, which the
+    // runtime records as `:dead` / `:won` on the player.
+    let game = load_source(
+        "flags.grue",
+        r#"
+(world :name "Flags" :player @player)
+(room @hall :description "Hall" :properties (:lit true))
+(object @player :location @hall)
+(object @cliff :location @hall
+  :behaviors (:jump (fn () (effects (success :context {:death true})))))
+(object @bell :location @hall
+  :behaviors (:ring (fn () (effects (success :context {:victory true})))))
+"#,
+    );
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    assert_eq!(kernel.terminal(), None);
+    let graph = kernel.explore(None, 100_000).unwrap();
+    // The hall, dead, won: nothing is explored from the last two (a dead
+    // player cannot ring the bell, nor a winner jump).
+    assert_eq!(graph.num_states(), 3);
+    assert_eq!(graph.defeat_ids.len(), 1);
+    assert_eq!(graph.victory_ids.len(), 1);
+    assert_eq!(graph.edges.len(), 3, "jump, ring, and waiting in the hall");
+    assert!(
+        !graph.goal_reachable(),
+        "there is no world victory to reach"
+    );
+
+    // `terminal` reads the runtime's own state.
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    let start = kernel.runtime().snapshot();
+    let jump = Action::Do {
+        target: game.names().get("@cliff").unwrap(),
+        verb: "jump".into(),
+        args: vec![],
+    };
+    kernel.step(&start, &jump).unwrap();
+    assert_eq!(kernel.terminal(), Some(Terminal::Defeat));
 }

@@ -13,7 +13,9 @@ onto a big explorer.
 A game is a deterministic labeled transition system `(S, A, →, s₀, φ)`:
 
 - **S** — concrete states: a total assignment to every state variable (each
-  object's location and properties, and every event-queue countdown).
+  object's location and properties, and the event queue as an *ordered
+  sequence* of `(event, countdown)` in firing order: the order is part of the
+  state, because events fire in queue order, `grue-semantics.md` §7).
 - **A** — actions: `(target, verb, args)` the player/engine can invoke.
 - **→** — the transition function `step: S × A → S ∪ {⊥}`, given by the runtime's
   *pure* effect interpreter (dispatch behavior → apply its effect list).
@@ -21,17 +23,38 @@ A game is a deterministic labeled transition system `(S, A, →, s₀, φ)`:
 - **s₀** — the initial state (`runtime.reset()`).
 - **φ** — the goal predicate (world victory, or a supplied target).
 
-Winnability = "is some φ-state reachable from s₀ under →?". Everything downstream
-is an *approximation* of this, and *correctness = soundness against this
-definition*.
+- **T ⊆ S** — the *terminal* states, in which the game has ended: the player
+  has won or lost. **No action is enabled in a terminal state** (→ has no
+  outgoing edges from T), so a path never continues through one. T is
+  `T_defeat ∪ T_victory`:
+  - `T_defeat`: some `(defeat ...)` condition holds (`runtime.check_defeat`),
+    or the player's `:dead` is set (the effect of an action's or event's
+    `(death true)` context);
+  - `T_victory`: the world's `(victory ...)` condition holds
+    (`runtime.check_victory`), or the player's `:won` is set (`(victory true)`);
+  - a state in both is a defeat. Terminal-ness is a property of the *game*,
+    not of the goal: with a supplied φ the world's victory and defeat still end
+    the game.
+
+Winnability = "is some φ-state reachable from s₀ under →?", where a path may
+*end* in a terminal state (φ is tested in every state found, terminal ones
+included) but never *pass through* one. So "can the player win?" is not
+answered YES by a path that dies on the way, and an atom that can only be
+made true after the game has ended (dropping the gem elsewhere once holding it
+has won) is NO. Everything downstream is an *approximation* of this, and
+*correctness = soundness against this definition*.
 
 ## 2. The kernel (`src/frotz/kernel.py`)
 
 A concrete BFS over the reachable graph, states as exact value-tuples. It is the
 **oracle**, not a production tool:
 
-- `fingerprint(rt)` — the concrete state as a hashable frozenset. Dedup is exact
-  *identity*, never a lossy projection.
+- `fingerprint(rt)` — the concrete state as a hashable value. Dedup is exact
+  *identity*, never a lossy projection. The Python kernel (frozen) took the
+  queue as a `frozenset`, forgetting its order: two states that differ only in
+  queue order were merged although they fire differently (a false NO, gnusto-4755).
+  The Rust kernel (`crates/frotz-explore`) fingerprints the queue as the
+  sequence it is.
 - `enumerate_actions(rt)` — a sound *superset* of available actions (completeness
   obligation: never omit an action that could succeed; spurious ones just block).
   Behavior arguments are the cartesian product of each parameter's candidate pool
@@ -43,6 +66,15 @@ A concrete BFS over the reachable graph, states as exact value-tuples. It is the
   hidden-knowledge approach (gnusto-266.5.4).
 - `step(rt, snapshot, action)` — pure successor via `GameState.copy()` +
   `runtime.do`.
+- `terminal(rt)` (Rust kernel only) — whether the game has ended in the
+  runtime's state: `check_defeat` or the player's `:dead`, else `check_victory`
+  or the player's `:won`. The search records each state found as victory or
+  defeat (`StateGraph::victory_ids`, `defeat_ids`) and does not expand it. The
+  Python kernel (frozen) explored past both: on Zork 48,544 of its first
+  100,000 states were defeats, about half the cap spent in a dead player's
+  world, and a victory could be "reached" through a defeat (gnusto-cd92). The
+  Rust answer keys therefore differ from Python's on the games where it
+  matters (listed in `crates/frotz-explore/tests/conformance.rs`).
 - `explore(world, goal)` — BFS to a fixpoint or `max_states` (`hit_limit` is the
   honest "this game is beyond the concrete kernel" signal).
 
