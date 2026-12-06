@@ -1,7 +1,7 @@
 ---
 id: gnusto-684c
 title: 'Python harness: inventory order varies by hash seed; None descriptions crash search'
-status: hairy
+status: shaving
 type: bug
 priority: 3
 created: '2026-12-05T05:57:45Z'
@@ -17,3 +17,9 @@ Found by `harness-1` ([gnusto-375f](/gnusto/yaks/37/gnusto-375f.md)): two Python
 - **Undescribed object prints `None`.** An object with no description gives `description=None`. Python prints `None` into the LLM context string, and `KnowledgeGraph.search` crashes on it. Rust uses `""`.
 
 Fix on `main` (Python harness): definition order and `""`. Then drop the normalization from `scripts/harness_fixtures.py` on `rust-port`, keeping all outputs identical.
+
+#### 2026-12-06T04:22:04Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
