@@ -28,3 +28,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: `agent-1` (woken in its thread with its context) on `wip/agent-2`. Judge: coordinator, with a live Gemini replay of the same three commands.
+
+#### 2026-12-06T15:26:02Z
+
+*agent-1*
+
+Picked up by agent-1 on wip/agent-2 (from origin/rust-port 221e4d1). Sun Dec  6 15:26:01 UTC 2026. toplevel /Users/joel/Library/Application Support/delta/worktrees/5bx3mn0qshsc/gnusto. Plan: capture the raw Gemini request both sides (litellm vs lm), diff, fix lm and/or agent, pin with a replay fixture of a real Gemini exchange, fix RecordConfig dir default.
