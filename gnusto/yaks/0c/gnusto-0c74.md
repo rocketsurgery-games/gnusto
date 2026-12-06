@@ -1,7 +1,7 @@
 ---
 id: gnusto-0c74
 title: filfre in Rust
-status: shaving
+status: shorn
 type: task
 priority: 3
 created: '2026-12-02T03:20:42Z'
@@ -48,3 +48,15 @@ Decision: generate/fill failures print `Error: <msg>` on stderr, exit 1 (Python 
 *filfre-1*
 
 Summary: crates/filfre (clap bin `filfre`: brief, fill [--dry-run], generate/gen; same flags as Python). scripts/check green on wip/filfre-1 (fmt, clippy -D warnings, cargo test --workspace, save cross-check, trace conformance), now including scripts/filfre_fixtures.py. Conformance vs Python: 4 games x 11 runs = 44, 11 render-case worlds x 11 = 121, 8 CLI cases = 173 runs, stdout+stderr+status equal (brief --out also compares files). generate/fill tested on lm Replay exchanges (crates/filfre/tests/replay, bless via --ignored test) plus capture tests for request shape (refs, seed, per-kind aspect). Live: GEMINI_API_KEY was set; `filfre generate --prompt ... --output /tmp/x.jpg` -> 1024x1024 JPEG (1,136,830 bytes, PNG converted), 10.1s; with -r reference and 16:9 -> 1376x768 PNG. docs/filfre.md and AGENTS.md updated. Shaped for gnusto-a07e.2: filfre::draw::Drawing {prompt, references, aspect_ratio, seed} + draw(&dyn lm::Backend) is the single request builder.
+
+#### 2026-12-06T15:06:49Z
+
+*filfre-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKFvN5IBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T15:06:49Z
+
+*filfre-1 · kind: change · section: none*
+
+No user-facing change.
