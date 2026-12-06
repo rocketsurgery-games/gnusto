@@ -26,3 +26,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `agent-1`, branched from `origin/rust-port` (eb4d344). Builds on `crates/gnusto` (harness-1) and `lm` by git dependency on rocketsurgery-games/lm. Evidence: the `test_parse_only_loop` cases ported as golden tests against a scripted (Replay) backend, identical to Python's loop decisions; `scripts/check` green. Judge: coordinator.
+
+#### 2026-12-06T04:24:37Z
+
+*agent-1*
+
+start: Sun Dec  6 04:24:36 UTC 2026; toplevel /Users/joel/Library/Application Support/delta/worktrees/5bx3mn0qshsc/gnusto; branch wip/agent-1 @ eb4d344
