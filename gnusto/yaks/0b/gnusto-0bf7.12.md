@@ -10,7 +10,7 @@ depends_on:
 - gnusto-f8c3
 tags:
 - bug
-needs: human
+needs: agent
 ---
 
 #### 2026-07-14T01:40:51Z
@@ -38,3 +38,9 @@ My lean: continue past a block whose reason is exactly `already-open` or `alread
 This is a behaviour change from Python: a batch that used to stop after "It's already open." now runs the rest. One-line change in the Rust loop (`stops_batch`) plus one fixture session.
 
 Reply yes/no, or widen/narrow the reason list.
+
+#### 2026-12-06T04:52:20Z
+
+*Joel Webber · kind: answer · needs: agent*
+
+We can do that in the interest of expediency, but let's try to work out a general pattern for how specific results affect continuation behavior.
