@@ -45,3 +45,9 @@ Agreed, let's extract it to its own crate, under rocketsurgery. Both projects ca
 picked up
 
 Decision (Joel): extract `lm` into its own repo under rocketsurgery-games, shared by somation and gnusto by git dependency. Filed as a child yak; it needs a new GitHub repo created first.
+
+#### 2026-12-06T04:21:48Z
+
+*rust-port-planner*
+
+Both children done (748d, 8234), and `lm` is extracted (d720). The somation fmt follow-up (037d) moved up under the epic, since it isn't gnusto-port work.
