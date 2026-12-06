@@ -45,3 +45,19 @@ Decision: the loop sits behind an `Engine` trait (state, end_state, execute(Comm
 Decision: a model reply that is not a JSON object is an empty response with needs_player_input=true, as Python (whose error block parse-only never shows): the turn is silently empty. Kept for parity; follow-up: surface it as an error block.
 Decision: messages with empty text (a turn that printed nothing has an empty assistant narrative) are sent as "(no output)": Anthropic's API rejects empty text blocks. The only intended divergence from Python's prompts; the conformance test applies the same rule to Python's expected messages.
 Decision: `local` (an API base) keeps Python's behaviour: "/no_think\n" system prefix and JSON-object mode instead of the schema. Models map by LiteLLM id prefix: anthropic/, gemini/, openai/ only (others are an error), narrower than litellm. GRUE_LLM_TEMPERATURE / GRUE_LLM_MAX_TOKENS now apply with --model too (Python only read them without it).
+
+#### 2026-12-06T04:50:53Z
+
+*agent-1*
+
+Summary (agent-1): parse-only agent loop in crates/gnusto (llm, models, agent modules), example `play`, golden tests, wired into scripts/check.
+
+Evidence:
+- `scripts/check` green (exit 0, last line: "trace_conformance: ok").
+- Loop cases: tests/agent_loop.rs, 26 tests: the 10 of test_parse_only_loop ported on a scripted engine + scripted lm backend, plus look/examine-the-room, model error, garbled reply, knowledge tools + unknown tool, conversation echo (json.dumps, ensure_ascii), summarize + fallback, schema invariants (test_llm_schema), reply defaults, local mode, hint.
+- Recorded Python sessions (scripts/agent_fixtures.py -> tests/session-fixtures/, gitignored; real GameSession + real runtime, only litellm.completion stubbed): 13 sessions, 160 commands, 253 model prompts compared byte for byte (lurkinghorror 3/39/62, mini 3/40/74, testgame 4/42/50, zork1 3/39/67 sessions/commands/prompts), plus 2,633 other outputs (blocks per on_blocks call, text, results, last turn, history length, summaries, state context, knowledge answers). Sessions per game: walkthrough (48 actions, summarization by model then fallback), specials (look x3, bare/qualified wait, repeated block, knowledge tools, unknown tool, fenced+think reply, garbled reply, non-ASCII args, max_iterations, /hint), ending (setup + death/win mid-batch, then refused), local (json_object + /no_think). The test fails on a one-character prompt change (checked).
+- Live: Anthropic not run (no ANTHROPIC_API_KEY / ANTHROPIC_OAUTH_TOKEN). Extra, Gemini via GEMINI_API_KEY in env: `play games/testgame --model gemini/gemini-2.5-flash` ran end to end (look worked; the error path showed a 404 "LLM error" block for a retired model). Gemini omits the optional `target`, so "take the key" came back "You can't see any such thing."; recorded exchange confirmed the reply lacked target, not a loop bug.
+
+Asks raised: gnusto-0bf7.6 (lean A+B), gnusto-0bf7.12 (lean: continue past already-open/already-closed). Python behaviour implemented; both are one-spot changes (build_messages/maybe_summarize; `stops_batch`).
+
+Follow-ups: LLM-narration mode not ported; a non-JSON reply is a silent empty turn in parse-only (Python too) -> surface as an error block; TUI debug view (on_debug) needs Executed to carry raw results; lm's RecordConfig default dir is "" (records into cwd, `Default` derive overrides the serde default_dir).
