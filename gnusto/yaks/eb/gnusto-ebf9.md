@@ -1,7 +1,7 @@
 ---
 id: gnusto-ebf9
 title: 'gnusto: transcript tool'
-status: hairy
+status: shaving
 type: task
 priority: 3
 created: '2026-12-02T03:20:41Z'
@@ -13,3 +13,9 @@ tags:
 ---
 
 Port `scripts/make_transcript.py` as a `gnusto` subcommand or example, and update the `play-grue` skill.
+
+#### 2026-12-06T15:23:43Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
