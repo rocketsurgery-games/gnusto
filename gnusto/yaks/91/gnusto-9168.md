@@ -37,4 +37,4 @@ Lean: **B**. You said one reason for the port is sharing crates across projects,
 
 *Joel Webber · kind: answer · needs: agent*
 
-Agreed, let's extract it to its own crate, under rocketsurgery.
+Agreed, let's extract it to its own crate, under rocketsurgery. Both projects can share it.
