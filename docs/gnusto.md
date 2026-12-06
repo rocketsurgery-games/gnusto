@@ -327,6 +327,31 @@ Differences from Python, where Python is unstable or broken: the inventory is in
 no `:description` has the description `""` (Python's `None` prints as `None` in the context and
 crashes `KnowledgeGraph.search`).
 
+## The agent loop
+
+`GameSession<E: Engine>::process_input` (`crates/gnusto/src/agent.rs`) is the parse-only loop of
+`GameSession.process_input`, tested against Python by `scripts/agent_fixtures.py` and
+`crates/gnusto/tests/sessions.rs`: Python plays multi-turn sessions of every game on the real runtime with
+only `litellm.completion` stubbed, and the Rust loop, answered by a scripted `lm` backend, must be sent
+each request byte for byte as Python sent it (system prompt, every message, sampling, response format), emit
+the same blocks, and keep the same memory. `tests/agent_loop.rs` ports `test_parse_only_loop` and
+`test_llm_schema` on a scripted engine.
+
+| Rust | Python |
+|---|---|
+| `GameSession::process_input`, `Engine`, `RuntimeEngine` | `GameSession.process_input`, `_execute_action`, `_do_action`, `_move`, `_wait`, `_end_state` |
+| `TurnRecord`, `summarize_action`, `GameSession::build_messages`, `maybe_summarize` | `TurnRecord`, `_summarize_action`, `_build_messages`, `_maybe_summarize` |
+| `GameSession::hint` | `/hint` of `commands.py` |
+| `llm`: `PARSING_ONLY_PROMPT` etc. (`src/prompts/*.txt`), `agent_response_schema`, `parse_response`, `Llm` | `llm.py`, the prompts of `agent.py` and `commands.py` |
+| `ModelSetup::resolve` (an `lm::Config` with roles `interpret`, `summarize`, `hint`) | `MODEL_ALIASES`, `resolve_llm_config`, `LLMConfig`, `GRUE_HINT_MODEL` |
+
+Not ported: the LLM-narration mode (`--llm-narration`: the long system prompt, model-written blocks, the
+renderable-asset catalog). The request schema still offers `blocks`, as Python's does; the loop ignores them.
+Differences from Python, deliberate: an empty message is sent as `(no output)` (Anthropic rejects empty
+text blocks); `GRUE_LLM_TEMPERATURE` and `GRUE_LLM_MAX_TOKENS` also apply with `--model`; only `anthropic/`,
+`gemini/` and `openai/` model ids are driven. `cargo run -p gnusto --example play -- games/testgame` plays
+a game on stdin and stdout.
+
 # Open questions
 
 ## Result context

@@ -30,6 +30,10 @@ uv run python scripts/frotz_analysis_fixtures.py
 # Python's gnusto harness output (state, blocks, knowledge graph) for scripted play of every
 # game; the `gnusto` conformance test replays the same steps through the Rust crate and diffs.
 uv run python scripts/harness_fixtures.py
+# Python's parse-only agent loop (`GameSession` on the real runtime, only the model stubbed) on
+# scripted multi-turn sessions of every game: every model request byte for byte, the blocks
+# emitted, the memory; the `gnusto` `sessions` test replays them through the Rust `GameSession`.
+uv run python scripts/agent_fixtures.py
 
 # Python's `grue-repl` on scripted sessions (every command, effects, errors, save/load in a
 # temporary HOME); the `grue-repl` `session` test diffs the Rust binary's stdout against them.

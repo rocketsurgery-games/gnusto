@@ -48,20 +48,39 @@
 //! assert!(kg.recall("@key").contains("in your inventory"));
 //! ```
 //!
-//! Not here yet: the LLM client and the agent loop that drives these.
+//! The agent loop on top: [`GameSession::process_input`] runs one player
+//! command through a model ([`Llms`], roles of an [`lm::Config`] built by
+//! [`ModelSetup`]) and the game ([`Engine`]), emitting blocks as it goes.
+//!
+//! Not here yet: the terminal UI, the web server, and the LLM-narration mode.
 
+mod agent;
 mod blocks;
 mod knowledge;
+mod llm;
+mod models;
 mod results;
 mod scene;
 mod state;
 
+pub use agent::{
+    Command, EndState, Engine, Executed, GameSession, HintError, RuntimeEngine, Turn, TurnRecord,
+    summarize_action,
+};
 pub use blocks::{
     Beat, ContentBlock, Deploy, EntityInfo, ExitDetail, ImageLayout, ImageSize, Intent, Level,
     RoomEnter, blocks_to_text,
 };
 pub use knowledge::{
     KEdge, KEvent, KNode, KnowledgeError, KnowledgeGraph, NodeKind, extract_entity_ids,
+};
+pub use llm::{
+    Action, AgentResponse, EMPTY_MESSAGE, HINT_PROMPT, Llm, Llms, PARSING_ONLY_PROMPT, Prompt,
+    SUMMARIZE_PROMPT, Tool, agent_response_schema, parse_response,
+};
+pub use models::{
+    DEFAULT_HINT_MODEL, DEFAULT_MODEL, LOCAL_API_BASE, MODEL_ALIASES, ModelError, ModelSetup,
+    Sampling,
 };
 pub use results::{
     EXAMINE_VERBS, Step, TEXT_CONTEXT_KEYS, blocks_from_results, focus_entity_for, result_text,
