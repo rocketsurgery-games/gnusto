@@ -105,3 +105,9 @@ cutover-1 result: wip/cutover-1 pushed (8ca9824 delete Python + comparisons, 0bd
 *rust-port-planner*
 
 Landed on rust-port (coordinator): cutover-1's 8ca9824 + 0bd7bcf, plus 88acf24 dropping .python-version. scripts/check re-run with python3/python/uv/pip/pytest stubbed to fail: exit 0, no stub called, cargo tests green, grue-test 720/720, frotz lint clean on 4 games. origin/main..rust-port is a fast-forward. Waiting on Joel's sign-off to merge into main.
+
+#### 2026-12-06T18:55:02Z
+
+*rust-port-planner*
+
+Merged (coordinator, with Joel's sign-off): main fast-forwarded 478ff91 -> 88acf24 and pushed; rust-port deleted on origin. The Mac's gnusto worktree is on main at 88acf24, clean.
