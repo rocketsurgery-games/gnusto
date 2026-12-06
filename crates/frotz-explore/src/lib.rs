@@ -27,5 +27,5 @@ pub use differential::{
 };
 pub use kernel::{
     Action, ActionId, Arg, BOOKKEEPING_PROPS, Edge, Fingerprint, Form, FormId, Kernel, QueueId,
-    QueueItem, StateGraph, StateId, StateTable, explore, explore_to,
+    QueueItem, StateGraph, StateId, StateTable, Terminal, explore, explore_to,
 };

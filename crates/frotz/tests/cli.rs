@@ -69,7 +69,7 @@ fn reach_no_means_the_whole_space_was_searched() {
     ]);
     assert_eq!(status, 1, "{out}");
     assert!(
-        untimed(&out).ends_with("Reachable: NO\nStates explored: 20\nTransitions: 65\n"),
+        untimed(&out).ends_with("Reachable: NO\nStates explored: 11\nTransitions: 24\n"),
         "{out}"
     );
     // A property the object does not declare is an error, not a NO.
@@ -156,7 +156,7 @@ fn analyze_reports_winnable_games() {
         "{out}"
     );
     assert!(
-        out.contains("WINNABLE - Victory reachable in 4 steps\n  States: 20\n  Transitions: 65\n"),
+        out.contains("WINNABLE - Victory reachable in 4 steps\n  States: 11\n  Transitions: 24\n"),
         "{out}"
     );
     let (out, _, status) = frotz(&["analyze", &mini, "--walkthrough"]);
@@ -228,7 +228,7 @@ fn analyze_writes_the_state_graph() {
     assert_eq!(status, 0, "{out}");
     let dot = fs::read_to_string(&file).unwrap();
     assert!(dot.contains("<b>VICTORY</b>"), "{dot}");
-    assert_eq!(dot.matches(" [label=<").count(), 20);
+    assert_eq!(dot.matches(" [label=<").count(), 11);
 }
 
 #[test]
@@ -236,11 +236,11 @@ fn kernel_shows_hit_limit_prominently() {
     let (out, _, status) = frotz(&["kernel", &game("mini")]);
     assert_eq!(status, 0);
     assert!(
-        out.starts_with("hit_limit=false: the search ran to a fixpoint (20 states)"),
+        out.starts_with("hit_limit=false: the search ran to a fixpoint (11 states)"),
         "{out}"
     );
     assert!(
-        out.contains("=== Mini ===\n    states=20   victory=REACHABLE"),
+        out.contains("=== Mini ===\n    states=11   victory=REACHABLE"),
         "{out}"
     );
 

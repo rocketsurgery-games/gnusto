@@ -78,13 +78,7 @@ pub fn run(options: &AnalyzeOptions, io: &mut Io) -> u8 {
         }
     };
     let mut victory = |rt: &mut Runtime| rt.check_victory();
-    let found = match run_on(
-        kernel,
-        options.max_states,
-        stop_at_victory,
-        !options.walkthrough,
-        &mut victory,
-    ) {
+    let found = match run_on(kernel, options.max_states, stop_at_victory, &mut victory) {
         Ok(f) => f,
         Err(e) => {
             io.complain(&format!("Error running game: {e}"));
@@ -142,8 +136,8 @@ pub fn run(options: &AnalyzeOptions, io: &mut Io) -> u8 {
     }
     io.sayln(&format!("  Transitions: {}", graph.edges.len()));
     io.sayln(&format!("  Time: {elapsed:.2}s"));
-    if found.defeats > 0 {
-        io.sayln(&format!("  Defeat states: {}", found.defeats));
+    if !graph.defeat_ids.is_empty() {
+        io.sayln(&format!("  Defeat states: {}", graph.defeat_ids.len()));
     }
     if let Some(file) = &options.dot
         && !write_dot(io, file, &game, graph, "VICTORY", found.goal_state)

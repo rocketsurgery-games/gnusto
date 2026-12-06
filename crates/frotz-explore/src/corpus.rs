@@ -30,6 +30,9 @@
 //!   outcome; stresses the fingerprint's queue order (`docs/grue-semantics.md`
 //!   section 7, gnusto-4755).
 //!
+//! * `deathtrap` (Rust only): the only way to the crown leads through a
+//!   defeat state, which ends the game (gnusto-cd92).
+//!
 //! The sources of the Python corpus are also written out by
 //! `scripts/frotz_fixtures.py`, and the conformance test checks these copies
 //! against Python's. `eventorder` is not in Python's corpus (Python is
@@ -235,6 +238,22 @@ const EVENTORDER: &str = r#"
     (success)))
 "#;
 
+// The only way to the crown is through the pit, and standing in the pit is a
+// defeat: a dead player cannot walk on. A kernel that explores past defeat
+// finds the crown (a false YES for "can the player win?").
+const DEATHTRAP: &str = r#"
+(world :name "Deathtrap" :player @player)
+(victory :when (held? @crown))
+(defeat fell :when (= (loc @player) @pit))
+(room @ledge :description "Ledge" :properties (:lit true)
+  :exits ((east :to @pit)))
+(room @pit :description "Pit" :properties (:lit true)
+  :exits ((east :to @vault)))
+(room @vault :description "Vault" :properties (:lit true))
+(object @player :location @ledge)
+(object @crown :location @vault :properties (:takeable true))
+"#;
+
 /// The corpus, in a fixed order.
 #[must_use]
 pub fn corpus() -> Vec<CorpusGame> {
@@ -350,6 +369,21 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Prop("@machine", "armed", true), true),
                 (Prop("@lever-a", "pulled", true), true),
                 (Prop("@lever-b", "pulled", true), true),
+            ],
+            in_python: false,
+        },
+        // A defeat on the only way to the victory (Rust only).
+        CorpusGame {
+            name: "deathtrap",
+            source: DEATHTRAP.to_owned(),
+            goal_reachable: false,
+            anchors: vec![
+                // The pit is reachable (and fatal)...
+                (Loc("@player", Some("@pit")), true),
+                // ...but nothing lies beyond it, for a dead player.
+                (Loc("@player", Some("@vault")), false),
+                (Held("@crown"), false),
+                (Loc("@crown", Some("@vault")), true),
             ],
             in_python: false,
         },

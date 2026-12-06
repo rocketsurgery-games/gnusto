@@ -6,7 +6,9 @@
 //! can be compared under one state cap. A third argument `key` also prints the
 //! answer key. Without a game, times the corpus.
 //!
-//! Also prints `queue_order_merges`: how many of the states found differ from
+//! Also prints how many of the states found are `victory` and `defeat` states
+//! (terminal: nothing is explored from them, gnusto-cd92) and
+//! `queue_order_merges`: how many of the states found differ from
 //! another only in the order of the event queue (before gnusto-4755 the kernel
 //! fingerprinted the queue as a set and would have merged them; when this is 0
 //! the old and the new search are the same graph).
@@ -28,11 +30,14 @@ fn time(label: &str, load: impl FnOnce() -> Rc<Game>, cap: usize, key: bool) {
         println!("{}", render_answer_key(&report, &game, 40));
     }
     let merges = queue_order_merges(&game, cap);
+    let graph = explore(&game, None, cap).expect("the game runs");
     println!(
-        "{label}: states={} hit_limit={} atoms={} queue_order_merges={merges} {secs:.3}s",
+        "{label}: states={} hit_limit={} atoms={} victory={} defeat={} queue_order_merges={merges} {secs:.3}s",
         report.num_states,
         report.hit_limit,
-        report.answers.len()
+        report.answers.len(),
+        graph.victory_ids.len(),
+        graph.defeat_ids.len()
     );
 }
 

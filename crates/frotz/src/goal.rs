@@ -13,7 +13,6 @@
 //! ran to a fixpoint); a search that hit its state cap says
 //! [`Verdict::Unknown`] and never "unreachable".
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use frotz_analysis::{Constraint, Op, StateRef, Val, parse_constraint_expr};
@@ -230,9 +229,6 @@ pub struct Reach {
     /// The first state found that satisfies the goal (the last state found),
     /// when [`Verdict::Reachable`].
     pub goal_state: Option<StateId>,
-    /// How many of the states found were defeats, when asked for (see
-    /// [`reach_with`]).
-    pub defeats: usize,
 }
 
 /// Whether `goal` can be reached from the initial state of `game`, searching
@@ -241,13 +237,15 @@ pub struct Reach {
 /// # Errors
 /// Whatever stops the kernel running the game.
 pub fn reach(game: &Rc<Game>, goal: &Goal, max_states: usize) -> Result<Reach, GrueError> {
-    reach_with(game, goal, max_states, true, false)
+    reach_with(game, goal, max_states, true)
 }
 
 /// [`reach`] with the search options: `stop_at_goal` ends the search at the
 /// first goal state (otherwise it covers every state up to the cap, for the
-/// totals `analyze` reports), and `count_defeats` counts the states the
-/// world's `(defeat ...)` conditions hold in.
+/// totals `analyze` reports). Victory and defeat states end the game, so the
+/// search never goes on from one (see [`frotz_explore::Terminal`]): a goal
+/// that only holds after the game has ended is not reachable, and
+/// `graph.defeat_ids` are the defeat states found.
 ///
 /// # Errors
 /// Whatever stops the kernel running the game.
@@ -256,16 +254,9 @@ pub fn reach_with(
     goal: &Goal,
     max_states: usize,
     stop_at_goal: bool,
-    count_defeats: bool,
 ) -> Result<Reach, GrueError> {
     let mut holds = |rt: &mut Runtime| goal.holds(game, &rt.snapshot());
-    run_on(
-        goal.kernel(game)?,
-        max_states,
-        stop_at_goal,
-        count_defeats,
-        &mut holds,
-    )
+    run_on(goal.kernel(game)?, max_states, stop_at_goal, &mut holds)
 }
 
 /// The search behind [`reach_with`] and `analyze`: the goal is a predicate on
@@ -277,17 +268,9 @@ pub(crate) fn run_on(
     kernel: Kernel,
     max_states: usize,
     stop_at_goal: bool,
-    count_defeats: bool,
     predicate: &mut dyn FnMut(&mut Runtime) -> bool,
 ) -> Result<Reach, GrueError> {
-    let defeats = Cell::new(0usize);
-    let mut goal = |rt: &mut Runtime| {
-        if count_defeats && rt.check_defeat().is_some() {
-            defeats.set(defeats.get() + 1);
-        }
-        predicate(rt)
-    };
-    let graph = kernel.explore_to(Some(&mut goal), max_states, stop_at_goal)?;
+    let graph = kernel.explore_to(Some(predicate), max_states, stop_at_goal)?;
     let goal_state = graph.goal_ids.first().copied();
     let verdict = if goal_state.is_some() {
         Verdict::Reachable
@@ -300,7 +283,6 @@ pub(crate) fn run_on(
         verdict,
         graph,
         goal_state,
-        defeats: defeats.get(),
     })
 }
 

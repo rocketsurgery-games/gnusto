@@ -18,6 +18,9 @@
 //! * `A`: [`Action`]s, as [`Kernel::enumerate_actions`] produces them.
 //! * `→`: [`Kernel::step`], the runtime's own `do` followed by one turn of
 //!   events.
+//! * `T ⊆ S`: the terminal states, where the game has ended ([`Terminal`]:
+//!   the player has won or lost). No action is taken from one: `→` has no
+//!   edges out of `T`.
 //! * `s₀`: the runtime's initial state.
 //! * `φ`: the goal predicate (the world's victory condition, or a supplied
 //!   one).
@@ -71,6 +74,22 @@ pub type ActionId = u32;
 pub type FormId = u32;
 /// The index of a queue form in a [`StateTable`].
 pub type QueueId = u32;
+
+// === Terminal states =========================================================
+
+/// How a game ends. A state in which the game has ended is *terminal*: the
+/// kernel records it (and tests the goal in it) but takes no action from it,
+/// so it has no outgoing edges.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Terminal {
+    /// The player has won: the world's victory condition holds, or an action
+    /// or event reported `(victory true)` (the player's `:won`).
+    Victory,
+    /// The player has lost: some defeat condition holds, or an action or
+    /// event reported `(death true)` (the player's `:dead`). A state that is
+    /// both is a defeat: a dead player has won nothing.
+    Defeat,
+}
 
 // === Actions ==================================================================
 
@@ -389,6 +408,9 @@ pub struct Kernel {
     take: Rc<str>,
     drop: Rc<str>,
     put: Rc<str>,
+    /// The `:dead` and `:won` properties the runtime records on the player.
+    dead: Option<Name>,
+    won: Option<Name>,
 }
 
 impl Kernel {
@@ -411,6 +433,7 @@ impl Kernel {
         let rt = Runtime::new(Rc::clone(&game))?;
         let plan = plan_objects(&game);
         let ignored = ignored.iter().filter_map(|p| game.names().get(p)).collect();
+        let (dead, won) = (game.names().get("dead"), game.names().get("won"));
         Ok(Kernel {
             game,
             rt,
@@ -422,6 +445,8 @@ impl Kernel {
             take: Rc::from("take"),
             drop: Rc::from("drop"),
             put: Rc::from("put"),
+            dead,
+            won,
         })
     }
 
@@ -479,6 +504,28 @@ impl Kernel {
         Fingerprint {
             entities: entities.into(),
             queue: self.table.intern_queue(queue),
+        }
+    }
+
+    /// Whether the game has ended in the runtime's current state.
+    ///
+    /// Defeat is the runtime's `check_defeat` (any `(defeat ...)` condition)
+    /// or the player's `:dead`; victory is `check_victory` or the player's
+    /// `:won`. The flags are what an action's or event's `(death true)` /
+    /// `(victory true)` context leaves on the player, so a game that ends
+    /// that way without declaring a condition still ends.
+    pub fn terminal(&mut self) -> Option<Terminal> {
+        let player = self.game.player();
+        let flag = |rt: &Runtime, prop: Option<Name>| {
+            prop.and_then(|p| rt.raw_property(player, p))
+                .is_some_and(|v| v.is_truthy())
+        };
+        if self.rt.check_defeat().is_some() || flag(&self.rt, self.dead) {
+            Some(Terminal::Defeat)
+        } else if self.rt.check_victory() || flag(&self.rt, self.won) {
+            Some(Terminal::Victory)
+        } else {
+            None
         }
     }
 
@@ -615,6 +662,9 @@ impl Kernel {
     }
 
     /// Enumerates the concrete reachable state graph by breadth-first search.
+    /// Victory and defeat states ([`terminal`](Self::terminal)) are recorded,
+    /// and the goal is tested in them, but the search goes no further from
+    /// them.
     ///
     /// `goal` defaults to the world's victory condition and is evaluated in
     /// each newly reached state. The search is sound and complete for the
@@ -662,6 +712,8 @@ impl Kernel {
         let mut actions: Vec<Action> = Vec::new();
         let mut edges: Vec<Edge> = Vec::new();
         let mut goal_ids: Vec<StateId> = Vec::new();
+        let mut victory_ids: Vec<StateId> = Vec::new();
+        let mut defeat_ids: Vec<StateId> = Vec::new();
         let mut hit_limit = false;
 
         let fp0 = self.fingerprint();
@@ -675,7 +727,9 @@ impl Kernel {
         }
 
         let mut frontier: VecDeque<(StateId, GameState)> = VecDeque::new();
-        frontier.push_back((0, self.rt.snapshot()));
+        if self.note_terminal(0, &mut victory_ids, &mut defeat_ids) {
+            frontier.push_back((0, self.rt.snapshot()));
+        }
         'bfs: while let Some((sid, snap)) = frontier.pop_front().filter(|_| !found) {
             self.rt.restore(snap.clone());
             for action in self.enumerate_actions()? {
@@ -707,6 +761,7 @@ impl Kernel {
                     to: nid,
                 });
                 // The runtime is in `succ` (see `step`).
+                let live = self.note_terminal(nid, &mut victory_ids, &mut defeat_ids);
                 if is_goal(&mut self.rt) {
                     goal_ids.push(nid);
                     if stop_at_goal {
@@ -717,7 +772,9 @@ impl Kernel {
                     hit_limit = true;
                     break 'bfs;
                 }
-                frontier.push_back((nid, succ));
+                if live {
+                    frontier.push_back((nid, succ));
+                }
             }
         }
         Ok(StateGraph {
@@ -726,9 +783,29 @@ impl Kernel {
             actions,
             edges,
             goal_ids,
+            victory_ids,
+            defeat_ids,
             hit_limit,
             parent,
         })
+    }
+}
+
+impl Kernel {
+    /// Records state `id` (the runtime is in it) as terminal if it is, and
+    /// returns whether the search goes on from it.
+    fn note_terminal(
+        &mut self,
+        id: StateId,
+        victory_ids: &mut Vec<StateId>,
+        defeat_ids: &mut Vec<StateId>,
+    ) -> bool {
+        match self.terminal() {
+            Some(Terminal::Victory) => victory_ids.push(id),
+            Some(Terminal::Defeat) => defeat_ids.push(id),
+            None => return true,
+        }
+        false
     }
 }
 
@@ -766,6 +843,12 @@ pub struct StateGraph {
     pub edges: Vec<Edge>,
     /// The states satisfying the goal, in ascending order.
     pub goal_ids: Vec<StateId>,
+    /// The terminal states in which the player has won, in ascending order
+    /// (see [`Terminal`]). They have no outgoing edges.
+    pub victory_ids: Vec<StateId>,
+    /// The terminal states in which the player has lost, in ascending order.
+    /// They have no outgoing edges.
+    pub defeat_ids: Vec<StateId>,
     /// The search stopped at `max_states` before reaching a fixpoint.
     pub hit_limit: bool,
     /// For each state but the first, the edge that discovered it.
