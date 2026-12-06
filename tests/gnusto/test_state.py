@@ -330,3 +330,78 @@ class TestFormatBehavior:
         assert _format_behavior(
             "trade", ["offer", "want"], {"offer": "entity"},
         ) == "trade <@offer> <@want>"
+
+
+_ORDER_WORLD = """
+(world :player PLAYER)
+(room HALL :description "A hall" :properties (:lit true))
+(object PLAYER :location HALL :properties (:person true))
+{objects}
+"""
+_ORDER_NAMES = [
+    "ZEBRA", "APPLE", "MANGO", "KIWI", "FIG", "PEAR", "LIME", "PLUM",
+    "DATE", "GRAPE", "OLIVE", "QUINCE",
+]
+_ORDER_SCRIPT = f"""
+from grue import GrueRuntime, parse_grue
+from gnusto.state import get_game_state
+objs = "\\n".join(
+    f'(object {{n}} :location PLAYER :description "a {{n.lower()}}")'
+    for n in {_ORDER_NAMES!r}
+)
+world = parse_grue({_ORDER_WORLD!r}.format(objects=objs))
+state = get_game_state(GrueRuntime(world))
+print(",".join(o.id for o in state.inventory))
+"""
+
+
+class TestInventoryOrder:
+    """Inventory lists in definition order, independent of the hash seed
+    (docs/grue-semantics.md section 7; gnusto-684c)."""
+
+    @pytest.mark.parametrize("seed", ["1", "2", "3"])
+    def test_definition_order_under_hash_seed(self, seed):
+        import os
+        import subprocess
+        import sys
+
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        out = subprocess.run(
+            [sys.executable, "-c", _ORDER_SCRIPT],
+            env=env, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        assert out.split(",") == _ORDER_NAMES
+
+
+class TestUndescribedObject:
+    """An object with no :description has description "" (gnusto-684c)."""
+
+    def _state(self):
+        from grue import GrueRuntime, parse_grue
+        from gnusto.state import get_game_state
+
+        world = parse_grue(
+            """
+            (world :player PLAYER)
+            (room HALL :description "A hall" :properties (:lit true))
+            (object PLAYER :location HALL :properties (:person true))
+            (object WIDGET :location PLAYER)
+            (object GADGET :location HALL)
+            """
+        )
+        return get_game_state(GrueRuntime(world))
+
+    def test_description_is_empty_string(self):
+        state = self._state()
+        assert [o.description for o in state.inventory] == [""]
+        assert [o.description for o in state.visible_objects] == [""]
+
+    def test_context_does_not_print_none(self):
+        assert "None" not in self._state().to_context_string()
+
+    def test_knowledge_search_survives(self):
+        from gnusto.knowledge import KnowledgeGraph
+
+        kg = KnowledgeGraph()
+        kg.observe_turn(self._state(), command=None, actions=[], results=[], blocks=[])
+        assert isinstance(kg.search("widget"), str)

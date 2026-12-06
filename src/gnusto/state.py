@@ -142,7 +142,10 @@ def get_game_state(runtime: "GrueRuntime") -> GameState:
     # Use for_description=False to include nodesc objects - they're interactable
     # even if not listed in prose descriptions (e.g., call buttons mentioned in ldesc)
     visible_set = set(runtime.get_visible_objects(for_description=False))
-    inventory_set = set(runtime.get_inventory())
+    # Inventory in definition order (get_inventory walks state.objects in order);
+    # never build it from a set, whose iteration order depends on the hash seed.
+    inventory_names = runtime.get_inventory()
+    inventory_set = set(inventory_names)
 
     # Room-level visible objects (excluding inventory and nested container contents)
     room_level = runtime.get_room_level_objects(for_description=False)
@@ -154,7 +157,7 @@ def get_game_state(runtime: "GrueRuntime") -> GameState:
 
     # Build tree of inventory items
     inventory = []
-    for name in inventory_set:
+    for name in inventory_names:
         obj_info = _get_object_info_with_contents(runtime, name, visible_set)
         inventory.append(obj_info)
 
