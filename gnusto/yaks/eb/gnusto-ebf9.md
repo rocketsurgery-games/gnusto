@@ -25,3 +25,9 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `web-1`, from `origin/rust-port` (221e4d1), arc 54d5 → ebf9. Evidence: WebSocket message sequence identical to Python for scripted sessions (`test_web` ported), the Svelte UI checked in a browser against the Rust server, and the transcript tool output identical. Judge: coordinator.
+
+#### 2026-12-06T15:26:44Z
+
+*web-1*
+
+start: Sun Dec  6 15:26:44 UTC 2026; toplevel /Users/joel/Library/Application Support/delta/worktrees/4a78f299b5r9/gnusto; branch wip/web-1 @ 221e4d1 (after 54d5)
