@@ -10,15 +10,25 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+axum = { version = "0.8", features = ["ws"] }
+chrono = { workspace = true, features = ["clock"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 grue = { path = "../grue" }
 grue-analysis = { path = "../grue-analysis" }
 grue-syntax = { path = "../grue-syntax" }
 indexmap = { workspace = true, features = ["serde"] }
+mime_guess = "2"
 lm = { git = "https://github.com/rocketsurgery-games/lm" }
 serde = { version = "1", features = ["derive"] }
 # `preserve_order`: the response schema's property order reaches the model (see `agent_response_schema`).
 serde_json = { workspace = true, features = ["preserve_order"] }
 thiserror.workspace = true
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+tower-http = { version = "0.6", features = ["fs"] }
 
 [dev-dependencies]
+http-body-util = "0.1"
+sha2.workspace = true
 tempfile.workspace = true
+tokio-tungstenite = "0.29"
+tower = { version = "0.5", features = ["util"] }

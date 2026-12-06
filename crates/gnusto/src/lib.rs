@@ -52,16 +52,23 @@
 //! command through a model ([`Llms`], roles of an [`lm::Config`] built by
 //! [`ModelSetup`]) and the game ([`Engine`]), emitting blocks as it goes.
 //!
-//! Not here yet: the terminal UI, the web server, and the LLM-narration mode.
+//! [`web`] serves the Svelte UI and its WebSocket protocol. [`transcript`] plays a command
+//! file into a readable Markdown transcript, and [`memory`] saves and loads the agent's memory
+//! with the game.
+//!
+//! Not here yet: the terminal UI and the LLM-narration mode.
 
 mod agent;
 mod blocks;
 mod knowledge;
 mod llm;
+pub mod memory;
 mod models;
 mod results;
 mod scene;
 mod state;
+pub mod transcript;
+pub mod web;
 
 pub use agent::{
     Command, EndState, Engine, Executed, GameSession, HintError, RuntimeEngine, Turn, TurnRecord,
