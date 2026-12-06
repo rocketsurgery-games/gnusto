@@ -1,7 +1,7 @@
 ---
 id: gnusto-d0a2
 title: grue::turn_map writes :room as a string; use it from gnusto::memory
-status: hairy
+status: shorn
 type: task
 priority: 3
 created: '2026-12-06T16:56:05Z'
@@ -18,3 +18,9 @@ tags:
 *rust-port-planner*
 
 Duplicate of gnusto-91b4 (created twice by a retried command).
+
+#### 2026-12-06T16:56:42Z
+
+*rust-port-planner · kind: move · from: hairy · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shorn
