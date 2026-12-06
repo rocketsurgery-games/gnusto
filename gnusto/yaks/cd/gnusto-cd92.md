@@ -28,3 +28,10 @@ moved: hairy -> shaving
 *rust-port-planner*
 
 Claim: worker `kernel-2` on `rust-port` (`crates/frotz-explore`), arc 4755 → cd92. Judge: coordinator.
+
+#### 2026-12-06T04:48:45Z
+
+*kernel-2*
+
+Started: Sun Dec  6 04:48:45 UTC 2026 · toplevel: /Users/joel/Library/Application Support/delta/worktrees/yn63q1841dmr/gnusto · branch wip/kernel-2 at 56cc53b (gnusto-4755 landed on the branch first) · kernel-2
+Plan: Kernel::terminal() classifies the runtime's current state: Defeat if rt.check_defeat() or player :dead truthy, else Victory if rt.check_victory() or player :won truthy; explore_to records victory_ids / defeat_ids for every state found and does not expand terminal states (no outgoing edges, not queued on the frontier). Measure Zork before/after with a temporary unpruned switch (not committed).
