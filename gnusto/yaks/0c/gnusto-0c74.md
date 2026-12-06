@@ -42,3 +42,9 @@ Decision: `generate` writes the model's bytes unchanged (as Python's genai Image
 Decision: crates/filfre/src/load.rs duplicates frotz::load (load_world/path_label/Io) rather than depend on the whole frotz crate; follow-up: move it to grue (or a shared crate).
 Decision: lm and image are declared in crates/filfre/Cargo.toml, not [workspace.dependencies], so this branch does not touch the root manifest (other workers add lm too; Cargo.lock will need a trivial merge).
 Decision: generate/fill failures print `Error: <msg>` on stderr, exit 1 (Python raised a traceback). --count must be >= 1 (clap usage error, exit 2). Terminal image preview after generate (gnusto.terminal_images) is not ported.
+
+#### 2026-12-06T15:06:48Z
+
+*filfre-1*
+
+Summary: crates/filfre (clap bin `filfre`: brief, fill [--dry-run], generate/gen; same flags as Python). scripts/check green on wip/filfre-1 (fmt, clippy -D warnings, cargo test --workspace, save cross-check, trace conformance), now including scripts/filfre_fixtures.py. Conformance vs Python: 4 games x 11 runs = 44, 11 render-case worlds x 11 = 121, 8 CLI cases = 173 runs, stdout+stderr+status equal (brief --out also compares files). generate/fill tested on lm Replay exchanges (crates/filfre/tests/replay, bless via --ignored test) plus capture tests for request shape (refs, seed, per-kind aspect). Live: GEMINI_API_KEY was set; `filfre generate --prompt ... --output /tmp/x.jpg` -> 1024x1024 JPEG (1,136,830 bytes, PNG converted), 10.1s; with -r reference and 16:9 -> 1376x768 PNG. docs/filfre.md and AGENTS.md updated. Shaped for gnusto-a07e.2: filfre::draw::Drawing {prompt, references, aspect_ratio, seed} + draw(&dyn lm::Backend) is the single request builder.
