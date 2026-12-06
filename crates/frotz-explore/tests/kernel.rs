@@ -215,3 +215,144 @@ fn explore_to_stops_at_the_first_goal() {
     assert_eq!(all.num_states(), full.num_states());
     assert_eq!(all.goal_ids, full.goal_ids);
 }
+
+// --- Event-queue order is part of a state (gnusto-4755) ---
+//
+// `docs/grue-semantics.md` section 7: events fire in queue order, so two
+// states that differ only in the order of their queue behave differently. The
+// kernel used to fingerprint the queue as a set, merging them.
+
+fn pull(game: &grue::Game, lever: &str) -> Action {
+    Action::Do {
+        target: game.names().get(lever).unwrap(),
+        verb: "pull".into(),
+        args: vec![],
+    }
+}
+
+/// The search as it was before gnusto-4755: the queue is a *set* of
+/// (event, countdown) in the fingerprint. Returns whether the victory was
+/// reached and how many states were found. A re-implementation on the
+/// kernel's public parts, to show what the old fingerprint answered.
+fn explore_with_queue_as_a_set(game: &std::rc::Rc<grue::Game>) -> (bool, usize) {
+    use std::collections::{BTreeSet, HashSet, VecDeque};
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    let key = |kernel: &mut Kernel, state: &grue::GameState| {
+        let fp = kernel.fingerprint_of(state);
+        let table = kernel.table();
+        let queue: BTreeSet<_> = table
+            .queue(fp.queue())
+            .iter()
+            .map(|(e, n)| (game.names().resolve(*e).to_owned(), *n))
+            .collect();
+        (fp.forms().to_vec(), queue)
+    };
+    let start = kernel.runtime().snapshot();
+    let mut seen = HashSet::from([key(&mut kernel, &start)]);
+    let mut reached = kernel.runtime().check_victory();
+    let mut frontier = VecDeque::from([start]);
+    while let Some(state) = frontier.pop_front() {
+        kernel.runtime().restore(state.clone());
+        for action in kernel.enumerate_actions().unwrap() {
+            let Some(next) = kernel.step(&state, &action) else {
+                continue;
+            };
+            if seen.insert(key(&mut kernel, &next)) {
+                reached |= kernel.runtime().check_victory();
+                frontier.push_back(next);
+            }
+        }
+    }
+    (reached, seen.len())
+}
+
+#[test]
+fn queue_order_is_part_of_the_fingerprint() {
+    let game = game("eventorder").game();
+    let mut kernel = Kernel::new(game.clone()).unwrap();
+    let start = kernel.runtime().snapshot();
+    let arm = Action::Do {
+        target: game.names().get("@machine").unwrap(),
+        verb: "arm".into(),
+        args: vec![],
+    };
+    let after = |kernel: &mut Kernel, first: &str, second: &str| {
+        let s = kernel.step(&start, &pull(&game, first)).unwrap();
+        kernel.step(&s, &pull(&game, second)).unwrap()
+    };
+    let ab = after(&mut kernel, "@lever-a", "@lever-b");
+    let ba = after(&mut kernel, "@lever-b", "@lever-a");
+    let (fp_ab, fp_ba) = (kernel.fingerprint_of(&ab), kernel.fingerprint_of(&ba));
+
+    // Every entity is the same, and so is the queue as a set...
+    assert_eq!(fp_ab.forms(), fp_ba.forms());
+    let table = kernel.table();
+    let (q_ab, q_ba) = (table.queue(fp_ab.queue()), table.queue(fp_ba.queue()));
+    let (ev_a, ev_b) = (
+        game.names().get("@ev-a").unwrap(),
+        game.names().get("@ev-b").unwrap(),
+    );
+    assert_eq!(q_ab, [(ev_a, None), (ev_b, None)]);
+    assert_eq!(q_ba, [(ev_b, None), (ev_a, None)]);
+    // ...but the states are not the same state:
+    assert_ne!(fp_ab, fp_ba);
+
+    // and they behave differently: arming fires the events in queue order.
+    let armed_ab = kernel.step(&ab, &arm).unwrap();
+    assert!(
+        !kernel.runtime().check_victory(),
+        "a, b: set, then toggled off"
+    );
+    let armed_ba = kernel.step(&ba, &arm).unwrap();
+    assert!(
+        kernel.runtime().check_victory(),
+        "b, a: toggled on, then set"
+    );
+    assert_ne!(
+        kernel.fingerprint_of(&armed_ab),
+        kernel.fingerprint_of(&armed_ba)
+    );
+}
+
+#[test]
+fn a_queue_blind_fingerprint_makes_a_false_no_and_the_kernel_does_not() {
+    let game = game("eventorder").game();
+
+    // The old fingerprint merges the two pull orders, keeps the first met
+    // (a, then b: the levers are enumerated by name), and so never sees the
+    // victory that only b, a reaches: a false NO.
+    let (reached, states) = explore_with_queue_as_a_set(&game);
+    assert!(!reached, "the old fingerprint answers NO");
+    assert_eq!(states, 5, "start, a, b, a+b (b+a merged), armed");
+
+    let graph = explore(&game, None, 100_000).unwrap();
+    assert!(!graph.hit_limit);
+    assert!(graph.goal_reachable(), "the kernel answers YES");
+    assert_eq!(graph.num_states(), 7);
+    let path: Vec<String> = graph
+        .path_to(graph.goal_ids[0])
+        .iter()
+        .map(|a| a.render(game.names()))
+        .collect();
+    assert_eq!(
+        path,
+        ["pull @lever-b", "pull @lever-a", "arm @machine"],
+        "the witness is the order the old fingerprint lost"
+    );
+}
+
+#[test]
+fn queue_blind_and_queue_ordered_searches_agree_where_order_cannot_matter() {
+    // The other corpus games queue no events, so the change is invisible.
+    for g in corpus().into_iter().filter(|g| g.name != "eventorder") {
+        let game = g.game();
+        let graph = explore(&game, None, 100_000).unwrap();
+        let (reached, states) = explore_with_queue_as_a_set(&game);
+        assert_eq!(
+            (reached, states),
+            (graph.goal_reachable(), graph.num_states()),
+            "{}",
+            g.name
+        );
+    }
+}

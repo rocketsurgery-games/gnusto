@@ -288,7 +288,8 @@ pub struct Form {
     pub props: Box<[(Name, Value)]>,
 }
 
-/// One queued event and its countdown (`None` is indefinite).
+/// One queued event and its countdown (`None` is indefinite). A queue is a
+/// sequence of these in firing order.
 pub type QueueItem = (Name, Option<i64>);
 
 /// The interned parts a [`Fingerprint`] refers to.
@@ -339,8 +340,7 @@ impl StateTable {
         self.forms.iter().map(|f| &**f)
     }
 
-    /// The queue with this id, in canonical order (by event; the queue's
-    /// firing order is not part of a state, as in the Python kernel).
+    /// The queue with this id, in firing order (the order is part of a state).
     #[must_use]
     pub fn queue(&self, id: QueueId) -> &[QueueItem] {
         &self.queues[id as usize]
@@ -472,9 +472,10 @@ impl Kernel {
                 })
             })
             .collect();
-        let mut queue: Vec<QueueItem> = state.queue().map(|q| (q.event, q.countdown)).collect();
-        let rank = &mut self.rank;
-        queue.sort_by_cached_key(|(e, _)| rank_of(rank, *e));
+        // In firing order: the queue is a sequence, not a set (`docs/grue-semantics.md`
+        // section 7), because two queues with the same members in another order
+        // fire in another order.
+        let queue: Vec<QueueItem> = state.queue().map(|q| (q.event, q.countdown)).collect();
         Fingerprint {
             entities: entities.into(),
             queue: self.table.intern_queue(queue),

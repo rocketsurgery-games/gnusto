@@ -6,9 +6,9 @@
 //! * [`differential`]: the harness that compares an analysis against the
 //!   kernel over a probe set of goal atoms, and the kernel's *answer key*
 //!   (`src/frotz/differential.py`).
-//! * [`corpus`]: eight tiny games with hand-verified anchor facts, for
-//!   differential-testing a layer the moment it exists
-//!   (`tests/frotz/corpus.py`).
+//! * [`corpus`]: tiny games with hand-verified anchor facts, for
+//!   differential-testing a layer the moment it exists (the eight of
+//!   `tests/frotz/corpus.py`, and Rust-only games added since).
 //! * [`reachability`]: the gated room graph (reachable rooms, required
 //!   barriers, strongly connected regions) on `petgraph`
 //!   (`src/frotz/reachability.py`); unwired.

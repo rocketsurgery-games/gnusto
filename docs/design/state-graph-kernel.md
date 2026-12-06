@@ -13,7 +13,9 @@ onto a big explorer.
 A game is a deterministic labeled transition system `(S, A, →, s₀, φ)`:
 
 - **S** — concrete states: a total assignment to every state variable (each
-  object's location and properties, and every event-queue countdown).
+  object's location and properties, and the event queue as an *ordered
+  sequence* of `(event, countdown)` in firing order: the order is part of the
+  state, because events fire in queue order, `grue-semantics.md` §7).
 - **A** — actions: `(target, verb, args)` the player/engine can invoke.
 - **→** — the transition function `step: S × A → S ∪ {⊥}`, given by the runtime's
   *pure* effect interpreter (dispatch behavior → apply its effect list).
@@ -30,8 +32,12 @@ definition*.
 A concrete BFS over the reachable graph, states as exact value-tuples. It is the
 **oracle**, not a production tool:
 
-- `fingerprint(rt)` — the concrete state as a hashable frozenset. Dedup is exact
-  *identity*, never a lossy projection.
+- `fingerprint(rt)` — the concrete state as a hashable value. Dedup is exact
+  *identity*, never a lossy projection. The Python kernel (frozen) took the
+  queue as a `frozenset`, forgetting its order: two states that differ only in
+  queue order were merged although they fire differently (a false NO, gnusto-4755).
+  The Rust kernel (`crates/frotz-explore`) fingerprints the queue as the
+  sequence it is.
 - `enumerate_actions(rt)` — a sound *superset* of available actions (completeness
   obligation: never omit an action that could succeed; spurious ones just block).
   Behavior arguments are the cartesian product of each parameter's candidate pool
