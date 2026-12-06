@@ -36,3 +36,12 @@ Claim: worker `fixes-2`: Python on `main`, then drop the fixture normalization o
 
 Start: 2026-12-06T04:25Z (date -u), toplevel /Users/joel/Library/Application Support/delta/worktrees/2vceqj7t8ehr/gnusto
 Friction: my first terminal calls ran in the somation worktree (the thread's first worktree) and briefly checked out a local wip/fixes-2-main there. Reverted: somation is back on main (a265658), the stray branch was deleted. Nothing was pushed or committed there.
+
+#### 2026-12-06T04:27:38Z
+
+*fixes-2*
+
+Decision: the None fix is in GrueRuntime.get_object_description (src/grue/runtime.py), not in gnusto/state.py: the function is annotated -> str and gnusto/state.py is its only caller, so fixing the source covers every consumer (context string, knowledge graph) with one rule. This is also the function harness_fixtures.py patched.
+Decision: inventory order = runtime.get_inventory() order (state.objects, definition order); the set is kept only for membership tests.
+Decision: tests are in tests/gnusto/test_state.py: inventory under PYTHONHASHSEED 1, 2, 3 in a subprocess (12 items, compared to definition order), and an undescribed object checked for "" / no "None" in context / KnowledgeGraph.search. All 6 fail on base src, pass after.
+main branch evidence: uv run pytest -q -> 1476 passed, 6 skipped (base 1470 + 6 new); uv run grue-test . -q -> All 720 tests passed.
