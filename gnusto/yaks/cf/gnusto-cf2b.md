@@ -1,7 +1,7 @@
 ---
 id: gnusto-cf2b
 title: 'Cutover: delete the Python, merge rust-port'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:43Z'
@@ -111,3 +111,9 @@ Landed on rust-port (coordinator): cutover-1's 8ca9824 + 0bd7bcf, plus 88acf24 d
 *rust-port-planner*
 
 Merged (coordinator, with Joel's sign-off): main fast-forwarded 478ff91 -> 88acf24 and pushed; rust-port deleted on origin. The Mac's gnusto worktree is on main at 88acf24, clean.
+
+#### 2026-12-06T18:55:03Z
+
+*rust-port-planner · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
