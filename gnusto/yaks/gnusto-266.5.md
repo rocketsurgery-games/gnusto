@@ -1,7 +1,7 @@
 ---
 id: gnusto-266.5
 title: 'State-graph kernel restart: concrete reference oracle + layered sound abstraction'
-status: hairy
+status: shaving
 type: task
 priority: 2
 created: '2026-07-15T03:32:22Z'
@@ -35,3 +35,9 @@ moved: shaving -> hairy
 *rust-port-planner*
 
 Port note: the kernel restart moves to Rust ([gnusto-43a5](/gnusto/yaks/43/gnusto-43a5.md)). Its remaining layers (de89, .3, .4) depend on that, and explorer.py/deferred/ are retired at the port rather than at parity. The duplicate layer-4.1 yak 5c82 is slaughtered in favour of de89, and e27f is absorbed into [gnusto-320f](/gnusto/yaks/32/gnusto-320f.md).
+
+#### 2026-12-06T04:22:05Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-4755 · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving

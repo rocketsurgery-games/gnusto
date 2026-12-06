@@ -1,7 +1,7 @@
 ---
 id: gnusto-4755
 title: Kernel fingerprint ignores event-queue order (unsound per spec §7)
-status: hairy
+status: shaving
 type: bug
 priority: 2
 created: '2026-12-05T04:40:01Z'
@@ -16,3 +16,9 @@ Found by `explore-1` porting the kernel ([gnusto-43a5](/gnusto/yaks/43/gnusto-43
 Fix (Rust only, under the port freeze): fingerprint the queue as an ordered sequence of (event, countdown). Measure the state-count change on the corpus, Mini and Zork-capped. Make sure the differential corpus still agrees, and add a corpus game where two events' order decides the outcome.
 
 The Python kernel stays as it is (frozen). Python and Rust answer keys will then legitimately differ, so record that in the fixture comparison.
+
+#### 2026-12-06T04:22:05Z
+
+*rust-port-planner · kind: move · from: hairy · to: shaving · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: hairy -> shaving
