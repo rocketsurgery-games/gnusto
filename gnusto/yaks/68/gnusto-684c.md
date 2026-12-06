@@ -45,3 +45,15 @@ Decision: the None fix is in GrueRuntime.get_object_description (src/grue/runtim
 Decision: inventory order = runtime.get_inventory() order (state.objects, definition order); the set is kept only for membership tests.
 Decision: tests are in tests/gnusto/test_state.py: inventory under PYTHONHASHSEED 1, 2, 3 in a subprocess (12 items, compared to definition order), and an undescribed object checked for "" / no "None" in context / KnowledgeGraph.search. All 6 fail on base src, pass after.
 main branch evidence: uv run pytest -q -> 1476 passed, 6 skipped (base 1470 + 6 new); uv run grue-test . -q -> All 720 tests passed.
+
+#### 2026-12-06T04:35:19Z
+
+*fixes-2*
+
+Summary (fixes-2). Branches pushed to origin: wip/fixes-2-main @ 478ff91 (on origin/main 3a672d3), wip/fixes-2-rust @ e02410f (merge a39d879 of wip/fixes-2-main into origin/rust-port eb4d344, then the script change).
+
+Evidence, main: uv run pytest -q -> 1476 passed, 6 skipped (base 1470 + 6 new, all 6 fail on the old src); uv run grue-test . -q -> All 720 tests passed.
+Evidence, rust-port: scripts/check exit 0, last line "trace_conformance: ok". Harness conformance (every_game_matches_python ok): lurkinghorror 63420, zork1 20781, testgame 450, mini 210 outputs, identical to before. Fixtures also regenerate with the same counts under PYTHONHASHSEED=7; git status showed only scripts/harness_fixtures.py modified (fixtures are not tracked).
+Decision: None fix lives in GrueRuntime.get_object_description (grue), not gnusto; it is the one place that broke its `-> str` contract.
+Decision: inventory = get_inventory() order, set kept only for membership.
+Friction: the thread's default terminal worktree was somation; first calls briefly checked out a stray local branch there (reverted, nothing pushed).
