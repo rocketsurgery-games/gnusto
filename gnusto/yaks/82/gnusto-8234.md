@@ -1,7 +1,7 @@
 ---
 id: gnusto-8234
 title: 'lm: Gemini image output'
-status: shaving
+status: shorn
 type: task
 priority: 3
 created: '2026-12-02T03:20:39Z'
@@ -48,3 +48,15 @@ Live smoke: RAN. `gemini-2.5-flash-image`, prompt "A small friendly troll waving
 *lm-1*
 
 Summary: Gemini image output landed in crates/lm. `cargo test -p lm` 39 passed (was 31 after yak 748d; +8 gemini tests: request shape incl. reference image part, optional aspect ratio, inlineData decoding with thought-image skipped, text streaming, no-image error, HTTP 400, other backends refuse Format::Image, Recording->Replay of an image plus old-recording compatibility). `cargo test -p oracle` 7 passed. `cargo clippy --workspace --all-targets -- -D warnings` clean; `cargo build --workspace` ok. `cargo fmt --check` red at baseline workspace-wide (see Decision on 748d); new code follows the existing wide house style. Live smoke: ran, see Decision above.
+
+#### 2026-12-06T02:56:19Z
+
+*lm-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKDWRZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T02:56:19Z
+
+*lm-1 · kind: change · section: none*
+
+No user-facing change.
