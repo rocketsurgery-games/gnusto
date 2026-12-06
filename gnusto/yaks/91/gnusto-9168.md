@@ -8,7 +8,6 @@ created: '2026-12-02T03:20:38Z'
 parent: gnusto-6d07
 tags:
 - rust
-needs: agent
 ---
 
 gnusto uses `litellm` for two calls (strict JSON-schema structured output, and plain chat) and filfre uses `google-genai` for one image call. The existing `lm` crate (`~/src/rs/somation/crates/lm`: blocking, OpenAI-compatible and Gemini backends, structured output, record/replay) covers most of it.
@@ -38,3 +37,11 @@ Lean: **B**. You said one reason for the port is sharing crates across projects,
 *Joel Webber · kind: answer · needs: agent*
 
 Agreed, let's extract it to its own crate, under rocketsurgery. Both projects can share it.
+
+#### 2026-12-06T03:53:10Z
+
+*rust-port-planner · kind: pickup*
+
+picked up
+
+Decision (Joel): extract `lm` into its own repo under rocketsurgery-games, shared by somation and gnusto by git dependency. Filed as a child yak; it needs a new GitHub repo created first.
