@@ -1,7 +1,7 @@
 ---
 id: gnusto-266
 title: Abstract interpretation framework for winnability analysis
-status: shaving
+status: hairy
 type: task
 priority: 1
 created: '2026-01-23T17:55:22.253816-05:00'
@@ -39,3 +39,9 @@ Port note: all remaining work in this family gets built in Rust, on the ported k
 *rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-4755 · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T17:03:46Z
+
+*Joel Webber · kind: move · from: shaving · to: hairy*
+
+moved: shaving -> hairy
