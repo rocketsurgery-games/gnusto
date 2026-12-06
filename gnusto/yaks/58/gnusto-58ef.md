@@ -1,7 +1,7 @@
 ---
 id: gnusto-58ef
 title: 'gnusto: terminal front end and slash commands'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:41Z'
@@ -71,3 +71,15 @@ Evidence:
 - Live: gnusto games/testgame --plain --debug --model gemini/gemini-2.5-flash played 4 commands (see final message); reproduces gnusto-7107 (target/direction dropped). A pty run showed styles, rustyline and /clear working.
 Not done: Python's raw _debug_log lines; LLM narration; ratatui redesign (not judged worth a yak: the print loop is the Python design and what the tests pin).
 Follow-ups: web-1 can call commands::handle_command / OpenGame; `serve` stub in main.rs to replace; play-grue skill unchanged (Python commands did not change).
+
+#### 2026-12-06T16:09:43Z
+
+*tui-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKJjb5IBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T16:09:43Z
+
+*tui-1 · kind: change · section: none*
+
+No user-facing change.
