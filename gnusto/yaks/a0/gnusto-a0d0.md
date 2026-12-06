@@ -20,3 +20,9 @@ Port `src/gnusto` (~5k lines) onto the `grue` crate and `lm`. The Svelte web UI 
 *rust-port-planner · kind: move · from: hairy · to: shaving · child: gnusto-375f · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
 
 moved: hairy -> shaving
+
+#### 2026-12-06T18:55:16Z
+
+*rust-port-planner*
+
+Ported and merged to main (88acf24) in the cutover. Open children are post-port follow-ups.
