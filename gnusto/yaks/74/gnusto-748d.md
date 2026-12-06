@@ -1,7 +1,7 @@
 ---
 id: gnusto-748d
 title: 'lm: native Anthropic Messages backend'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:38Z'
@@ -54,3 +54,15 @@ Unverified risk: Anthropic OAuth tokens (Claude Code subscription) may require a
 *lm-1*
 
 Summary: native Anthropic Messages backend landed in crates/lm. Evidence (somation worktree, branch lm-for-gnusto): `cargo test -p lm` 31 passed, 0 failed (was 9; +22: 13 in anthropic.rs, 4 in lib.rs for think-stripping/retry, 4 in config.rs, 1 in openai.rs). Record/replay tests: anthropic `recorded_text_and_structured_exchanges_replay_offline` and config `a_configured_anthropic_backend_records_then_replays_by_role`, alongside the existing 2 in record.rs. Mock-server tests cover text, structured (forced tool), streaming, OAuth headers, 401 (not retried), 529/429 retried to success, retries exhausted, in-stream error event. `cargo clippy --workspace --all-targets -- -D warnings` clean; `cargo build --workspace` ok; `cargo fmt --check` red at baseline (see Decision). Live smoke: not run (no Anthropic key in env).
+
+#### 2026-12-06T02:38:18Z
+
+*lm-1 · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAKDWRZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T02:38:18Z
+
+*lm-1 · kind: change · section: none*
+
+No user-facing change.
