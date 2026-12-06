@@ -1,5 +1,5 @@
-//! Room-topology map and dangling-reference report: a port of
-//! `src/grue/mapgraph.py`, the engine of `frotz map`.
+//! Room-topology map and dangling-reference report: the engine of
+//! `frotz map`.
 //!
 //! This is conversion support, distinct from the winnability analyses. It
 //! walks the static room graph and reports

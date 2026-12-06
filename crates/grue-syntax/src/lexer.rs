@@ -1,4 +1,4 @@
-//! Tokenizer: a port of `Tokenizer` in `src/grue/sexpr.py`.
+//! Tokenizer.
 
 use crate::error::ParseError;
 use crate::span::Span;
@@ -278,7 +278,7 @@ mod tests {
         tokenize(source).unwrap_err()
     }
 
-    // Ported from TestTokenizer / TestQuasiquoteParsing in tests/grue/test_sexpr.py.
+    // Tokenizer and quasiquote cases.
 
     #[test]
     fn simple_tokens() {
@@ -397,7 +397,7 @@ mod tests {
         );
     }
 
-    // Behaviour of sexpr.py not covered by its tests, checked against Python.
+    // Further behaviour of the reader.
 
     #[test]
     fn line_tracking() {

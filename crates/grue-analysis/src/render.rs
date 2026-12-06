@@ -1,5 +1,4 @@
-//! Render specs and briefs for Grue entities (the "variant" model): a port of
-//! `src/grue/render.py`.
+//! Render specs and briefs for Grue entities (the "variant" model).
 //!
 //! An entity's illustration is keyed by a small, finite set of **variants**.
 //! Asset keys are derived from the entity name plus a variant tag, so authors

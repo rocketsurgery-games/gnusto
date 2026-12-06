@@ -1,19 +1,16 @@
 //! Blocks to terminal lines: what the TUI prints for each block type.
 //!
-//! A port of `SimpleTUI.render_block` and `style_narrative` in
-//! `src/gnusto/tui.py`, which printed `rich.Text` objects to a `rich.Console`.
-//! The port has two steps, so that each can be tested alone:
+//! `render_block` and `style_narrative`, the style table of the terminal front
+//! end. It has two steps, so that each can be tested alone:
 //!
 //! 1. [`render_block`] turns a block into [`Printed`] items: styled text (not
-//!    yet wrapped), rules, blank lines, images. This is the style table of
-//!    `tui.py`, as data.
+//!    yet wrapped), rules, blank lines, images. This is the style table, as data.
 //! 2. [`layout`] wraps and aligns the items to a width and gives [`Line`]s of
 //!    [`Run`]s: text in one [`Style`]. [`Line::plain`] is the text with the
 //!    styles stripped; [`write_lines`] prints the runs with `crossterm`.
 //!
 //! The wrapping is Rich's (`divide_line`, `rstrip_end`, cell widths), so the
-//! lines match Python's at any width; `scripts/tui_fixtures.py` records
-//! Python's output to check it.
+//! lines match Rich's at any width.
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -24,7 +21,7 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::blocks::{ContentBlock, Level, RoomEnter};
 
-/// A foreground color: the ones `tui.py` uses.
+/// A foreground color: the ones the style table uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Color {
     /// ANSI 31.
@@ -56,7 +53,7 @@ pub struct Style {
 
 impl Style {
     /// Reads a Rich style such as `"dim italic cyan"`, so that the table
-    /// below reads like `tui.py`'s.
+    /// below stays short.
     ///
     /// # Panics
     /// On a word this port does not know: the styles are constants.
@@ -361,7 +358,7 @@ fn room_enter(room: &RoomEnter, env: &RenderEnv, out: &mut Vec<Printed>) {
     out.push(Printed::Blank);
 }
 
-/// What the TUI prints for `block`: `tui.py`'s style table.
+/// What the TUI prints for `block`: the style table.
 ///
 /// The match has no `_` arm: a new block type is a compile error here.
 #[must_use]

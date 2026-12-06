@@ -1,4 +1,4 @@
-//! The Grue-native test DSL: a port of `src/grue/test/dsl.py`.
+//! The Grue-native test DSL.
 //!
 //! ```scheme
 //! (test "complete puzzle"

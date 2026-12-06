@@ -1,6 +1,4 @@
-//! Terminal image display: `tests/gnusto/test_terminal_images.py` ported, and
-//! the escape bytes compared with Python's (`images.json` from
-//! `scripts/tui_fixtures.py`).
+//! Terminal image display: protocol detection and the escape sequences.
 
 use std::path::{Path, PathBuf};
 
@@ -10,8 +8,7 @@ use gnusto::terminal_images::{
     Placement, Protocol, TermEnv, display_dynamic_image, display_image, terminal_size,
     write_iterm2, write_kitty,
 };
-use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
-use serde_json::Value;
+use image::{DynamicImage, Rgb, RgbImage};
 
 fn env(term: &str, program: &str, kitty: &str, wezterm: &str) -> TermEnv {
     TermEnv {
@@ -170,7 +167,7 @@ fn kitty_decoded_image_output() {
 
 #[test]
 fn terminal_size_is_never_empty() {
-    // Without a terminal it is 80 by 24, as in Python.
+    // Without a terminal it is 80 by 24.
     let (cols, rows) = terminal_size();
     assert!(cols > 0 && rows > 0);
 }
@@ -220,158 +217,4 @@ fn iterm2_parameters_follow_the_placement() {
         String::from_utf8(out).unwrap(),
         "\x1b]1337;File=inline=1;width=40;height=12;preserveAspectRatio=1:eA==\x07\n"
     );
-}
-
-// --- against Python ----------------------------------------------------------
-
-fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/tui-fixtures")
-}
-
-fn images_json() -> Value {
-    let path = fixtures().join("images.json");
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
-        panic!(
-            "{}: {e}; run `uv run python scripts/tui_fixtures.py`",
-            path.display()
-        )
-    });
-    serde_json::from_str(&text).unwrap()
-}
-
-fn protocol(name: &str) -> Protocol {
-    match name {
-        "kitty" => Protocol::Kitty,
-        "iterm2" => Protocol::Iterm2,
-        "none" => Protocol::None,
-        other => panic!("protocol {other}"),
-    }
-}
-
-fn placement(case: &Value) -> Placement {
-    let size = |key: &str| case[key].as_u64().map(|n| u32::try_from(n).unwrap());
-    Placement {
-        width: size("width"),
-        height: size("height"),
-        preserve_aspect: case["preserve_aspect"].as_bool().unwrap(),
-    }
-}
-
-#[test]
-fn detection_matches_python() {
-    let fixture = images_json();
-    let cases = fixture["detect"].as_array().unwrap();
-    for case in cases {
-        let var = |k: &str| case["env"][k].as_str().unwrap_or_default();
-        let env = env(
-            var("TERM"),
-            var("TERM_PROGRAM"),
-            var("KITTY_WINDOW_ID"),
-            var("WEZTERM_PANE"),
-        );
-        assert_eq!(
-            env.detect_protocol(),
-            protocol(case["protocol"].as_str().unwrap()),
-            "{}",
-            case["env"]
-        );
-    }
-    println!("{} detections identical to Python", cases.len());
-}
-
-#[test]
-fn escape_bytes_for_image_data_match_python() {
-    let fixture = images_json();
-    let cases = fixture["data"].as_array().unwrap();
-    for case in cases {
-        let data = STANDARD.decode(case["data"].as_str().unwrap()).unwrap();
-        let mut out = Vec::new();
-        match case["protocol"].as_str().unwrap() {
-            "kitty" => write_kitty(&data, placement(case), &mut out).unwrap(),
-            _ => write_iterm2(&data, placement(case), &mut out).unwrap(),
-        }
-        assert_eq!(
-            String::from_utf8(out).unwrap(),
-            case["output"].as_str().unwrap(),
-            "{} of {} bytes, {}x{} aspect {}",
-            case["protocol"],
-            data.len(),
-            case["width"],
-            case["height"],
-            case["preserve_aspect"]
-        );
-    }
-    println!(
-        "{} escape outputs for image data identical to Python",
-        cases.len()
-    );
-}
-
-/// The PNG inside a kitty output: the chunks' base64, joined and decoded.
-fn kitty_payload(output: &str) -> (String, Vec<u8>) {
-    let mut control = String::new();
-    let mut encoded = String::new();
-    for (i, chunk) in output.trim_end_matches('\n').split("\x1b\\").enumerate() {
-        if chunk.is_empty() {
-            continue;
-        }
-        let (head, body) = chunk
-            .strip_prefix("\x1b_G")
-            .unwrap()
-            .split_once(';')
-            .unwrap();
-        if i == 0 {
-            control = head.to_owned();
-        }
-        encoded.push_str(body);
-    }
-    (control, STANDARD.decode(encoded).unwrap())
-}
-
-#[test]
-fn escape_bytes_for_files_match_python() {
-    let fixture = images_json();
-    let cases = fixture["files"].as_array().unwrap();
-    for case in cases {
-        let path = fixtures().join(case["path"].as_str().unwrap());
-        let mut out = Vec::new();
-        let shown = display_image(
-            protocol(case["protocol"].as_str().unwrap()),
-            &path,
-            placement(case),
-            &mut out,
-        )
-        .unwrap();
-        assert_eq!(shown, case["shown"].as_bool().unwrap());
-        let ours = String::from_utf8(out).unwrap();
-        let python = case["output"].as_str().unwrap();
-        if case["protocol"] == "iterm2" {
-            // iTerm2 is sent the file as it is: identical bytes.
-            assert_eq!(ours, python, "{}", case["path"]);
-        } else {
-            // kitty is sent a PNG. Python re-encodes through PIL, so the
-            // PNG bytes differ; the control data and the picture do not.
-            let (our_control, our_png) = kitty_payload(&ours);
-            let (py_control, py_png) = kitty_payload(python);
-            // (`m=` says whether more chunks follow, which depends on the
-            // size of the PNG.)
-            let params = |c: &str| c.rsplit_once(",m=").unwrap().0.to_owned();
-            assert_eq!(
-                params(&our_control),
-                params(&py_control),
-                "{}",
-                case["path"]
-            );
-            let ours = image::load_from_memory_with_format(&our_png, ImageFormat::Png).unwrap();
-            let python = image::load_from_memory_with_format(&py_png, ImageFormat::Png).unwrap();
-            assert_eq!(
-                (ours.width(), ours.height()),
-                (python.width(), python.height())
-            );
-            if case["path"].as_str().unwrap().ends_with(".png") {
-                assert_eq!(ours.to_rgb8(), python.to_rgb8(), "{}", case["path"]);
-            }
-        }
-    }
-    println!("{} escape outputs for files match Python", cases.len());
 }

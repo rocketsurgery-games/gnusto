@@ -1,7 +1,6 @@
 //! A canonical JSON dump of a [`GrueWorld`], for conformance tests.
 //!
-//! `scripts/dump_world.py` writes the same JSON from the Python loader, and
-//! `tests/world_dump.rs` requires the two to be equal. The dump is a test
+//! The dump is a test
 //! artifact, not an API: it is shaped to be easy to produce from Python's
 //! `GrueWorld`, not to be read back.
 //!

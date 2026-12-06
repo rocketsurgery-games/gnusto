@@ -1,7 +1,7 @@
 //! Grue errors (`docs/grue-semantics.md` section 8): a closed set of
 //! [`ErrorKind`]s, a message the runtime owns, and a span where there is one.
 //!
-//! A port of `src/grue/errors.py`. Tests, the conformance table and traces
+//! Tests, the conformance table and traces
 //! match on the kind; the message is free text and never part of the language.
 
 use std::fmt;

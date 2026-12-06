@@ -559,7 +559,6 @@ dependencies = [
  "grue-analysis",
  "image",
  "lm",
- "serde_json",
  "tempfile",
 ]
 
@@ -617,7 +616,6 @@ dependencies = [
  "grue",
  "grue-analysis",
  "rustc-hash",
- "serde_json",
  "tempfile",
 ]
 
@@ -629,7 +627,6 @@ dependencies = [
  "grue-analysis",
  "grue-syntax",
  "indexmap",
- "serde_json",
  "stacker",
 ]
 
@@ -641,7 +638,6 @@ dependencies = [
  "grue-syntax",
  "petgraph",
  "rustc-hash",
- "serde_json",
 ]
 
 [[package]]
@@ -748,7 +744,6 @@ dependencies = [
  "rustyline",
  "serde",
  "serde_json",
- "sha2",
  "tempfile",
  "thiserror",
  "tokio",
@@ -778,9 +773,7 @@ version = "0.1.0"
 dependencies = [
  "grue",
  "grue-syntax",
- "serde_json",
  "stacker",
- "tempfile",
  "thiserror",
 ]
 
@@ -792,7 +785,6 @@ dependencies = [
  "grue",
  "grue-syntax",
  "rustyline",
- "serde_json",
  "tempfile",
 ]
 
@@ -2618,7 +2610,6 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "indexmap",
- "serde_json",
  "tempfile",
  "thiserror",
 ]

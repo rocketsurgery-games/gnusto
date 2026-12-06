@@ -4,7 +4,7 @@
 //! separators, every non-ASCII character escaped as `\uXXXX` (surrogate pairs
 //! above the BMP), keys in the order the server built them. [`to_json`] writes
 //! that format for any [`Serialize`] value, so a [`ContentBlock`] or a message
-//! below is exactly what `web.py` sent.
+//! below is exactly what the UI reads.
 
 use std::io;
 

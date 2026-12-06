@@ -1,5 +1,4 @@
-//! Ports of `tests/gnusto/test_blocks.py` (the wire shape of each block) and
-//! `tests/gnusto/test_parse_only_blocks.py` (results to blocks), plus the
+//! The wire shape of each block, results to blocks, and the
 //! text flattening.
 
 use std::rc::Rc;

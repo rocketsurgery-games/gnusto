@@ -1,6 +1,6 @@
 //! The world model: plain data for everything a Grue game defines.
 //!
-//! A port of the dataclasses in `src/grue/forms.py`. [`GrueWorld`] is what the
+//! [`GrueWorld`] is what the
 //! loader produces. Code (behavior bodies, conditions, descriptions that may
 //! be functions) stays as [`Expr`] trees for the evaluator; names of entities,
 //! flags and verbs are plain strings exactly as written in the source

@@ -1,7 +1,7 @@
 //! The canonical state dump and canonical JSON of `docs/conformance.md`.
 //!
-//! `src/grue/test/trace.py` is the reference: [`dump_state`] is its
-//! `dump_state`, [`encode_value`] its `encode_value`, and
+//! The trace format (`docs/conformance.md`) is the reference: [`dump_state`] is its
+//! state dump, [`encode_value`] its value encoding, and
 //! [`canonical_json`] its `canonical_json` (keys sorted by code point, no
 //! whitespace, every non-ASCII character escaped `\uXXXX`). The conformance
 //! traces and the cross-implementation save tests both compare through it.

@@ -4,7 +4,7 @@
 //!   `frotz` prints (logic in `grue-analysis` and `frotz-analysis`; this
 //!   crate parses arguments, loads the game and sets the exit status).
 //! * `reach` and `analyze` are rebuilt on the exact state-graph kernel of
-//!   `frotz-explore` (not a port of the old, unsound `explorer.py`): a
+//!   `frotz-explore` (replacing the old, unsound explorer): a
 //!   breadth-first search to the goal, a shortest witness path, and an honest
 //!   "unknown" when the search hits its state cap.
 //! * `kernel` and `differential` print the kernel's answer key and compare a

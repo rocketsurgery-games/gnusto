@@ -1,74 +1,20 @@
 #!/bin/sh
-# The gate for the Rust port: formatting, lints, tests.
+# The gate: formatting, lints, unit and integration tests, then the games
+# themselves (every `*.test.grue` under games/, and `frotz lint` on each game
+# that has Grue source). Rust only: needs a Rust toolchain and nothing else.
 set -eu
 cd "$(dirname "$0")/.."
-
-# Last step: the Python-vs-Rust trace diff (scripts/trace_conformance.sh).
-#
-# Python reader output for every game file; the grue-syntax round-trip test diffs against it.
-uv run python scripts/sexpr_fixtures.py
-
-# Python world dumps for every game; the `grue` world_dump test diffs against them.
-uv run python scripts/dump_world.py
-
-# Python saves and state dumps of every played test state (720); the `grue` `save` test loads
-# them. Generated after dump_world.py, which clears the fixtures directory.
-uv run python scripts/save_fixtures.py
-
-# Python `zilch` output for every ZIL source tree; the `zilch` conformance test diffs against it.
-uv run python scripts/zilch_fixtures.py
-
-# Python results for the `grue-analysis` conformance tests (reduce, lint, map, render).
-uv run python scripts/analysis_fixtures.py
-
-# Python's kernel answer keys (corpus, Mini, capped testgame/Zork/Lurking Horror); the
-# `frotz-explore` conformance test diffs the Rust kernel's keys against them.
-uv run python scripts/frotz_fixtures.py
-# Python's effect analysis (frotz.effects) as canonical JSON for small worlds and every game; the
-# `frotz-analysis` conformance tests diff against it.
-uv run python scripts/frotz_analysis_fixtures.py
-# Python's gnusto harness output (state, blocks, knowledge graph) for scripted play of every
-# game; the `gnusto` conformance test replays the same steps through the Rust crate and diffs.
-uv run python scripts/harness_fixtures.py
-# Python's parse-only agent loop (`GameSession` on the real runtime, only the model stubbed) on
-# scripted multi-turn sessions of every game: every model request byte for byte, the blocks
-# emitted, the memory; the `gnusto` `sessions` test replays them through the Rust `GameSession`.
-uv run python scripts/agent_fixtures.py
-# Python's FastAPI web app (`gnusto.web`, through Starlette's TestClient, only the model stubbed):
-# HTTP responses and scripted WebSocket sessions on every game, every frame recorded; the `gnusto`
-# `web` test drives the axum app with the same requests and model replies and diffs. After
-# agent_fixtures.py (shares its stubbed model and plans).
-uv run python scripts/web_fixtures.py
-# Python's `scripts/make_transcript.py` (its real main, argument parsing included, only the model
-# stubbed) on scripted sessions of every game: built-in walkthrough, command file with summaries,
-# --save/--load segments, an ending. The `gnusto` `transcript` test replays them through the Rust
-# tool and requires identical transcripts, stdout and save files. After agent_fixtures.py.
-uv run python scripts/transcript_fixtures.py
-
-# Python's terminal front end (`tui.py`, `commands.py`, `terminal_images.py`): every block type
-# rendered at several widths (styled runs), Rich rules, the image escape bytes, a played session's
-# slash commands and debug view, and `python -m gnusto GAME --plain` transcripts; the `gnusto`
-# `tui_render`, `terminal_images`, `commands` and `transcripts` tests diff against them. Run after
-# `agent_fixtures.py`, whose model stub it reuses.
-uv run python scripts/tui_fixtures.py
-
-# Python's `grue-repl` on scripted sessions (every command, effects, errors, save/load in a
-# temporary HOME); the `grue-repl` `session` test diffs the Rust binary's stdout against them.
-uv run python scripts/repl_fixtures.py
-
-# Python's `filfre` on every game and on the render-case worlds (brief, fill --dry-run, runs that
-# draw nothing, CLI-level errors); the `filfre` conformance test diffs the Rust binary's stdout,
-# stderr and exit status against them. Generation itself is tested on recorded `lm` exchanges.
-uv run python scripts/filfre_fixtures.py
 
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Save cross-check, Rust -> Python: the `grue` save test wrote a Rust save of every
-# Python-played state; Python must load each to the same state and re-save the same bytes.
-uv run python scripts/save_fixtures.py --verify-rust
+# Every game's Grue-native tests.
+cargo run -q -p grue-test -- games/ -q
 
-# Conformance: Python `grue-test` and Rust `grue-test` must write byte-identical golden traces
-# (docs/conformance.md) for every game's tests and for the edge-case world.
-scripts/trace_conformance.sh
+# Static lint of each game: an `error` outcome fails the gate.
+for game in games/*/; do
+    if ls "$game"*.grue >/dev/null 2>&1; then
+        cargo run -q -p frotz -- lint "$game"
+    fi
+done

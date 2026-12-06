@@ -1,6 +1,5 @@
 ; A world for the REPL's end-of-game messages: a victory that carries a context of every kind
-; of form, and two losing conditions. `scripts/repl_fixtures.py` plays it under Python's
-; `grue-repl` and the `grue-repl` session test replays the session under the Rust one.
+; of form, and two losing conditions. The `grue-repl` session test plays it.
 (world :name "Endings" :description "Win, or lose, or both." :player @me)
 
 (victory :when (held? @prize)

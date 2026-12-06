@@ -1,6 +1,6 @@
 //! Reader, AST with source spans, and printer for the Grue language.
 //!
-//! A port of `src/grue/sexpr.py`. Text goes in through [`parse`] or
+//! Text goes in through [`parse`] or
 //! [`parse_all`], which return [`Expr`] nodes carrying a byte [`Span`]; names
 //! are interned in an [`Interner`] that the caller owns and shares between
 //! reads. [`to_string`] prints a tree back to canonical text.

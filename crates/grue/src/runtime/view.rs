@@ -1,4 +1,4 @@
-//! Read-only queries over a game and one state of it: the `runtime.py` side
+//! Read-only queries over a game and one state of it: the side
 //! of "where is everything and what can the player see".
 
 use grue_syntax::Name;

@@ -1,5 +1,4 @@
-//! The Grue test runner: a port of `src/grue/test/` (`dsl.py`, `trace.py`,
-//! `cli.py`).
+//! The Grue test runner (`dsl`, `trace`, `cli`).
 //!
 //! * [`cli`]: discovery of `*.test.grue` files and the `grue-test` command.
 //! * [`Runner`]: the test DSL (`test`, `test-group`, `:setup`, `do`, `go`,

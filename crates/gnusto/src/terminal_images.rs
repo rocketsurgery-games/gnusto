@@ -1,10 +1,8 @@
 //! Inline images in the terminal: the kitty graphics protocol (kitty,
 //! `WezTerm`, Ghostty) and iTerm2's `OSC 1337`.
 //!
-//! A port of `src/gnusto/terminal_images.py`: the same detection from the
-//! environment, and the same escape sequences, byte for byte. `scripts/
-//! tui_fixtures.py` records Python's output for the cases in
-//! `tests/terminal_images.rs`.
+//! Detection of the terminal's image protocol from the environment, and the
+//! escape sequences for it (tested in `tests/terminal_images.rs`).
 //!
 //! Python read its four environment variables once, at import. Here
 //! [`TermEnv`] holds them, so detection is a pure function of a value and a

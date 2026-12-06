@@ -1,7 +1,7 @@
 //! frotz's static analyses over a loaded Grue world.
 //!
-//! Ports of `src/frotz/effects.py` (and the live part of `state.py`),
-//! `backward.py`, and the `requires` command's logic from `cli.py`.
+//! The effect analysis, the backward analyzer, and the logic of the `requires`
+//! command.
 //!
 //! - [`effects`]: which behaviors read and write which pieces of state, found
 //!   by running `grue-analysis`'s partial evaluator over every behavior and
@@ -12,8 +12,7 @@
 //!
 //! The effect vocabulary is closed (`grue::MutationKind`, plus the engine
 //! actions [`EngineAction`]) and every `match` over it here has no `_` arm: a
-//! new effect head is a compile error in this crate, which replaces
-//! `tests/frotz/test_effects_completeness.py`.
+//! new effect head is a compile error in this crate, which is the drift guard.
 
 mod backward;
 mod effects;

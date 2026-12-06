@@ -1,4 +1,4 @@
-//! Printer: a port of `to_string` in `src/grue/sexpr.py`.
+//! Printer: `to_string`.
 
 use std::fmt::Write;
 

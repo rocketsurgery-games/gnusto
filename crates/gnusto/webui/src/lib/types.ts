@@ -1,4 +1,4 @@
-// Content block types (matching Python render.py)
+// Content block types (matching `crates/gnusto/src/blocks.rs`)
 
 export interface EntityInfo {
   id: string;

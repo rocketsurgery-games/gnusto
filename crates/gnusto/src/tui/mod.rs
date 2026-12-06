@@ -1,6 +1,6 @@
 //! The terminal front end: a styled print loop, not a full-screen app.
 //!
-//! A port of `src/gnusto/tui.py`. Each block the agent emits is printed as it
+//! Each block the agent emits is printed as it
 //! arrives (see [`render`] for what each type looks like), the player types at
 //! a `> ` prompt, and lines starting with `/` are [slash
 //! commands](crate::commands). On a terminal that speaks the kitty or iTerm2

@@ -1,6 +1,6 @@
 //! Slash commands, shared by the terminal and the web UI.
 //!
-//! A port of `src/gnusto/commands.py`: [`handle_command`] runs one command
+//! The slash commands: [`handle_command`] runs one command
 //! against a [`GameSession`] and returns the blocks to show and, for the
 //! commands only the front end can carry out, an [`CommandAction`].
 //!

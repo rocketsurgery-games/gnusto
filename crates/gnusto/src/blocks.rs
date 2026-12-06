@@ -1,9 +1,9 @@
 //! The content-block vocabulary: everything the harness can show the player.
 //!
-//! A port of the block types in `src/gnusto/render.py`. [`ContentBlock`] is
+//! The block types. [`ContentBlock`] is
 //! the one registry of block types: its `#[serde(tag = "type")]` JSON is
-//! exactly the wire shape the Svelte UI receives (`block_to_dict` in
-//! `web.py`), the TUI matches on it, and the LLM's block schema is to be
+//! exactly the wire shape the Svelte UI receives (`block_to_dict` in the
+//! web server), the TUI matches on it, and the LLM's block schema is to be
 //! derived from it (`gnusto-26e7`). Adding a block type means adding a variant
 //! here, and the exhaustive matches in this crate then fail to compile until
 //! every consumer has decided what to do with it.

@@ -1,4 +1,4 @@
-//! ZIL parser (port of `src/zil/parser.py`): tokens to an AST.
+//! ZIL parser: tokens to an AST.
 //!
 //! Two compound structures: forms `<OP args...>` and lists `(items...)`,
 //! nested recursively. `;<form>` and `;(list)` are skipped whole.

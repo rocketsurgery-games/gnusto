@@ -1,6 +1,6 @@
 //! The parse-only agent loop: a player's words in, the engine's blocks out.
 //!
-//! A port of `GameSession` in `src/gnusto/agent.py` in parse-only mode. The
+//! `GameSession`, in parse-only mode. The
 //! model only *selects* actions; the engine writes every word the player
 //! reads. [`GameSession::process_input`] runs one player command:
 //!

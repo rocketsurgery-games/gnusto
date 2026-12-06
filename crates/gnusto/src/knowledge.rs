@@ -1,6 +1,6 @@
 //! What the player has learned: rooms seen, things met, what happened.
 //!
-//! A port of `src/gnusto/knowledge.py`. It is player-scoped knowledge, not the
+//! It is player-scoped knowledge, not the
 //! omniscient world: "last seen in the throne room at turn 5" is exactly what a
 //! player would know, so staleness is a feature. [`KnowledgeGraph::observe_turn`]
 //! records a turn; [`recall`](KnowledgeGraph::recall),

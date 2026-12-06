@@ -1,8 +1,8 @@
 //! From engine results to the block stream the player sees, and the text the
 //! LLM reads.
 //!
-//! A port of `_blocks_from_results`, `_blocks_to_text`, `_focus_entity_for`
-//! and the result formatting of `_eval_and_format` in `src/gnusto/agent.py`.
+//! `blocks_from_results`, `blocks_to_text`, `focus_entity_for` and the result
+//! formatting of the agent loop.
 //!
 //! [`blocks_from_results`] is the one place results become blocks: the
 //! parse-only render stream and, flattened by [`blocks_to_text`], the LLM's

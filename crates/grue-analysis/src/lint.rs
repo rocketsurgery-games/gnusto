@@ -1,4 +1,4 @@
-//! Static lints for Grue game logic: a port of `src/grue/lint.py`.
+//! Static lints for Grue game logic.
 //!
 //! [`lint_world`] runs every lint and returns [`LintFinding`]s in a fixed
 //! order (events, property writes, property reads, entity references). Each

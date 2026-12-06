@@ -10,7 +10,7 @@
 //!   (success))
 //! ```
 //!
-//! This module is a port of `src/grue/effects.py`: the typed values, the
+//! This module holds the typed values, the
 //! constructors that check their arguments, and `(effects ...)` with its
 //! splicing, nil-dropping and exactly-one-outcome validation. Nothing here
 //! touches game state: *applying* a [`Mutation`] and interpreting an
@@ -40,7 +40,7 @@ use crate::value::{List, Map, Value};
 // --- the vocabulary ----------------------------------------------------------
 
 /// The heads of the closed set of state changes an effect list can make:
-/// `MutationKind` in `effects.py`.
+/// the `MutationKind` enum.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MutationKind {
     /// `(move OBJ DEST)`
@@ -64,7 +64,7 @@ pub enum MutationKind {
 }
 
 impl MutationKind {
-    /// Every kind, in the order of `MutationKind` in `effects.py`.
+    /// Every kind, in declaration order.
     pub const ALL: [MutationKind; 9] = [
         Self::Move,
         Self::Take,

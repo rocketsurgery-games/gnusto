@@ -1,7 +1,6 @@
 //! The shared conformance table: `tests/conformance/eval.grue`.
 //!
-//! Every Grue implementation runs this same table (Python runs it with
-//! `tests/conformance/test_eval_table.py`); its header and README define the
+//! Its header and README define the
 //! case shape, the canonical printing of values and the error kinds. This is
 //! the Rust driver. It reads the table with `grue-syntax`, runs each case and
 //! compares by the table's canonical text, or by error kind.
@@ -51,7 +50,7 @@ enum Outcome {
 }
 
 fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/conformance")
 }
 
 // --- reading the table -------------------------------------------------------

@@ -1,0 +1,1320 @@
+; =============================================================================
+; Conformance table: eval-level cases for the Grue language.
+;
+; The Rust driver is crates/grue/tests/conformance.rs. The format is
+; documented in crates/grue/tests/conformance/README.md; this header is the normative part
+; for the two things an implementation has to agree on: the case shape and the
+; printing of values.
+;
+; CASE SHAPE
+;
+;   (case "id"                    unique id, "area/name"
+;     :src    "source text"       one or more forms (see :op)
+;     :setup  nil | fixture       optional, default nil
+;     :op     eval | read | roundtrip        optional, default eval
+;     :tags   (:quirk ...)        optional
+;     :expect DATUM               the printed result, as a Grue datum
+;     :error  KIND)               OR an error kind. Exactly one of :expect/:error.
+;
+;   :setup nil        a bare evaluator: no world, only the builtins.
+;   :setup NAME       the world in crates/grue/tests/conformance/fixtures/NAME.grue, loaded
+;                     into a fresh runtime for every case. The evaluator is
+;                     built on that runtime and user functions are fresh per case.
+;
+;   :op eval          :src is read as a sequence of forms. They are evaluated in
+;                     order in one evaluator (so a `defn` is visible to the forms
+;                     after it). The result is the value of the LAST form.
+;   :op read          :src is read as a sequence of forms; the result is the list
+;                     of forms read, printed as FORM-PRINTING below, without any
+;                     evaluation. Reader sugar is expanded: 'x is (quote x), `x is
+;                     (quasiquote x), ,x is (unquote x), ,@x is (unquote-splicing x).
+;   :op roundtrip     :src is read as ONE form and printed back with reader sugar.
+;                     :expect is then a STRING holding the exact printed text.
+;
+; PRINTING (independent of any host language's repr)
+;
+; :expect is an ordinary Grue datum, read by the Grue reader. It is compared to
+; the printed result by printing both in the same canonical text, so whitespace
+; in the table does not matter. The canonical text is:
+;
+;   nil            nil
+;   booleans       true  false              (never printed as numbers)
+;   integers       -17   0   42             decimal, no `+`, no leading zeros
+;   strings        "text"                   double quotes; escapes \\ \" \n \t
+;   keywords       :name
+;   entities       @name                    bare, with the @
+;   lists          (a b c)   ()             elements separated by one space
+;   maps           {k v k v}                keys and values printed in insertion order; {} is empty
+;   functions      <fn/N>                   N = number of parameters
+;
+; Types stay distinct: :open, "open", @open and the list (:open) print differently;
+; true is not 1; the list () is not nil; the map {} is not the list ().
+;
+;   symbols        foo                      bare, no quote (readable form, spec section 4)
+;
+; ERROR KINDS
+;
+; A case that fails records the error's kind (spec section 8), never message
+; text. The kinds are a closed set; every error an evaluator raises has exactly
+; one of them:
+;
+;   parse-error           the reader rejected the text
+;   unbound               an unresolved symbol, or a call of an unknown function
+;   unknown-entity        an `@name` the world does not define
+;   type-error            an operand, argument or special-form piece has the
+;                         wrong type (including calling a non-function)
+;   arity                 a function, special form or effect constructor given
+;                         the wrong number of arguments
+;   undeclared-property   read (without a default) or write of an undeclared
+;                         property
+;   bad-effect            a malformed effect list, or a malformed effect action
+;                         (spec section 6)
+;   div-by-zero           `/` or `mod` by zero
+;   overflow              integer arithmetic left the signed 64-bit range
+;   recursion-limit       call depth over 1000 (spec section 8)
+;   index                 `nth` out of range without a default
+;
+; The driver maps the runtime's error enum to a kind. A panic escaping
+; evaluation is a bug and fails the case; it is never mapped to a kind.
+;
+; :quirk
+;
+; A case tagged :quirk records current runtime behaviour that the language should
+; not keep. :expect holds what the runtime does today and is meant to change when the
+; semantics-cleanup yaks land: flip the expectation and drop the tag. The
+; second tag names the quirk family. No case is a quirk at the moment: the
+; last family, :self-evaluating-names, was flipped by gnusto-ab9e.
+; =============================================================================
+
+
+; =============================================================================
+; pred/: predicates over the mock-room world
+; (the table records the raw value, not a bool, so a falsy property read is
+; nil, not false.)
+; =============================================================================
+
+(case "pred/has-flag-true"  :src "(:takeable @flashlight)" :setup mock-room :expect true)
+(case "pred/has-flag-false" :src "(:takeable @door nil)"   :setup mock-room :expect nil)
+(case "pred/equality-true"  :src "(= 1 1)" :expect true)
+(case "pred/equality-false" :src "(= 1 2)" :expect false)
+
+(case "pred/keyword-equal-same"      :src "(= :open :open)"     :expect true)
+(case "pred/keyword-equal-different" :src "(= :open :closed)"   :expect false)
+(case "pred/keyword-not-string"      :src "(= :open \"open\")"  :expect false)
+
+(case "pred/gt"  :src "(> 5 3)"  :expect true)
+(case "pred/lt"  :src "(< 5 3)"  :expect false)
+(case "pred/gte" :src "(>= 5 5)" :expect true)
+(case "pred/lte" :src "(<= 5 5)" :expect true)
+
+(case "pred/and-true"
+  :src "(and (:takeable @flashlight) (:light @flashlight))" :setup mock-room :expect true)
+(case "pred/and-false"
+  :src "(and (:takeable @flashlight) (:takeable @door nil))" :setup mock-room :expect nil)
+(case "pred/or-true"
+  :src "(or (:takeable @door nil) (:takeable @flashlight))" :setup mock-room :expect true)
+(case "pred/or-false"
+  :src "(or (:takeable @door nil) (:takeable @hacker nil))" :setup mock-room :expect nil)
+(case "pred/not-of-missing"  :src "(not (:takeable @door nil))"   :setup mock-room :expect true)
+(case "pred/not-of-present"  :src "(not (:takeable @flashlight))" :setup mock-room :expect false)
+
+; and/or return the deciding operand's value (Clojure-faithful, yak gnusto-294d).
+(case "bool/and-all-truthy-returns-last"   :src "(and 1 2)"       :expect 2)
+(case "bool/and-three-returns-last"        :src "(and 1 2 3)"     :expect 3)
+(case "bool/and-string-returns-last"       :src "(and 1 \"hi\")"  :expect "hi")
+(case "bool/and-nil-short-circuits"        :src "(and 1 nil 3)"   :expect nil)
+(case "bool/and-false-short-circuits"      :src "(and 1 false 3)" :expect false)
+(case "bool/and-no-args-is-true"           :src "(and)"           :expect true)
+(case "bool/and-zero-and-empty-are-truthy" :src "(and 0 \"\")"    :expect "")
+(case "bool/or-nil-then-value"             :src "(or nil 5)"      :expect 5)
+(case "bool/or-false-then-value"           :src "(or false 5)"    :expect 5)
+(case "bool/or-first-truthy-wins"          :src "(or 1 2)"        :expect 1)
+(case "bool/or-none-truthy-returns-last"   :src "(or nil false)"  :expect false)
+(case "bool/or-nil-nil"                    :src "(or nil nil)"    :expect nil)
+(case "bool/or-no-args-is-nil"             :src "(or)"            :expect nil)
+(case "bool/or-zero-is-truthy"             :src "(or 0 5)"        :expect 0)
+(case "bool/not-nil"                       :src "(not nil)"       :expect true)
+(case "bool/not-zero-is-false"             :src "(not 0)"         :expect false)
+(case "bool/not-five-is-false"             :src "(not 5)"         :expect false)
+
+(case "pred/complex-take-precondition"
+  :src "(and
+          (:takeable @chair)
+          (visible? @chair)
+          (not (held? @chair)))"
+  :setup mock-room :expect true)
+
+; =============================================================================
+; obj/: object queries and convenience predicates
+; =============================================================================
+
+(case "obj/player"             :src "(player)"                          :setup mock-room :expect @player)
+(case "obj/player-in-equality" :src "(= (loc @flashlight) (player))"    :setup mock-room :expect true)
+(case "obj/loc-held"           :src "(loc @flashlight)"                 :setup mock-room :expect @player)
+(case "obj/loc-in-room"        :src "(loc @door)"                       :setup mock-room :expect @terminal-room)
+(case "obj/prop-int"           :src "(prop @flashlight battery_level)"  :setup mock-room :expect 100)
+(case "obj/prop-bool"          :src "(prop @door locked)"               :setup mock-room :expect true)
+(case "obj/loc-equality"       :src "(= (loc @flashlight) @player)"     :setup mock-room :expect true)
+
+(case "obj/visible-in-room"      :src "(visible? @chair)"       :setup mock-room :expect true)
+(case "obj/visible-in-inventory" :src "(visible? @flashlight)"  :setup mock-room :expect true)
+(case "obj/not-visible"          :src "(visible? @hidden-item)" :setup mock-room :expect false)
+(case "obj/held-true"            :src "(held? @flashlight)"     :setup mock-room :expect true)
+(case "obj/held-false"           :src "(held? @chair)"          :setup mock-room :expect false)
+(case "obj/here-true"            :src "(here? @chair)"          :setup mock-room :expect true)
+(case "obj/here-false"           :src "(here? @far-item)"       :setup mock-room :expect false)
+(case "obj/in-true"              :src "(in? @chair @terminal-room)" :setup mock-room :expect true)
+(case "obj/in-false"             :src "(in? @chair @hallway)"       :setup mock-room :expect false)
+(case "obj/room-true"            :src "(room? @terminal-room)"  :setup mock-room :expect true)
+(case "obj/room-false"           :src "(room? @flashlight)"     :setup mock-room :expect false)
+
+; Order is the fixture's declaration order.
+(case "obj/inventory"      :src "(inventory)"                  :setup mock-room :expect (@flashlight @key))
+(case "obj/contents"       :src "(contents @terminal-room)"   :setup mock-room :expect (@player @door @hacker @chair))
+
+(case "quant/some-true"
+  :src "(some (fn (?obj) (:light ?obj)) (inventory))" :setup mock-room :expect true)
+(case "quant/some-none-is-nil"
+  :src "(some (fn (?obj) (:person ?obj nil)) (inventory))" :setup mock-room :expect nil)
+(case "quant/every-true"
+  :src "(every? (fn (?obj) (:takeable ?obj)) (inventory))" :setup mock-room :expect true)
+(case "quant/every-false"
+  :src "(every? (fn (?obj) (:light ?obj false)) (inventory))" :setup mock-room :expect false)
+
+(case "scenario/take-precondition-chair"
+  :src "(and (:takeable @chair) (visible? @chair) (not (held? @chair)))"
+  :setup mock-room :expect true)
+(case "scenario/take-precondition-already-held"
+  :src "(and (:takeable @flashlight) (visible? @flashlight) (not (held? @flashlight)))"
+  :setup mock-room :expect false)
+
+; Dark room: the room is not lit, so the player needs a light source that is on.
+(case "scenario/light-check-lamp-on"
+  :src "(or
+          (prop (loc @player) lit)
+          (some (fn (?obj)
+                  (and (:light ?obj)
+                       (:on ?obj)))
+                (inventory)))"
+  :setup mock-room-dark :expect true)
+(case "scenario/light-check-lamp-off"
+  :src "(or
+          (prop (loc @player) lit)
+          (some (fn (?obj)
+                  (and (:light ?obj)
+                       (:on ?obj)))
+                (inventory)))"
+  :setup mock-room-dark-lamp-off :expect nil)
+
+; =============================================================================
+; defn/: user-defined functions against the mock-room world
+; =============================================================================
+
+(case "defn/no-args"
+  :src "(defn at-terminal? () (= (loc @player) @terminal-room)) (at-terminal?)"
+  :setup mock-room :expect true)
+(case "defn/with-args-true"
+  :src "(defn is-takeable? (obj) (:takeable obj)) (is-takeable? @flashlight)"
+  :setup mock-room :expect true)
+(case "defn/with-args-missing-property-is-an-error"
+  :src "(defn is-takeable? (obj) (:takeable obj)) (is-takeable? @hacker)"
+  :setup mock-room :error undeclared-property)
+(case "defn/with-args-missing-property-with-default"
+  :src "(defn is-takeable? (obj) (:takeable obj false)) (is-takeable? @hacker)"
+  :setup mock-room :expect false)
+(case "defn/two-args-true"
+  :src "(defn obj-at? (obj place) (= (loc obj) place)) (obj-at? @flashlight @player)"
+  :setup mock-room :expect true)
+(case "defn/two-args-in-room"
+  :src "(defn obj-at? (obj place) (= (loc obj) place)) (obj-at? @door @terminal-room)"
+  :setup mock-room :expect true)
+(case "defn/two-args-false"
+  :src "(defn obj-at? (obj place) (= (loc obj) place)) (obj-at? @flashlight @hallway)"
+  :setup mock-room :expect false)
+(case "defn/complex-body-takeable-chair"
+  :src "(defn can-take? (obj) (and (:takeable obj) (visible? obj) (not (held? obj))))
+        (can-take? @chair)"
+  :setup mock-room :expect true)
+(case "defn/complex-body-already-held"
+  :src "(defn can-take? (obj) (and (:takeable obj) (visible? obj) (not (held? obj))))
+        (can-take? @flashlight)"
+  :setup mock-room :expect false)
+(case "defn/calls-other-function-person"
+  :src "(defn is-person? (obj) (:person obj))
+        (defn is-person-here? (obj) (and (is-person? obj) (here? obj)))
+        (is-person-here? @hacker)"
+  :setup mock-room :expect true)
+(case "defn/calls-other-function-non-person"
+  :src "(defn is-person? (obj) (:person obj nil))
+        (defn is-person-here? (obj) (and (is-person? obj) (here? obj)))
+        (is-person-here? @chair)"
+  :setup mock-room :expect nil)
+(case "defn/wrong-arity-too-few"
+  :src "(defn two-args (a b) (= a b)) (two-args 1)" :setup mock-room :error arity)
+(case "defn/wrong-arity-too-many"
+  :src "(defn two-args (a b) (= a b)) (two-args 1 2 3)" :setup mock-room :error arity)
+(case "defn/name-must-be-symbol"   :src "(defn 123 () true)"    :error type-error)
+(case "defn/params-must-be-list"   :src "(defn foo x true)"     :error type-error)
+(case "defn/param-must-be-symbol"  :src "(defn foo (123) true)" :error type-error)
+
+; =============================================================================
+; err/: error kinds
+; =============================================================================
+
+(case "err/unknown-function" :src "(unknown-func x y)" :setup mock-room :error unbound)
+(case "err/not-wrong-arity"  :src "(not)"               :setup mock-room :error arity)
+
+; =============================================================================
+; hof/: map, filter, remove, keep, reduce
+; =============================================================================
+
+(case "hof/map-double"  :src "(map (fn (?x) (* ?x 2)) '(1 2 3))" :expect (2 4 6))
+(case "hof/map-first"
+  :src "(map (fn (?x) (first ?x)) '((a b) (c d)))"
+  :expect (a c))
+(case "hof/map-empty"   :src "(map (fn (?x) ?x) '())" :expect ())
+(case "hof/filter-positive" :src "(filter (fn (?x) (> ?x 0)) '(-1 0 1 2))"  :expect (1 2))
+(case "hof/filter-empty"    :src "(filter (fn (?x) (> ?x 100)) '(1 2 3))"    :expect ())
+(case "hof/remove-positive" :src "(remove (fn (?x) (> ?x 0)) '(-1 0 1 2))"  :expect (-1 0))
+(case "hof/keep-positive"
+  :src "(keep (fn (?x) (if (> ?x 0) ?x nil)) '(-1 0 1 2))" :expect (1 2))
+(case "hof/reduce-sum"     :src "(reduce (fn (?acc ?x) (+ ?acc ?x)) 0 '(1 2 3 4))" :expect 10)
+(case "hof/reduce-reverse" :src "(reduce (fn (?acc ?x) (cons ?x ?acc)) '() '(1 2 3))" :expect (3 2 1))
+(case "hof/reduce-empty"   :src "(reduce (fn (?acc ?x) (+ ?acc ?x)) 100 '())" :expect 100)
+(case "hof/map-filter-compose"
+  :src "(filter (fn (?x) (> ?x 3)) (map (fn (?x) (* ?x 2)) '(1 2 3)))" :expect (4 6))
+
+; =============================================================================
+; for/: for and doseq comprehensions
+; =============================================================================
+
+(case "for/basic"  :src "(for (?x '(1 2 3)) (* ?x 2))" :expect (2 4 6))
+(case "for/empty"  :src "(for (?x '()) ?x)"              :expect ())
+(case "for/nested-bindings-cartesian"
+  :src "(for (?x '(1 2) ?y '(a b)) (list ?x ?y))"
+  :expect ((1 a) (1 b) (2 a) (2 b)))
+(case "for/binding-uses-earlier-binding"
+  :src "(for (?x '(2 3) ?y (filter (fn (?n) (< ?n ?x)) '(1 2))) (list ?x ?y))"
+  :expect ((2 1) (3 1) (3 2)))
+(case "for/with-strings" :src "(for (?s '(\"a\" \"b\")) (str ?s ?s))" :expect ("aa" "bb"))
+(case "for/doseq-returns-nil"  :src "(doseq (?x '(1 2 3)) ?x)" :expect nil)
+(case "for/doseq-pure-body"    :src "(doseq (?x '(1 2 3)) (+ ?x 1))" :expect nil)
+(case "for/doseq-nested"       :src "(doseq (?x '(1 2) ?y '(a b)) (list ?x ?y))" :expect nil)
+(case "for/error-odd-bindings"     :src "(for (?x '(1 2) ?y) ?x)" :error arity)
+(case "for/error-no-bindings"      :src "(for () 1)"              :error arity)
+(case "for/error-non-sequence"     :src "(for (?x 42) ?x)"        :error type-error)
+
+; =============================================================================
+; range/
+; =============================================================================
+
+(case "range/one-arg"        :src "(range 5)"  :expect (0 1 2 3 4))
+(case "range/one-arg-zero"   :src "(range 0)"  :expect ())
+(case "range/one-arg-one"    :src "(range 1)"  :expect (0))
+(case "range/two-args"       :src "(range 2 5)" :expect (2 3 4))
+(case "range/two-args-from-zero" :src "(range 0 4)" :expect (0 1 2 3))
+(case "range/two-args-empty" :src "(range 5 5)" :expect ())
+(case "range/three-args"     :src "(range 0 10 2)"  :expect (0 2 4 6 8))
+(case "range/three-args-down" :src "(range 5 0 -1)" :expect (5 4 3 2 1))
+(case "range/three-args-short" :src "(range 0 9 3)" :expect (0 3 6))
+(case "range/with-for"       :src "(for (?x (range 4)) (* ?x 2))" :expect (0 2 4 6))
+(case "range/error-no-args"  :src "(range)"     :error arity)
+(case "range/error-non-int"  :src "(range \"5\")" :error type-error)
+
+; =============================================================================
+; quasi/: quasiquote, unquote, unquote-splicing
+; (the old tests preloaded x, nums, ... into a mock state; the table binds
+; them with `let` instead.)
+; =============================================================================
+
+(case "quasi/without-unquotes"
+  :src "`(a b c)"
+  :expect (a b c))
+(case "quasi/unquote-variable"
+  :src "(let ((x 42)) `(a ,x c))"
+  :expect (a 42 c))
+(case "quasi/unquote-expression"
+  :src "`(a ,(+ 1 2) c)"
+  :expect (a 3 c))
+(case "quasi/unquote-splicing"
+  :src "(let ((nums '(1 2 3))) `(a ,@nums c))"
+  :expect (a 1 2 3 c))
+(case "quasi/unquote-splicing-empty"
+  :src "(let ((empty '())) `(a ,@empty c))"
+  :expect (a c))
+(case "quasi/nested-lists"
+  :src "`((foo ,(+ 10 20)) (done))"
+  :expect ((foo 30) (done)))
+(case "quasi/conditional-effects-included"
+  :src "(let ((condition true)) `((effect1) ,@(if condition '((effect2)) '()) (done)))"
+  :expect ((effect1) (effect2) (done)))
+(case "quasi/conditional-effects-omitted"
+  :src "(let ((condition false)) `((effect1) ,@(if condition '((effect2)) '()) (done)))"
+  :expect ((effect1) (done)))
+(case "quasi/multiple-unquotes"
+  :src "(let ((a 1) (b 2)) `(,a ,b ,(+ a b)))"
+  :expect (1 2 3))
+(case "quasi/splicing-requires-list"
+  :src "(let ((x 42)) `(a ,@x c))"
+  :error type-error)
+(case "quasi/deeply-nested"
+  :src "(let ((x 42)) `((outer (inner ,x))))"
+  :expect ((outer (inner 42))))
+
+(case "fn/with-type-annotation-still-callable"
+  :src "((fn (?x :number) (+ ?x 1)) 5)" :expect 6)
+
+; =============================================================================
+; effects/: effect and outcome values (spec section 6)
+;
+; Effects and outcomes are built by ordinary calls with evaluated arguments.
+; An effect value prints as the call that builds it. `(effects ...)` splices
+; nested effect lists, drops nil, and needs exactly one outcome.
+; =============================================================================
+
+(case "effects/mutation-prints-as-call"
+  :setup effects-world
+  :src "(move @key @player)" :expect (move @key @player))
+(case "effects/arguments-are-evaluated"
+  :setup effects-world
+  :src "(set @player :score (+ 40 2))" :expect (set @player :score 42))
+(case "effects/variable-argument"
+  :setup effects-world
+  :src "(let ((?who @hacker)) (narrate (str \"hi \" ?who)))"
+  :expect (narrate "hi @hacker"))
+(case "effects/inc-default-amount"
+  :setup effects-world
+  :src "(inc @player :score)" :expect (inc @player :score))
+(case "effects/inc-explicit-amount"
+  :setup effects-world
+  :src "(inc @player :score 5)" :expect (inc @player :score 5))
+(case "effects/queue-countdown"
+  :setup effects-world
+  :src "(queue @alarm 3)" :expect (queue @alarm 3))
+(case "effects/queue-indefinite"
+  :setup effects-world
+  :src "(queue @alarm)" :expect (queue @alarm))
+(case "effects/set-in-needs-a-path-list"
+  :setup effects-world
+  :src "(set-in @player :stats 9)" :error type-error)
+(case "effects/set-in-prints-path-list"
+  :setup effects-world
+  :src "(set-in @player '(:stats :hp) 9)" :expect (set-in @player (:stats :hp) 9))
+(case "effects/output-effects"
+  :setup effects-world
+  :src "(list (narrate \"a\") (say @hacker \"b\") (focus @idol \"c\") (reveal @key \"d\") (emphasize \"e\") (splash \"f\") (splash @idol \"g\") (sfx \"h\"))"
+  :expect ((narrate "a") (say @hacker "b") (focus @idol "c") (reveal @key "d")
+           (emphasize "e") (splash "f") (splash @idol "g") (sfx "h")))
+(case "effects/outcomes-print"
+  :src "(list (success) (success \"ok\") (blocked \"no\") (blocked) (default) (victory \"won\"))"
+  :expect ((success) (success "ok") (blocked "no") (blocked) (default) (victory "won")))
+(case "effects/outcome-context-map"
+  :src "(success \"ok\" :context {:n (+ 1 2)})"
+  :expect (success "ok" :context {:n 3}))
+(case "effects/redirect-action"
+  :setup effects-world
+  :src "(redirect @door :open)" :expect (redirect @door :open))
+(case "effects/redirect-with-args"
+  :setup effects-world
+  :src "(let ((?thing @door)) (redirect ?thing :rub @key \"x\"))"
+  :expect (redirect @door :rub @key "x"))
+(case "effects/redirect-needs-a-verb"
+  :setup effects-world
+  :src "(redirect @door)" :error arity)
+(case "effects/redirect-to-room"
+  :setup effects-world
+  :src "(redirect :to @hallway)" :expect (redirect :to @hallway))
+
+(case "effects/list-prints-readably"
+  :setup effects-world
+  :src "(effects (move @key @player) (narrate \"hi\") (success))"
+  :expect (effects (move @key @player) (narrate "hi") (success)))
+(case "effects/list-splices-nested-lists"
+  :setup effects-world
+  :src "(let ((?inner (effects (move @a @b) (success)))) (effects (set @a :x 1) ?inner))"
+  :expect (effects (set @a :x 1) (move @a @b) (success)))
+(case "effects/list-splices-plain-lists"
+  :setup effects-world
+  :src "(effects (list (move @a @b) (move @c @d)) (success))"
+  :expect (effects (move @a @b) (move @c @d) (success)))
+(case "effects/list-drops-nil"
+  :setup effects-world
+  :src "(effects (when false (move @a @b)) nil (success))"
+  :expect (effects (success)))
+(case "effects/list-keeps-conditional-effect"
+  :setup effects-world
+  :src "(effects (when true (move @a @b)) (success))"
+  :expect (effects (move @a @b) (success)))
+(case "effects/list-order-is-kept"
+  :setup effects-world
+  :src "(effects (narrate \"1\") (success) (narrate \"2\"))"
+  :expect (effects (narrate "1") (success) (narrate "2")))
+(case "effects/zero-outcomes"
+  :setup effects-world
+  :src "(effects (move @a @b))" :error bad-effect)
+(case "effects/empty"
+  :src "(effects)" :error bad-effect)
+(case "effects/only-nil"
+  :src "(effects nil nil)" :error bad-effect)
+(case "effects/two-outcomes"
+  :src "(effects (success) (blocked \"x\"))" :error bad-effect)
+(case "effects/same-outcome-twice"
+  :setup effects-world
+  :src "(effects (success) (success))" :error bad-effect)
+(case "effects/nested-list-adds-an-outcome"
+  :setup effects-world
+  :src "(effects (effects (success)) (success))" :error bad-effect)
+(case "effects/not-an-effect-number"
+  :src "(effects 42 (success))" :error bad-effect)
+(case "effects/not-an-effect-quoted-list"
+  :setup effects-world
+  :src "(effects '(move @a @b) (success))" :error bad-effect)
+(case "effects/not-an-effect-string"
+  :src "(effects \"narrate\" (success))" :error bad-effect)
+
+(case "effects/entity-argument-required"
+  :setup effects-world
+  :src "(move \"@key\" @player)" :error type-error)
+(case "effects/property-must-be-keyword"
+  :setup effects-world
+  :src "(set @a 5 1)" :error type-error)
+(case "effects/property-keyword-type"
+  :setup effects-world
+  :src "(set @a \"prop\" 1)" :error type-error)
+(case "effects/text-must-be-a-string"
+  :src "(narrate 5)" :error type-error)
+(case "effects/amount-must-be-integer"
+  :setup effects-world
+  :src "(inc @a :n \"x\")" :error type-error)
+(case "effects/speaker-must-be-entity"
+  :setup effects-world
+  :src "(say \"hacker\" \"hi\")" :error type-error)
+(case "effects/context-must-be-a-map"
+  :setup effects-world
+  :src "(success :context '((a 1)))" :error type-error)
+(case "effects/context-keys-are-keywords"
+  :setup effects-world
+  :src "(success :context {\"a\" 1})" :error type-error)
+(case "effects/arity-move"
+  :setup effects-world
+  :src "(move @a)" :error arity)
+(case "effects/arity-expose"
+  :setup effects-world
+  :src "(expose @a @b)" :error arity)
+(case "effects/arity-focus"
+  :setup effects-world
+  :src "(focus @idol)" :error arity)
+
+(case "effects/effect-values-equal-structurally"
+  :setup effects-world
+  :src "(list (= (move @a @b) (move @a @b)) (= (move @a @b) (move @a @c)) (= (success) (success)))"
+  :expect (true false true))
+(case "effects/effect-is-not-its-printed-list"
+  :setup effects-world
+  :src "(= (move @a @b) '(move @a @b))" :expect false)
+(case "effects/quote-is-plain-data"
+  :setup effects-world
+  :src "'((move @a @b) (success))" :expect ((move @a @b) (success)))
+(case "effects/no-substitution-inside-quote"
+  :setup effects-world
+  :src "(let ((?x 1)) '((set @a :n ?x)))" :expect ((set @a :n ?x)))
+
+; =============================================================================
+; lang/: pure language features 
+; =============================================================================
+
+(case "lang/fn-immediate-application"  :src "((fn (x) x) 42)"             :expect 42)
+(case "lang/fn-multi-arg-equal"        :src "((fn (a b) (= a b)) 1 1)"    :expect true)
+(case "lang/fn-multi-arg-not-equal"    :src "((fn (a b) (= a b)) 1 2)"    :expect false)
+
+(case "lang/defn-returns-nil"          :src "(defn foo () 42)"            :expect nil)
+(case "lang/defn-call"
+  :src "(defn double (x) (+ x x)) (defn identity (x) x) (identity 42)" :expect 42)
+(case "lang/defn-question-mark-params"
+  :src "(defn greet (?name) ?name) (greet \"Alice\")" :expect "Alice")
+
+(case "lang/if-true-branch"   :src "(if true \"yes\" \"no\")"        :expect "yes")
+(case "lang/if-false-branch"  :src "(if false \"yes\" \"no\")"       :expect "no")
+(case "lang/if-without-else"  :src "(if false \"yes\")"              :expect nil)
+(case "lang/if-nested"        :src "(if false \"a\" (if true \"b\" \"c\"))" :expect "b")
+(case "lang/if-with-comparison" :src "(if (> 5 3) 1 0)"              :expect 1)
+
+(case "lang/let-single-binding"     :src "(let ((x 42)) x)"                   :expect 42)
+(case "lang/let-multiple-bindings"  :src "(let ((x 10) (y 20)) (= x 10))"     :expect true)
+(case "lang/let-bindings-in-body"   :src "(let ((answer 42)) (= answer 42))"  :expect true)
+(case "lang/let-question-mark"      :src "(let ((?x 99)) ?x)"                 :expect 99)
+
+(case "lang/cond-first-true"   :src "(cond (true \"first\") (true \"second\"))"   :expect "first")
+(case "lang/cond-skip-false"   :src "(cond (false \"first\") (true \"second\"))"  :expect "second")
+(case "lang/cond-all-false"    :src "(cond (false \"a\") (false \"b\"))"          :expect nil)
+(case "lang/cond-with-comparisons"
+  :src "(cond
+          ((< 5 3) \"less\")
+          ((= 5 5) \"equal\")
+          (true \"default\"))"
+  :expect "equal")
+
+; World-level defns come from a world file rather than the evaluator.
+(case "lang/world-defn-with-params-true"  :src "(is-equal? 1 1)" :setup world-defns :expect true)
+(case "lang/world-defn-with-params-false" :src "(is-equal? 1 2)" :setup world-defns :expect false)
+(case "lang/world-defn-calls-other"       :src "(outer)"        :setup world-defns :expect 42)
+
+(case "lang/defn-with-if-first"
+  :src "(defn max (a b) (if (> a b) a b)) (max 10 5)" :expect 10)
+(case "lang/defn-with-if-second"
+  :src "(defn max (a b) (if (> a b) a b)) (max 3 7)" :expect 7)
+(case "lang/defn-with-cond-negative"
+  :src "(defn classify (n) (cond ((< n 0) \"negative\") ((= n 0) \"zero\") (true \"positive\")))
+        (classify -5)"
+  :expect "negative")
+(case "lang/defn-with-cond-zero"
+  :src "(defn classify (n) (cond ((< n 0) \"negative\") ((= n 0) \"zero\") (true \"positive\")))
+        (classify 0)"
+  :expect "zero")
+(case "lang/defn-with-cond-positive"
+  :src "(defn classify (n) (cond ((< n 0) \"negative\") ((= n 0) \"zero\") (true \"positive\")))
+        (classify 10)"
+  :expect "positive")
+(case "lang/defn-with-let"
+  :src "(defn add-ten (x) (let ((ten 10)) (let ((result x)) (= result x))))
+        (add-ten 5)"
+  :expect true)
+(case "lang/defn-returns-fn"
+  :src "(defn make-checker () (fn (x) (= x 42))) (make-checker)" :expect <fn/1>)
+(case "lang/let-with-fn"
+  :src "(let ((check (fn (x) (= x 42))))
+          ((fn (f) (f 42)) check))"
+  :expect true)
+
+(case "lang/err-defn-wrong-arity"        :src "(defn foo)"            :error arity)
+(case "lang/err-defn-name-must-be-symbol" :src "(defn \"foo\" () 42)"  :error type-error)
+(case "lang/err-defn-params-must-be-list" :src "(defn foo x 42)"       :error type-error)
+(case "lang/err-if-too-few-args"         :src "(if)"                  :error arity)
+(case "lang/err-fn-call-wrong-arity"
+  :src "(defn needs-two (a b) true) (needs-two 1)" :error arity)
+
+; --- arithmetic ---
+(case "arith/add-two"          :src "(+ 2 3)"          :expect 5)
+(case "arith/add-variadic"     :src "(+ 1 2 3 4 5)"    :expect 15)
+(case "arith/add-zero-args"    :src "(+)"              :expect 0)
+(case "arith/sub-two"          :src "(- 10 3)"         :expect 7)
+(case "arith/sub-unary"        :src "(- 5)"            :expect -5)
+(case "arith/sub-variadic"     :src "(- 20 5 3 2)"     :expect 10)
+(case "arith/mul-two"          :src "(* 4 5)"          :expect 20)
+(case "arith/mul-variadic"     :src "(* 2 3 4)"        :expect 24)
+(case "arith/mul-zero-args"    :src "(*)"              :expect 1)
+(case "arith/div-two"          :src "(/ 20 4)"         :expect 5)
+(case "arith/div-truncates"    :src "(/ 7 2)"          :expect 3)
+(case "arith/div-by-zero"      :src "(/ 10 0)"         :error div-by-zero)
+(case "arith/mod"              :src "(mod 17 5)"       :expect 2)
+(case "arith/mod-by-zero"      :src "(mod 10 0)"       :error div-by-zero)
+(case "arith/nested"           :src "(+ (* 3 4) (- 10 5))" :expect 17)
+(case "arith/in-defn"          :src "(defn double (x) (* x 2)) (double 21)" :expect 42)
+
+; =============================================================================
+; read/: the reader 
+; The result of :op read is the list of forms read.
+; =============================================================================
+
+(case "read/symbol"       :op read :src "foo"        :expect (foo))
+(case "read/number"       :op read :src "42"         :expect (42))
+(case "read/negative-number" :op read :src "-17"     :expect (-17))
+(case "read/string"       :op read :src "\"hello\""  :expect ("hello"))
+(case "read/boolean-true"  :op read :src "true"      :expect (true))
+(case "read/boolean-false" :op read :src "false"     :expect (false))
+(case "read/keyword"      :op read :src ":locked"    :expect (:locked))
+(case "read/empty-list"   :op read :src "()"         :expect (()))
+(case "read/simple-list"  :op read :src "(foo bar baz)" :expect ((foo bar baz)))
+(case "read/nested-list"  :op read :src "(and (foo x) (bar y))" :expect ((and (foo x) (bar y))))
+(case "read/mixed-types"  :op read :src "(set obj :locked false)" :expect ((set obj :locked false)))
+
+(case "read/keyword-lookup-form"   :op read :src "(:takeable OBJ)"        :expect ((:takeable OBJ)))
+(case "read/loc-equality-form"     :op read :src "(= (loc OBJ) PLAYER)"   :expect ((= (loc OBJ) PLAYER)))
+(case "read/boolean-and-form"
+  :op read :src "(and (visible? obj) (not (held? obj)))"
+  :expect ((and (visible? obj) (not (held? obj)))))
+(case "read/effect-move"       :op read :src "(move OBJ PLAYER)"      :expect ((move OBJ PLAYER)))
+(case "read/effect-set-property" :op read :src "(set DOOR :open true)" :expect ((set DOOR :open true)))
+(case "read/effect-inc"        :op read :src "(inc PLAYER :score 5)"  :expect ((inc PLAYER :score 5)))
+(case "read/complex-precondition"
+  :op read
+  :src "(and
+          (:takeable object)
+          (visible? object)
+          (not (held? object)))"
+  :expect ((and (:takeable object) (visible? object) (not (held? object)))))
+(case "read/conditional-effect"
+  :op read :src "(when (= score 100) (set PLAYER :won true))"
+  :expect ((when (= score 100) (set PLAYER :won true))))
+(case "read/quantifier"
+  :op read :src "(some (fn (?obj) (:lightbit ?obj)) (inventory))"
+  :expect ((some (fn (?obj) (:lightbit ?obj)) (inventory))))
+
+(case "read/all-multiple-forms"
+  :op read :src "(define foo 1)\n(define bar 2)\n(+ foo bar)"
+  :expect ((define foo 1) (define bar 2) (+ foo bar)))
+(case "read/all-with-comments"
+  :op read :src "; first expression\n(foo)\n; second expression\n(bar)\n"
+  :expect ((foo) (bar)))
+
+(case "read/err-unclosed-list"        :op read :src "(foo bar"  :error parse-error)
+(case "read/err-unterminated-string"  :op read :src "\"hello"   :error parse-error)
+(case "read/err-unexpected-rparen"    :op read :src ")"         :error parse-error)
+
+(case "read/quasiquote"
+  :op read :src "`(a b c)" :expect ((quasiquote (a b c))))
+(case "read/unquote"
+  :op read :src "`(a ,b c)" :expect ((quasiquote (a (unquote b) c))))
+(case "read/unquote-splicing"
+  :op read :src "`(a ,@b c)" :expect ((quasiquote (a (unquote-splicing b) c))))
+
+; --- printing with reader sugar: the printed text must equal the source ---
+(case "roundtrip/symbol"   :op roundtrip :src "foo"            :expect "foo")
+(case "roundtrip/number"   :op roundtrip :src "42"             :expect "42")
+(case "roundtrip/string"   :op roundtrip :src "\"hello world\"" :expect "\"hello world\"")
+(case "roundtrip/list"     :op roundtrip :src "(foo bar baz)"  :expect "(foo bar baz)")
+(case "roundtrip/nested"   :op roundtrip :src "(and (foo x) (bar y))" :expect "(and (foo x) (bar y))")
+(case "roundtrip/complex"  :op roundtrip :src "(set obj :locked false)" :expect "(set obj :locked false)")
+(case "roundtrip/quasiquote"       :op roundtrip :src "`(a b c)"   :expect "`(a b c)")
+(case "roundtrip/unquote"          :op roundtrip :src "`(a ,b c)"  :expect "`(a ,b c)")
+(case "roundtrip/unquote-splicing" :op roundtrip :src "`(a ,@b c)" :expect "`(a ,@b c)")
+(case "roundtrip/complex-quasiquote"
+  :op roundtrip :src "`((set foo ,(+ 1 2)) ,@effects (success))"
+  :expect "`((set foo ,(+ 1 2)) ,@effects (success))")
+
+; =============================================================================
+; quirk/: current runtime behaviour recorded on purpose
+; Each of these is wrong for the language we want, and each is tagged :quirk so the
+; semantics-cleanup yaks can find it (grep ':quirk'), flip :expect (or :error) and
+; drop the tag. Do not "fix" the value here without changing the runtime.
+; =============================================================================
+
+; --- booleans and integers are different types (spec section 1) ---
+(case "bool/bool-not-equals-int"
+  :src "(= 1 true)" :expect false)
+(case "bool/int-not-equals-bool"
+  :src "(= true 1)" :expect false)
+(case "bool/zero-not-equals-false"
+  :src "(= 0 false)" :expect false)
+(case "bool/bool-arithmetic"
+  :src "(+ true 1)" :error type-error)
+(case "bool/bool-bool-arithmetic"
+  :src "(+ true true)" :error type-error)
+(case "bool/bool-ordering"
+  :src "(< false true)" :error type-error)
+(case "quirk/nil-is-not-false"
+  :src "(= nil false)" :expect false)
+
+; --- printing: display (`str`, `join`) vs readable (`pr-str`) (spec section 4) ---
+(case "str/nil-is-empty"
+  :src "(str nil)" :expect "")
+(case "str/true"
+  :src "(str true)" :expect "true")
+(case "str/false"
+  :src "(str false)" :expect "false")
+(case "str/integer"
+  :src "(str 42 -7)" :expect "42-7")
+(case "str/string-is-raw"
+  :src "(str \"hi\")" :expect "hi")
+(case "str/keyword"
+  :src "(str :k)" :expect ":k")
+(case "str/symbol"
+  :src "(str 'foo)" :expect "foo")
+(case "str/entity"
+  :src "(str @chair)" :setup mock-room :expect "@chair")
+(case "str/mixed"
+  :src "(str nil true (list 1 2))" :expect "true(1 2)")
+(case "str/list-elements-are-readable"
+  :src "(str (list \"a\" 1))" :expect "(\"a\" 1)")
+(case "str/list-with-keyword"
+  :src "(str \"a\" (list :k))" :expect "a(:k)")
+(case "str/nested-list-with-nil-and-symbol"
+  :src "(str (list nil 'x (list true)))" :expect "(nil x (true))")
+(case "str/empty-list"
+  :src "(str '())" :expect "()")
+(case "str/function"
+  :src "(str (fn () 1))" :expect "#<fn>")
+(case "str/string-with-quote-inside-list-is-escaped"
+  :src "(str (list \"a\\\"b\"))" :expect "(\"a\\\"b\")")
+(case "str/text-and-numbers"
+  :src "(str \"count: \" 42 \" \" :k \" \" @chair)" :setup mock-room :expect "count: 42 :k @chair")
+(case "str/no-args"
+  :src "(str)" :expect "")
+(case "join/display-elements"
+  :src "(join \"-\" '(1 :a nil true))" :expect "1-:a--true")
+(case "join/strings-raw"
+  :src "(join \", \" (list \"a\" \"b\"))" :expect "a, b")
+(case "join/nil-is-empty-list"
+  :src "(join \",\" nil)" :expect "")
+(case "pr-str/nil"
+  :src "(pr-str nil)" :expect "nil")
+(case "pr-str/string-is-quoted"
+  :src "(pr-str \"hi\")" :expect "\"hi\"")
+(case "pr-str/string-is-escaped"
+  :src "(pr-str \"a\\\"b\\n\")" :expect "\"a\\\"b\\n\"")
+(case "pr-str/mixed"
+  :src "(pr-str (list 1 \"a\" :k 'foo nil true))" :expect "(1 \"a\" :k foo nil true)")
+(case "pr-str/entity"
+  :src "(pr-str @chair)" :setup mock-room :expect "@chair")
+(case "pr-str/several-args-are-joined-by-space"
+  :src "(pr-str 1 \"a\" nil)" :expect "1 \"a\" nil")
+(case "pr-str/function"
+  :src "(pr-str (fn () 1))" :expect "#<fn>")
+
+; --- maps: a real {:k v} literal (spec section 5) ---
+(case "map/literal"
+  :src "{:a 1 :b 2}" :expect {:a 1 :b 2})
+(case "map/empty"
+  :src "{}" :expect {})
+(case "map/empty-is-not-nil"
+  :src "(= {} nil)" :expect false)
+(case "map/empty-is-not-the-empty-list"
+  :src "(= {} '())" :expect false)
+(case "map/empty-is-truthy"
+  :src "(if {} 1 2)" :expect 1)
+(case "map/values-are-evaluated"
+  :src "{:a (+ 1 2) :b (str \"x\" 1)}" :expect {:a 3 :b "x1"})
+(case "map/keys-are-evaluated"
+  :src "(let ((?k :a)) {?k 1})" :expect {:a 1})
+(case "map/any-value-as-key"
+  :src "{1 :one \"s\" :str @chair :ent}" :setup mock-room :expect {1 :one "s" :str @chair :ent})
+(case "map/odd-form-count-is-a-read-error"
+  :src "{:a}" :error parse-error)
+(case "map/odd-form-count-three"
+  :src "{:a 1 :b}" :error parse-error)
+(case "map/unclosed-is-a-read-error"
+  :src "{:a 1" :error parse-error)
+(case "map/stray-close-brace-is-a-read-error"
+  :src "(list 1 })" :error parse-error)
+(case "map/read-literal"
+  :src "{:a 1 :b (x y)}" :op read :expect ({:a 1 :b (x y)}))
+(case "map/roundtrip"
+  :src "{:a 1 :b \"two\"}" :op roundtrip :expect "{:a 1 :b \"two\"}")
+(case "map/duplicate-key-last-wins"
+  :src "{:a 1 :a 2}" :expect {:a 2})
+(case "map/duplicate-key-keeps-first-position"
+  :src "(keys {:a 1 :b 2 :a 3})" :expect (:a :b))
+(case "map/insertion-order"
+  :src "(keys {:z 1 :a 2 :m 3})" :expect (:z :a :m))
+(case "map/equality-ignores-order"
+  :src "(= {:a 1 :b 2} {:b 2 :a 1})" :expect true)
+(case "map/equality-compares-values"
+  :src "(= {:a 1} {:a 2})" :expect false)
+(case "map/equality-compares-sizes"
+  :src "(= {:a 1} {:a 1 :b 2})" :expect false)
+(case "map/equality-is-type-strict-on-values"
+  :src "(= {:a 1} {:a true})" :expect false)
+(case "map/equality-nested"
+  :src "(= {:a {:b (list 1)}} {:a {:b (list 1)}})" :expect true)
+(case "map/keys-are-type-strict"
+  :src "(get {1 :int} true)" :expect nil)
+(case "map/string-key-is-not-keyword-key"
+  :src "(get {:a 1} \"a\")" :expect nil)
+(case "map/keyword-lookup"
+  :src "(:a {:a 1 :b 2})" :expect 1)
+(case "map/keyword-lookup-missing-is-nil"
+  :src "(:z {:a 1})" :expect nil)
+(case "map/keyword-lookup-default"
+  :src "(:z {:a 1} 99)" :expect 99)
+(case "map/keyword-lookup-nil-value-beats-default"
+  :src "(:a {:a nil} 99)" :expect nil)
+(case "map/keyword-lookup-on-list-is-type-error"
+  :src "(:a '(:a 1))" :error type-error)
+(case "map/keyword-lookup-on-quoted-list-is-type-error"
+  :src "(:foo '(:foo \"bar\" :baz \"qux\"))" :error type-error)
+(case "map/keyword-lookup-on-string-is-type-error"
+  :src "(:a \"abc\")" :error type-error)
+(case "map/hash-map"
+  :src "(hash-map :a 1 :b 2)" :expect {:a 1 :b 2})
+(case "map/hash-map-empty"
+  :src "(hash-map)" :expect {})
+(case "map/hash-map-odd-args"
+  :src "(hash-map :a)" :error arity)
+(case "map/get"
+  :src "(get {:a 1} :a)" :expect 1)
+(case "map/get-default"
+  :src "(get {:a 1} :z 0)" :expect 0)
+(case "map/get-on-nil"
+  :src "(get nil :a 5)" :expect 5)
+(case "map/get-on-list-by-index"
+  :src "(get (list 10 20 30) 1)" :expect 20)
+(case "map/get-on-string-is-type-error"
+  :src "(get \"abc\" 0)" :error type-error)
+(case "map/assoc-adds"
+  :src "(assoc {:a 1} :b 2)" :expect {:a 1 :b 2})
+(case "map/assoc-replaces-in-place"
+  :src "(assoc {:a 1 :b 2} :a 9)" :expect {:a 9 :b 2})
+(case "map/assoc-keeps-position"
+  :src "(keys (assoc {:a 1 :b 2} :a 9))" :expect (:a :b))
+(case "map/assoc-many"
+  :src "(assoc {} :a 1 :b 2)" :expect {:a 1 :b 2})
+(case "map/assoc-on-nil"
+  :src "(assoc nil :a 1)" :expect {:a 1})
+(case "map/assoc-does-not-mutate"
+  :src "(let ((?m {:a 1})) (assoc ?m :b 2) ?m)" :expect {:a 1})
+(case "map/assoc-on-list-is-type-error"
+  :src "(assoc (list 1) :a 1)" :error type-error)
+(case "map/assoc-odd-args"
+  :src "(assoc {} :a)" :error arity)
+(case "map/dissoc"
+  :src "(dissoc {:a 1 :b 2} :a)" :expect {:b 2})
+(case "map/dissoc-missing-key"
+  :src "(dissoc {:a 1} :z)" :expect {:a 1})
+(case "map/dissoc-many"
+  :src "(dissoc {:a 1 :b 2 :c 3} :a :c)" :expect {:b 2})
+(case "map/dissoc-on-nil"
+  :src "(dissoc nil :a)" :expect {})
+(case "map/keys"
+  :src "(keys {:a 1 :b 2})" :expect (:a :b))
+(case "map/keys-of-empty-map"
+  :src "(keys {})" :expect ())
+(case "map/keys-of-nil"
+  :src "(keys nil)" :expect ())
+(case "map/vals"
+  :src "(vals {:a 1 :b 2})" :expect (1 2))
+(case "map/vals-of-empty-map"
+  :src "(vals {})" :expect ())
+(case "map/keys-of-list-is-type-error"
+  :src "(keys (list 1 2))" :error type-error)
+(case "map/contains-true"
+  :src "(contains? {:a 1} :a)" :expect true)
+(case "map/contains-false"
+  :src "(contains? {:a 1} :z)" :expect false)
+(case "map/contains-nil-value"
+  :src "(contains? {:a nil} :a)" :expect true)
+(case "map/contains-on-nil"
+  :src "(contains? nil :a)" :expect false)
+(case "map/count"
+  :src "(count {:a 1 :b 2})" :expect 2)
+(case "map/count-empty"
+  :src "(count {})" :expect 0)
+(case "map/get-in"
+  :src "(get-in {:a {:b 1}} '(:a :b))" :expect 1)
+(case "map/get-in-missing-is-nil"
+  :src "(get-in {:a {:b 1}} '(:a :z))" :expect nil)
+(case "map/get-in-missing-default"
+  :src "(get-in {:a {:b 1}} '(:z :b) \"d\")" :expect "d")
+(case "map/get-in-empty-path-is-the-value"
+  :src "(get-in {:a 1} '())" :expect {:a 1})
+(case "map/get-in-through-list-index"
+  :src "(get-in {:a (list 10 20)} '(:a 1))" :expect 20)
+(case "map/get-in-through-a-scalar-is-type-error"
+  :src "(get-in {:a 1} '(:a :b))" :error type-error)
+(case "map/assoc-in"
+  :src "(assoc-in {:a {:b 1}} '(:a :b) 2)" :expect {:a {:b 2}})
+(case "map/assoc-in-creates-maps"
+  :src "(assoc-in {} '(:a :b :c) 1)" :expect {:a {:b {:c 1}}})
+(case "map/assoc-in-on-nil"
+  :src "(assoc-in nil '(:a) 1)" :expect {:a 1})
+(case "map/assoc-in-keeps-siblings"
+  :src "(assoc-in {:a {:x 1} :b 2} '(:a :y) 3)" :expect {:a {:x 1 :y 3} :b 2})
+(case "map/assoc-in-list-index"
+  :src "(assoc-in {:a (list 1 2)} '(:a 1) 9)" :expect {:a (1 9)})
+(case "map/assoc-in-empty-path-is-error"
+  :src "(assoc-in {} '() 1)" :error type-error)
+(case "map/assoc-in-through-scalar-is-type-error"
+  :src "(assoc-in {:a 1} '(:a :b) 2)" :error type-error)
+(case "map/nested-literal"
+  :src "{:a {:b (list 1 2)}}" :expect {:a {:b (1 2)}})
+(case "map/quoted-map-is-data"
+  :src "'{:a b}" :expect {:a b})
+(case "map/quasiquote-unquote"
+  :src "(let ((x 5)) `{:a ,x})" :expect {:a 5})
+(case "map/in-a-list"
+  :src "(list {:a 1} {})" :expect ({:a 1} {}))
+(case "map/map-over-keys"
+  :src "(map (fn (?k) (get {:a 1 :b 2} ?k)) (keys {:a 1 :b 2}))" :expect (1 2))
+(case "map/set-in-property"
+  :src "(let ((m {:a 1})) (get-in (assoc-in m '(:b :c) 2) '(:b :c)))" :expect 2)
+
+; --- printing maps (spec section 4) ---
+(case "map/str-is-readable-inside"
+  :src "(str {:a \"x\" :b nil})" :expect "{:a \"x\" :b nil}")
+(case "map/pr-str"
+  :src "(pr-str {:a 1})" :expect "{:a 1}")
+(case "map/pr-str-empty"
+  :src "(pr-str {})" :expect "{}")
+(case "map/pr-str-nested"
+  :src "(pr-str {:a {:b (list 1 \"c\")}})" :expect "{:a {:b (1 \"c\")}}")
+
+; --- nothing evaluates to its own name (spec section 2) ---
+(case "name/unbound-all-caps-is-error"
+  :src "FOO" :error unbound)
+(case "name/unbound-lowercase-is-error"
+  :src "foo" :error unbound)
+(case "name/unbound-question-name-is-error"
+  :src "?foo" :error unbound)
+(case "name/unset-action-binding-is-nil"
+  :src "?self" :expect nil)
+(case "name/unset-action-binding-with-is-nil"
+  :src "?with" :expect nil)
+; An `@name` the world does not define is an `unknown-entity` error, wherever it
+; appears (spec section 2; was a :self-evaluating-names quirk).
+(case "entity/unknown-entity-is-an-error"
+  :src "@nowhere" :error unknown-entity)
+(case "entity/unknown-entity-bare-evaluator"
+  :src "@nowhere" :setup nil :error unknown-entity)
+(case "entity/loc-of-unknown-entity"
+  :src "(loc @nowhere)" :setup mock-room :error unknown-entity)
+(case "entity/visible-of-unknown-entity"
+  :src "(visible? @nowhere)" :setup mock-room :error unknown-entity)
+(case "entity/unknown-entity-as-a-property-target"
+  :src "(:takeable @nowhere false)" :setup mock-room :error unknown-entity)
+(case "entity/unknown-entity-inside-a-list"
+  :src "(list @door @nowhere)" :setup mock-room :error unknown-entity)
+(case "entity/unknown-entity-in-an-effect"
+  :src "(move @nowhere @player)" :setup mock-room :error unknown-entity)
+(case "entity/unknown-entity-in-an-untaken-branch-is-fine"
+  :src "(if true 1 @nowhere)" :setup mock-room :expect 1)
+(case "entity/quoted-unknown-entity-is-data"
+  :src "'(@nowhere)" :setup mock-room :expect (@nowhere))
+(case "entity/known-room"
+  :src "@terminal-room" :setup mock-room :expect @terminal-room)
+(case "entity/known-object"
+  :src "@door" :setup mock-room :expect @door)
+(case "entity/event-is-an-entity"
+  :src "@alarm" :setup effects-world :expect @alarm)
+(case "entity/unknown-entity-is-not-unbound"
+  :src "(list @a @missing-one)" :setup effects-world :error unknown-entity)
+
+; --- arithmetic and ordering take integers only (spec sections 1 and 3) ---
+(case "num/mixed-type-less-than"  :src "(< 1 \"a\")"   :error type-error)
+(case "num/add-int-and-string"    :src "(+ 1 \"a\")"   :error type-error)
+(case "num/add-strings"           :src "(+ \"a\" \"b\")" :error type-error)
+(case "num/add-nil"               :src "(+ nil 1)"     :error type-error)
+(case "num/multiply-string"       :src "(* \"ab\" 2)"  :error type-error)
+(case "num/negate-bool"           :src "(- true)"      :error type-error)
+(case "num/divide-bool"           :src "(/ 4 true)"    :error type-error)
+(case "num/mod-string"            :src "(mod \"a\" 2)" :error type-error)
+(case "num/compare-strings"       :src "(< \"a\" \"b\")" :error type-error)
+(case "num/compare-entities"      :src "(< @chair @door)" :setup mock-room :error type-error)
+(case "num/compare-nil"           :src "(> nil 1)"     :error type-error)
+(case "num/ordering-variadic-true"    :src "(< 1 2 3 4)"   :expect true)
+(case "num/ordering-variadic-false"   :src "(< 1 3 2)"     :expect false)
+(case "num/ordering-variadic-lte"     :src "(<= 1 1 2 2)"  :expect true)
+(case "num/ordering-variadic-gt"      :src "(> 4 3 2 1)"   :expect true)
+(case "num/ordering-variadic-gte"     :src "(>= 4 4 3)"    :expect true)
+(case "num/ordering-one-arg"          :src "(< 5)"         :expect true)
+(case "num/ordering-checks-every-arg" :src "(< 1 2 \"a\")" :error type-error)
+(case "num/ordering-no-args"          :src "(<)"           :error arity)
+
+; --- = is variadic and type-strict; not= is its negation (spec section 1) ---
+(case "eq/variadic-all-equal"     :src "(= 1 1 1)"       :expect true)
+(case "eq/variadic-one-differs"   :src "(= 1 1 2)"       :expect false)
+(case "eq/variadic-types-differ"  :src "(= 1 1 true)"    :expect false)
+(case "eq/one-arg-is-true"        :src "(= 1)"           :expect true)
+(case "eq/no-args-is-error"       :src "(=)"             :error arity)
+(case "eq/nil-not-empty-list"     :src "(= nil '())"     :expect false)
+(case "eq/lists-structural"       :src "(= '(1 (2 3)) (list 1 (list 2 3)))" :expect true)
+(case "eq/lists-order-matters"    :src "(= '(1 2) '(2 1))" :expect false)
+(case "eq/list-length-matters"    :src "(= '(1 2) '(1 2 3))" :expect false)
+(case "eq/list-elements-typed"    :src "(= '(1) (list true))" :expect false)
+(case "eq/function-equals-itself" :src "(let ((f (fn () 1))) (= f f))" :expect true)
+(case "eq/functions-differ"       :src "(= (fn () 1) (fn () 1))" :expect false)
+(case "eq/not-eq-different"       :src "(not= 1 2)"      :expect true)
+(case "eq/not-eq-same"            :src "(not= 1 1)"      :expect false)
+(case "eq/not-eq-bool-int"        :src "(not= 1 true)"   :expect true)
+(case "eq/not-eq-variadic-all-same" :src "(not= 2 2 2)"  :expect false)
+(case "eq/not-eq-variadic-one-differs" :src "(not= 2 2 3)" :expect true)
+(case "eq/not-eq-no-args"         :src "(not=)"          :error arity)
+
+; --- ? is part of the name (spec section 2) ---
+(case "name/param-with-question-mark"
+  :src "((fn (?x) ?x) 5)" :expect 5)
+(case "name/param-without-question-mark"
+  :src "((fn (x) x) 5)" :expect 5)
+(case "name/question-param-is-not-bare-name"
+  :src "((fn (?x) x) 5)" :error unbound)
+(case "name/bare-param-is-not-question-name"
+  :src "((fn (x) ?x) 5)" :error unbound)
+(case "name/let-question-is-not-bare"
+  :src "(let ((?n 1)) n)" :error unbound)
+(case "name/let-bare-is-not-question"
+  :src "(let ((n 1)) ?n)" :error unbound)
+(case "name/let-both-spellings-distinct"
+  :src "(let ((n 1) (?n 2)) (list n ?n))" :expect (1 2))
+(case "name/for-binding-exact-spelling"
+  :src "(for (?x '(1 2)) x)" :error unbound)
+(case "name/doseq-binding-exact-spelling"
+  :src "(doseq (x '(1 2)) ?x)" :error unbound)
+(case "name/defn-params-exact-spelling"
+  :src "(defn f (?a) ?a) (f 3)" :expect 3)
+(case "name/defn-bare-param-not-question"
+  :src "(defn f (a) ?a) (f 3)" :error unbound)
+
+; --- integers are signed 64-bit; overflow is an error (spec section 3) ---
+(case "int/max-literal"
+  :src "9223372036854775807" :expect 9223372036854775807)
+(case "int/min-literal"
+  :src "-9223372036854775808" :expect -9223372036854775808)
+(case "int/literal-past-max-is-read-error"
+  :src "9223372036854775808" :error parse-error)
+(case "int/literal-past-min-is-read-error"
+  :src "-9223372036854775809" :error parse-error)
+(case "int/add-overflow"
+  :src "(+ 9223372036854775807 1)" :error overflow)
+(case "int/sub-overflow"
+  :src "(- -9223372036854775808 1)" :error overflow)
+(case "int/mul-overflow"
+  :src "(* 99999999999 99999999999)" :error overflow)
+(case "int/negate-min-overflows"
+  :src "(- -9223372036854775808)" :error overflow)
+(case "int/div-min-by-minus-one-overflows"
+  :src "(/ -9223372036854775808 -1)" :error overflow)
+(case "int/add-at-the-limit"
+  :src "(+ 9223372036854775806 1)" :expect 9223372036854775807)
+(case "int/variadic-overflow-midway"
+  :src "(+ 9223372036854775807 1 -1)" :error overflow)
+(case "int/mul-at-the-limit"
+  :src "(* 3037000499 3037000499)" :expect 9223372030926249001)
+(case "int/mod-min-by-minus-one"
+  :src "(mod -9223372036854775808 -1)" :expect 0)
+
+; --- division and modulo floor toward negative infinity (kept by the port) ---
+(case "arith/div-floors-negative"      :src "(/ -7 2)"  :expect -4)
+(case "arith/div-by-negative-floors"   :src "(/ 7 -2)"  :expect -4)
+(case "arith/mod-negative-dividend"    :src "(mod -7 5)" :expect 3)
+(case "arith/mod-negative-divisor"     :src "(mod 5 -3)" :expect -1)
+
+; --- truthiness: only nil and false are falsy ---
+(case "truthy/zero"         :src "(if 0 1 2)"    :expect 1)
+(case "truthy/empty-string" :src "(if \"\" 1 2)" :expect 1)
+(case "truthy/empty-list"   :src "(if '() 1 2)"  :expect 1)
+(case "truthy/nil"          :src "(if nil 1 2)"  :expect 2)
+(case "truthy/false"        :src "(if false 1 2)" :expect 2)
+(case "truthy/empty-list-is-not-nil" :src "(= (list) nil)" :expect false)
+(case "truthy/nil-predicate-nil"     :src "(nil? nil)"     :expect true)
+(case "truthy/nil-predicate-zero"    :src "(nil? 0)"       :expect false)
+
+; --- reader and evaluator edges worth pinning ---
+(case "edge/empty-list-eval"  :src "()"      :error type-error)
+(case "edge/non-function-head" :src "(1 2)"  :error type-error)
+(case "edge/unbound-in-let"   :src "(let ((x 1)) y)" :error unbound)
+(case "edge/list-keeps-types"
+  :setup effects-world
+  :src "(list 1 :a \"s\" @e true nil)" :expect (1 :a "s" @e true nil))
+(case "edge/count-of-nil"     :src "(count nil)"     :expect 0)
+(case "edge/count-of-int"     :src "(count 5)"       :error type-error)
+(case "edge/nth-out-of-bounds" :src "(nth '(1 2) 9)" :error index)
+(case "edge/first-of-empty"   :src "(first '())"     :expect nil)
+(case "edge/rest-of-empty"    :src "(rest '())"      :expect ())
+(case "edge/fn-value-prints-arity" :src "(fn (?x ?y) 1)" :expect <fn/2>)
+(case "edge/undeclared-property-read"
+  :src "(prop @door takeable)" :setup mock-room :error undeclared-property)
+; --- undeclared property reads are errors unless a default is given (spec section 5) ---
+(case "prop/keyword-read-undeclared-is-an-error"
+  :src "(:takeable @door)" :setup mock-room :error undeclared-property)
+(case "prop/keyword-read-undeclared-on-a-room-is-an-error"
+  :src "(:nosuch @terminal-room)" :setup mock-room :error undeclared-property)
+(case "prop/keyword-read-undeclared-with-default"
+  :src "(:takeable @door \"d\")" :setup mock-room :expect "d")
+(case "prop/keyword-read-undeclared-with-nil-default"
+  :src "(:takeable @door nil)" :setup mock-room :expect nil)
+(case "prop/default-is-ignored-when-declared"
+  :src "(:takeable @flashlight false)" :setup mock-room :expect true)
+(case "prop/default-is-an-ordinary-expression"
+  :src "(:takeable @door (+ 1 2))" :setup mock-room :expect 3)
+(case "prop/read-through-a-variable-is-checked-too"
+  :src "(let ((?o @door)) (:takeable ?o))" :setup mock-room :error undeclared-property)
+(case "prop/get-in-undeclared-step-is-not-found"
+  :src "(get-in @door '(:takeable) \"d\")" :setup mock-room :expect "d")
+(case "prop/prop-form-undeclared-is-an-error"
+  :src "(prop @door :takeable)" :setup mock-room :error undeclared-property)
+(case "prop/map-lookup-still-defaults-to-nil"
+  :src "(:takeable {:a 1})" :expect nil)
+(case "prop/error-is-atomic-in-an-expression"
+  :src "(list 1 (:takeable @door) 3)" :setup mock-room :error undeclared-property)
+(case "edge/unclosed-in-eval-is-parse-error"
+  :src "(+ 1" :error parse-error)
+
+; =============================================================================
+; errors/: one case per kind (spec section 8), beyond the ones above
+; =============================================================================
+(case "errors/unbound-variable"        :src "nope"            :error unbound)
+(case "errors/unbound-function"        :src "(nope 1)"        :error unbound)
+(case "errors/unknown-entity"          :src "@nope"           :error unknown-entity)
+(case "errors/type-error-add"          :src "(+ 1 \"a\")"      :error type-error)
+(case "errors/type-error-call-a-number" :src "(1 2)"          :error type-error)
+(case "errors/arity-user-function"
+  :src "(defn f (a) a) (f)" :error arity)
+(case "errors/arity-special-form"      :src "(if)"            :error arity)
+(case "errors/undeclared-property"
+  :src "(:nosuch @door)" :setup mock-room :error undeclared-property)
+(case "errors/bad-effect"              :src "(effects)"       :error bad-effect)
+(case "errors/div-by-zero"             :src "(/ 1 0)"         :error div-by-zero)
+(case "errors/mod-by-zero"             :src "(mod 1 0)"       :error div-by-zero)
+(case "errors/overflow"
+  :src "(+ 9223372036854775807 1)" :error overflow)
+(case "errors/index"                   :src "(nth '(1 2 3) 3)" :error index)
+(case "errors/index-negative"          :src "(nth '(1 2 3) -1)" :error index)
+(case "errors/index-string"            :src "(nth \"ab\" 2)"   :error index)
+(case "errors/list-set-index"          :src "(list-set '(1 2) 2 :x)" :error index)
+(case "errors/parse-error"             :op read :src "(a b"   :error parse-error)
+
+; nth with a default is not an error, and the error is a kind, not a host IndexError
+(case "errors/nth-default-in-range"    :src "(nth '(1 2 3) 1 :d)" :expect 2)
+(case "errors/nth-default-out-of-range" :src "(nth '(1 2 3) 9 :d)" :expect :d)
+
+; --- recursion limit: call depth is capped at 1000 (spec section 8) ---
+(case "recursion/shallow-recursion-works"
+  :setup world-deep :src "(count-down 500)" :expect 500)
+(case "recursion/at-the-limit-works"
+  :setup world-deep :src "(count-down 998)" :expect 998)
+(case "recursion/over-the-limit"
+  :setup world-deep :src "(count-down 1001)" :error recursion-limit)
+(case "recursion/unbounded"
+  :setup world-deep :src "(forever 1)" :error recursion-limit)
+(case "recursion/mutual"
+  :setup world-deep :src "(ping 1)" :error recursion-limit)
+(case "recursion/anonymous-fn"
+  :src "(defn spin (?f) (?f ?f)) (spin (fn (?f) (?f ?f)))" :error recursion-limit)
+(case "recursion/limit-is-per-call-chain-not-per-evaluator"
+  :setup world-deep
+  :src "(count-down 900) (count-down 900) (count-down 900)" :expect 900)
+(case "recursion/map-callback-depth"
+  :src "(defn deep (?n) (if (= ?n 0) 0 (+ 1 (first (map (fn (?x) (deep (- ?n 1))) '(1))))))
+        (deep 2000)"
+  :error recursion-limit)
+
+; --- constants: top-level def is evaluated once, in order (spec section 2) ---
+(case "const/plain"          :setup world-consts :src "base"        :expect 10)
+(case "const/uses-earlier-constant"
+  :setup world-consts :src "doubled" :expect 20)
+(case "const/uses-earlier-function"
+  :setup world-consts :src "via-fn" :expect 15)
+(case "const/list-of-strings" :setup world-consts :src "names"      :expect ("a" "b"))
+(case "const/list-of-entities"
+  :setup world-consts :src "entities" :expect (@lobby @player))
+(case "const/function-reads-constant"
+  :setup world-consts :src "(add-base 1)" :expect 11)
+(case "const/identity-is-stable"
+  :setup world-consts :src "(= names names)" :expect true)
+
+; =============================================================================
+; The answers to the spec gaps the Rust evaluator found (gnusto-e662,
+; gnusto-4b47). Each family below pins one decision of docs/grue-semantics.md.
+; =============================================================================
+
+; --- seq/: nil is the empty sequence for every sequence function (section 5) ---
+(case "seq/map-nil"      :src "(map (fn (?x) ?x) nil)"                  :expect ())
+(case "seq/filter-nil"   :src "(filter (fn (?x) true) nil)"             :expect ())
+(case "seq/remove-nil"   :src "(remove (fn (?x) true) nil)"             :expect ())
+(case "seq/keep-nil"     :src "(keep (fn (?x) ?x) nil)"                 :expect ())
+(case "seq/reduce-nil"   :src "(reduce (fn (?a ?x) (+ ?a ?x)) 5 nil)"   :expect 5)
+(case "seq/some-nil"     :src "(some (fn (?x) true) nil)"               :expect nil)
+(case "seq/every-nil"    :src "(every? (fn (?x) false) nil)"            :expect true)
+(case "seq/for-nil"      :src "(for (?x nil) ?x)"                       :expect ())
+(case "seq/doseq-nil"    :src "(doseq (?x nil) ?x)"                     :expect nil)
+(case "seq/rest-nil"     :src "(rest nil)"                              :expect ())
+(case "seq/first-nil"    :src "(first nil)"                             :expect nil)
+(case "seq/count-nil"    :src "(count nil)"                             :expect 0)
+(case "seq/empty-nil"    :src "(empty? nil)"                            :expect true)
+(case "seq/nth-nil-has-no-element" :src "(nth nil 0)"                   :error index)
+(case "seq/nth-nil-default"        :src "(nth nil 0 :none)"             :expect :none)
+(case "seq/list-set-nil-has-no-element" :src "(list-set nil 0 1)"       :error index)
+(case "seq/nil-is-not-an-empty-list" :src "(= nil '())"                 :expect false)
+(case "seq/other-non-sequences-still-fail" :src "(map (fn (?x) ?x) 5)"  :error type-error)
+
+; --- value/: builtins and global functions are first-class values (section 2) ---
+(case "value/builtin-as-argument"
+  :src "(map first (list (list 1) (list 2)))" :expect (1 2))
+(case "value/operator-as-argument"
+  :src "(reduce + 0 '(1 2 3))" :expect 6)
+(case "value/str-as-argument"
+  :src "(map str '(1 2))" :expect ("1" "2"))
+(case "value/not-as-argument"
+  :src "(map not '(true nil 0))" :expect (false true false))
+(case "value/builtin-bound-by-let"
+  :src "(let ((?f rest)) (?f '(1 2 3)))" :expect (2 3))
+(case "value/builtin-called-through-a-parameter"
+  :src "((fn (?f) (?f '(7 8))) first)" :expect 7)
+(case "value/builtin-through-threading"
+  :src "(->> '((1) (2)) (map first))" :expect (1 2))
+(case "value/builtin-arity-is-checked-when-called"
+  :src "(map rest '((1)) '((2)))" :error arity)
+(case "value/builtin-wrong-arity-through-a-value"
+  :src "(let ((?f nil?)) (?f 1 2))" :error arity)
+(case "value/global-function-as-argument"
+  :src "(defn double (?x) (* ?x 2)) (map double '(1 2 3))" :expect (2 4 6))
+(case "value/builtin-equals-itself"
+  :src "(= first first)" :expect true)
+(case "value/builtins-differ"
+  :src "(= first rest)" :expect false)
+(case "value/special-form-is-not-a-value"
+  :src "(map if '(1))" :error unbound)
+(case "value/special-form-cannot-be-bound-to-a-name"
+  :src "(let ((?f and)) 1)" :error unbound)
+(case "value/unknown-name-is-unbound"
+  :src "(map nope '(1))" :error unbound)
+(case "value/non-function-in-head"
+  :src "(let ((?n 3)) (?n 1))" :error type-error)
+
+; --- shadow/: a lexical binding shadows a global in head position (section 2) ---
+(case "shadow/let-over-global-function"
+  :src "(defn g (?x) :global) (let ((g (fn (?x) :lexical))) (g 1))" :expect :lexical)
+(case "shadow/parameter-over-global-function"
+  :src "(defn g (?x) :global) ((fn (g) (g 1)) (fn (?x) :param))" :expect :param)
+(case "shadow/let-over-builtin"
+  :src "(let ((first (fn (?x) :lexical))) (first '(1)))" :expect :lexical)
+(case "shadow/outside-the-binding-the-global-returns"
+  :src "(defn g (?x) :global) (let ((g (fn (?x) :lexical))) (g 1)) (g 1)" :expect :global)
+(case "shadow/non-function-lexical-in-head"
+  :src "(let ((first 3)) (first '(1)))" :error type-error)
+(case "shadow/special-forms-cannot-be-shadowed"
+  :src "(let ((if (fn (?c ?a ?b) :lexical))) (if true 1 2))" :expect 1)
+(case "shadow/global-function-over-builtin"
+  :src "(defn count (?x) :mine) (count '(1))" :expect :mine)
+
+; --- match/: a nil pattern matches nil (section 2) ---
+(case "match/nil-pattern-matches-nil"
+  :src "(match (nil) ((nil) :yes) ((_) :no))" :expect :yes)
+(case "match/nil-pattern-skips-a-value"
+  :src "(match (1) ((nil) :yes) ((_) :no))" :expect :no)
+(case "match/nil-pattern-does-not-match-false"
+  :src "(match (false) ((nil) :yes) ((_) :no))" :expect :no)
+(case "match/nil-pattern-in-a-tuple"
+  :src "(match (1 nil) ((1 false) :a) ((1 nil) :b))" :expect :b)
+(case "match/upper-case-nil-reads-as-nil"
+  :src "(match (nil) ((NIL) :yes) ((_) :no))" :expect :yes)
+
+; --- body/: a multi-form fn body is an implicit do (section 2) ---
+(case "body/last-form-is-the-value"
+  :src "((fn () 1 2 3))" :expect 3)
+(case "body/params-are-visible-in-every-form"
+  :src "((fn (?x) (list ?x) (+ ?x 1)) 4)" :expect 5)
+(case "body/first-form-is-evaluated"
+  :src "((fn () (nope) 1))" :error unbound)
+(case "body/middle-form-is-evaluated"
+  :src "((fn () 1 (nope) 3))" :error unbound)
+(case "body/bound-fn-with-several-forms"
+  :src "(let ((?f (fn () 1 2))) (?f))" :expect 2)
+(case "body/one-form-is-not-wrapped"
+  :src "((fn () 7))" :expect 7)
+(case "body/no-form-is-an-error"
+  :src "(fn ())" :error arity)
+
+; --- score/: the bare names are not globals (section 2) ---
+(case "score/bare-score-is-unbound"
+  :setup mock-room :src "score" :error unbound)
+(case "score/bare-moves-is-unbound"
+  :setup mock-room :src "moves" :error unbound)
+(case "score/read-the-property-instead"
+  :setup mock-room :src "(:score @player)" :expect 0)
+(case "score/moves-property"
+  :setup mock-room :src "(:moves @player)" :expect 0)
+(case "score/bare-score-in-a-comparison"
+  :setup mock-room :src "(= score 100)" :error unbound)
+
+; --- desc/: a computed description sees only ?self (section 2) ---
+(case "desc/ldesc-sees-self"
+  :setup desc-world :src "(ldesc @lamp)" :expect "A lamp (@lamp)")
+(case "desc/description-sees-self"
+  :setup desc-world :src "(desc @lamp)" :expect "lamp @lamp")
+(case "desc/ldesc-does-not-see-the-callers-variables"
+  :setup desc-world :src "(let ((?x 1)) (ldesc @probe))" :error unbound)
+(case "desc/description-does-not-see-the-callers-variables"
+  :setup desc-world :src "(let ((?x 1)) (desc @probe))" :error unbound)
+(case "desc/ldesc-does-not-see-the-callers-parameters"
+  :setup desc-world :src "((fn (?x) (ldesc @probe)) 1)" :error unbound)
+(case "desc/multi-form-ldesc"
+  :setup desc-world :src "(ldesc @twice)" :expect "two")

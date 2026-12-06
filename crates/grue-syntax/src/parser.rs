@@ -1,4 +1,4 @@
-//! Parser: a port of `Parser` in `src/grue/sexpr.py`.
+//! Parser.
 
 use crate::ast::{Expr, ExprKind, Interner};
 use crate::error::ParseError;
@@ -238,7 +238,7 @@ mod tests {
         parse(source, &mut Interner::new()).unwrap_err()
     }
 
-    // Ported from TestKeyword in tests/grue/test_sexpr.py. Python needed
+    // Keywords. Python needed
     // `__eq__`/`__hash__` to keep keywords distinct from strings; here the
     // kinds are distinct by construction and names are interned.
 
@@ -538,7 +538,7 @@ mod tests {
         round_trip("`((set foo ,(+ 1 2)) ,@effects (success))");
     }
 
-    // Behaviour of sexpr.py not covered by its tests, checked against Python.
+    // Further behaviour of the reader.
 
     #[test]
     fn quote_reads_as_quote_form() {

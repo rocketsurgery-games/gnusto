@@ -1,4 +1,4 @@
-//! ZIL tokenizer (port of `src/zil/tokenizer.py`).
+//! ZIL tokenizer.
 //!
 //! ZIL syntax elements: `< >` forms, `( )` lists, `"..."` strings, `;`
 //! comments, `\` escapes and section separators, atoms (including prefixed

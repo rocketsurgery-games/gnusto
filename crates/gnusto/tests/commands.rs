@@ -1,22 +1,14 @@
-//! The slash commands (`commands.py`) on a played session, and the debug view.
-//!
-//! `commands.json` from `scripts/tui_fixtures.py` is a real Python
-//! `GameSession` on testgame with the model stubbed: turns, and every command
-//! between them (`/history`, `/state`, `/kg`, `/hint`, `/debug`, `/save`,
-//! `/saves`, `/load`, `/eval`, ...). This replays the same turns through the
-//! Rust session, with a scripted model, and requires the same blocks and
-//! actions, turn by turn and command by command. The other tests here are
-//! the commands' own cases.
+//! The slash commands on a played session, and the debug view.
 
 mod common;
 
 use std::path::{Path, PathBuf};
 
-use common::{Call, Scripted, mask_errors, scrub};
+use common::{Call, Scripted};
 use gnusto::commands::{CommandAction, HELP_TEXT, Session, handle_command};
 use gnusto::{ContentBlock, GameSession, Level, OpenGame, RuntimeEngine};
 use grue::Runtime;
-use serde_json::{Value, json};
+use serde_json::json;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -44,96 +36,6 @@ fn say(session: &mut Session, line: &str, saves: &Path) -> String {
         .filter_map(|b| b.text().map(str::to_owned))
         .collect::<Vec<_>>()
         .join("\n")
-}
-
-// --- against Python --------------------------------------------------------
-
-fn action_name(action: Option<CommandAction>) -> Value {
-    match action {
-        None => Value::Null,
-        Some(CommandAction::Quit) => json!("quit"),
-        Some(CommandAction::Clear) => json!("clear"),
-        Some(CommandAction::Reset) => json!("reset"),
-    }
-}
-
-/// Blocks as the fixture has them: the wire JSON, error wording masked, the
-/// temporary directory and save times scrubbed.
-fn wire(blocks: &[ContentBlock], home: &str) -> Value {
-    let mut value = serde_json::to_value(blocks).unwrap();
-    mask_errors(&mut value);
-    serde_json::from_str(&scrub(&value.to_string(), home)).unwrap()
-}
-
-#[test]
-fn commands_and_turns_match_python() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/tui-fixtures/commands.json");
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
-        panic!(
-            "{}: {e}; run `uv run python scripts/tui_fixtures.py`",
-            path.display()
-        )
-    });
-    let fixture: Value = serde_json::from_str(&text).unwrap();
-
-    let home = saves();
-    let saves_root = home.path().join(".gnusto/saves");
-    let home = home.path().to_string_lossy().into_owned();
-    let script = Scripted::new();
-    let mut session = session("testgame", &script);
-    let (mut turns, mut commands, mut debug_blocks) = (0, 0, 0);
-
-    for event in fixture["events"].as_array().unwrap() {
-        match event["kind"].as_str().unwrap() {
-            "turn" => {
-                let input = event["input"].as_str().unwrap();
-                script.queue(
-                    event["replies"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .map(|r| Call::say(r.as_str().unwrap())),
-                );
-                let mut shown = Vec::new();
-                session
-                    .process_input(input, 10, &mut |blocks| shown.extend_from_slice(blocks))
-                    .unwrap();
-                assert_eq!(script.pending(), 0, "{input}: replies left over");
-                assert!(script.problems().is_empty(), "{:?}", script.problems());
-                debug_blocks += shown
-                    .iter()
-                    .filter(|b| matches!(b, ContentBlock::Debug { .. }))
-                    .count();
-                assert_eq!(wire(&shown, &home), event["blocks"], "turn `{input}`");
-                turns += 1;
-            }
-            _ => {
-                let line = event["line"].as_str().unwrap();
-                if let Some(reply) = event["chat_reply"].as_str() {
-                    script.queue([Call::say(reply)]);
-                }
-                let result = handle_command(line, &mut session, &saves_root);
-                assert_eq!(
-                    action_name(result.action),
-                    event["action"],
-                    "action of `{line}`"
-                );
-                assert_eq!(
-                    wire(&result.blocks, &home),
-                    event["blocks"],
-                    "blocks of `{line}`"
-                );
-                commands += 1;
-            }
-        }
-    }
-    assert!(
-        debug_blocks > 0,
-        "the session should have shown the debug view"
-    );
-    println!(
-        "{turns} turns and {commands} commands identical to Python ({debug_blocks} debug blocks)"
-    );
 }
 
 // --- the commands themselves -----------------------------------------------

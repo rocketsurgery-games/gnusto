@@ -1,5 +1,5 @@
-//! `frotz requires`: the static dependency tree for a goal, as text. A port of
-//! `cmd_requires` and its constraint-expression parser in `src/frotz/cli.py`.
+//! `frotz requires`: the static dependency tree for a goal, as text, and its
+//! constraint-expression parser.
 //!
 //! [`requires`] returns exactly what the command writes to stdout and stderr and
 //! the exit status it returns, for the options the command takes; the CLI crate
@@ -238,7 +238,7 @@ fn render_node(
 /// with `not` (which flips `=` and `!=`) and `and`.
 ///
 /// # Errors
-/// The message `cli.py` raises: `Cannot parse constraint: '<goal>': <reason>`,
+/// The message: `Cannot parse constraint: '<goal>': <reason>`,
 /// with the reason's wording (and Python's `repr` of any form it quotes).
 pub fn parse_constraint_expr(goal: &str) -> Result<Vec<Constraint>, String> {
     let goal = goal.trim();

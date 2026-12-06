@@ -1,7 +1,7 @@
 //! Differential-test harness: the kernel against an abstraction layer
 //! (comparison mode A).
 //!
-//! A port of `src/frotz/differential.py`. The methodology
+//! The methodology
 //! (`docs/design/state-graph-kernel.md` section 5): every abstraction layer
 //! must, on games small enough to enumerate concretely, agree with the
 //! concrete reference kernel on the property in question. This module is the

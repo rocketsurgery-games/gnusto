@@ -1,6 +1,6 @@
 //! `gnusto GAME`: play a Grue game with an LLM-powered natural-language agent.
 //!
-//! A port of `src/gnusto/__main__.py`, with its flags. The terminal UI is
+//! The `gnusto` command and its flags. The terminal UI is
 //! [`gnusto::tui`]; `--web` hands over to
 //! [`gnusto::web::serve`].
 

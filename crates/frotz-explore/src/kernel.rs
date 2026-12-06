@@ -1,7 +1,7 @@
 //! The reference kernel: a concrete, fully unabstracted breadth-first
 //! enumeration of a game's reachable state graph.
 //!
-//! A port of `src/frotz/kernel.py` (see `docs/design/state-graph-kernel.md`).
+//! See `docs/design/state-graph-kernel.md`.
 //! This is the ground truth every later abstraction (cone-of-influence
 //! projection, value-domain abstraction, the reversibility quotient) is
 //! differential-tested against: an abstraction is sound iff, on every game

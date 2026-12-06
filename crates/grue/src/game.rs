@@ -3,8 +3,7 @@
 //!
 //! [`Game`] is built once from a [`GrueWorld`] and shared (`Rc`) by every
 //! [`Runtime`](crate::Runtime) over it. It holds the entities in
-//! definition order (rooms first, then objects, as `runtime.py`'s
-//! `GameState.objects` does), their declared properties and initial values,
+//! definition order (rooms first, then objects), their declared properties and initial values,
 //! behaviors and entity scopes lowered once, and the events. The mutable half
 //! of a game is [`GameState`](crate::GameState).
 

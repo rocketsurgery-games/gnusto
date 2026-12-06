@@ -1,7 +1,7 @@
 //! What the evaluator asks of the world.
 //!
 //! [`WorldState`] is the read-only view of a running game that expressions can
-//! see. It has the same shape as the part of `runtime.py` that `ExprEvaluator`
+//! see. It has the shape of what the evaluator
 //! calls (`get_object_location`, `has_object_property`, `is_visible`,
 //! `get_exit`, ...). Changing the world is not part of it: evaluation is pure,
 //! and applying effects belongs to the runtime ([`Runtime`](crate::Runtime)),

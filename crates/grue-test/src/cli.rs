@@ -1,4 +1,4 @@
-//! The `grue-test` command: a port of `src/grue/test/cli.py`.
+//! The `grue-test` command.
 //!
 //! ```text
 //! grue-test PATH... [-q] [-v] [--no-color] [--trace DIR] [--trace-full-state]

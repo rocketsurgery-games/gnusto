@@ -1,4 +1,4 @@
-//! Extract game data from a parsed ZIL AST (port of `src/zil/extractor.py`):
+//! Extract game data from a parsed ZIL AST:
 //! `ROOM`, `OBJECT`, `ROUTINE`/`DEFINE`, `SYNTAX`, `CONSTANT`, `GLOBAL`,
 //! `SYNONYM` and `DIRECTIONS` forms.
 

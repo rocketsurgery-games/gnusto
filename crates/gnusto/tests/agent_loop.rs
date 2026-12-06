@@ -1,5 +1,4 @@
-//! The parse-only sense-act loop (`gnusto-ntr.31`): a port of
-//! `tests/gnusto/test_parse_only_loop.py`.
+//! The parse-only sense-act loop (`gnusto-ntr.31`).
 //!
 //! Parse-only used to be one-shot: it ran the model's whole batch blindly and
 //! stopped after one iteration. It now runs a text-free loop that
@@ -444,8 +443,7 @@ fn actions_are_summarized_as_python_writes_them() {
 
 #[test]
 fn every_schema_object_sets_additional_properties_and_no_enum_is_nullable() {
-    // Anthropic's strict mode rejects both (`test_llm_schema.py`,
-    // `gnusto-ntr.30`).
+    // Anthropic's strict mode rejects both (`gnusto-ntr.30`).
     fn walk(node: &Value, visit: &mut dyn FnMut(&serde_json::Map<String, Value>)) {
         match node {
             Value::Object(map) => {

@@ -1,5 +1,4 @@
-//! Saving and loading a game (`docs/grue-semantics.md` section 9): a port of
-//! `src/grue/save.py`, version 2.
+//! Saving and loading a game (`docs/grue-semantics.md` section 9), version 2.
 //!
 //! A save is one `(save ...)` form written with the readable printer and
 //! read back with the ordinary reader, as quoted data; it has no syntax or
@@ -32,7 +31,7 @@
 //! before the running game is touched.
 //!
 //! Queue events are saved as the plain strings the queue is keyed by
-//! (`"tick"`, not `@tick`), as `save.py` writes them.
+//! (`"tick"`, not `@tick`).
 
 use std::fs;
 use std::path::{Path, PathBuf};

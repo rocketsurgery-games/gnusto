@@ -1,4 +1,4 @@
-//! Load ZIL source files (port of `src/zil/loader.py`): single files,
+//! Load ZIL source files: single files,
 //! directories, and `INSERT-FILE` includes.
 
 use std::collections::HashSet;

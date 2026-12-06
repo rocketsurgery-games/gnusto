@@ -16,5 +16,4 @@ grue-syntax = { path = "../grue-syntax" }
 rustyline.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 tempfile.workspace = true

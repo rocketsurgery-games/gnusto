@@ -1,6 +1,6 @@
 //! A corpus of tiny, hand-enumerable games for differential testing.
 //!
-//! A port of `tests/frotz/corpus.py`. Each [`CorpusGame`] is a small Grue
+//! Each [`CorpusGame`] is a small Grue
 //! source plus a handful of *hand-verified* anchor facts (goal reachability and
 //! specific atom reachabilities). The anchors pin down the concrete truth
 //! independently of the kernel, so a kernel regression that silently redefined
@@ -26,17 +26,12 @@
 //! * `independent`: two order-independent takes; stresses partial-order
 //!   reduction (commuting operators, layer 4.3).
 //!
-//! * `eventorder` (Rust only): two events whose firing order decides the
+//! * `eventorder`: two events whose firing order decides the
 //!   outcome; stresses the fingerprint's queue order (`docs/grue-semantics.md`
 //!   section 7, gnusto-4755).
 //!
-//! * `deathtrap` (Rust only): the only way to the crown leads through a
+//! * `deathtrap`: the only way to the crown leads through a
 //!   defeat state, which ends the game (gnusto-cd92).
-//!
-//! The sources of the Python corpus are also written out by
-//! `scripts/frotz_fixtures.py`, and the conformance test checks these copies
-//! against Python's. `eventorder` is not in Python's corpus (Python is
-//! frozen), see [`CorpusGame::in_python`].
 
 use std::rc::Rc;
 
@@ -87,10 +82,6 @@ pub struct CorpusGame {
     pub goal_reachable: bool,
     /// Atoms and whether each is reachable.
     pub anchors: Vec<(Fact, bool)>,
-    /// Whether `tests/frotz/corpus.py` has this game too (its source is then
-    /// checked against Python's). Python is frozen, so later games are Rust
-    /// only.
-    pub in_python: bool,
 }
 
 impl CorpusGame {
@@ -272,7 +263,6 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Loc("@player", Some("@hall")), true),
                 (Prop("@door", "open", true), true),
             ],
-            in_python: true,
         },
         CorpusGame {
             name: "sealed",
@@ -287,7 +277,6 @@ pub fn corpus() -> Vec<CorpusGame> {
                 // The key is still takeable.
                 (Held("@key"), true),
             ],
-            in_python: true,
         },
         // A value-argument action: a combination lock.
         CorpusGame {
@@ -298,7 +287,6 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Prop("@safe", "unlocked", true), true),
                 (Prop("@safe", "unlocked", false), true),
             ],
-            in_python: true,
         },
         // A two-argument behavior.
         CorpusGame {
@@ -306,7 +294,6 @@ pub fn corpus() -> Vec<CorpusGame> {
             source: TWOARG.to_owned(),
             goal_reachable: true,
             anchors: vec![(Prop("@panel", "joined", true), true)],
-            in_python: true,
         },
         // A numeric counter gate (stresses value-domain abstraction, 4.2).
         CorpusGame {
@@ -317,7 +304,6 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Prop("@gate", "open", true), true),
                 (Prop("@gate", "open", false), true),
             ],
-            in_python: true,
         },
         // An irreversible descent (stresses the directionality quotient, 4.3).
         //
@@ -337,7 +323,6 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Held("@crystal"), true),
                 (Loc("@player", Some("@cave")), true),
             ],
-            in_python: true,
         },
         CorpusGame {
             name: "oneway_ok",
@@ -347,7 +332,6 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Prop("@altar", "offered", true), true),
                 (Held("@crystal"), true),
             ],
-            in_python: true,
         },
         // Order-independent takes (stresses partial-order reduction, 4.3).
         CorpusGame {
@@ -355,7 +339,6 @@ pub fn corpus() -> Vec<CorpusGame> {
             source: INDEPENDENT.to_owned(),
             goal_reachable: true,
             anchors: vec![(Held("@coin"), true), (Held("@gem"), true)],
-            in_python: true,
         },
         // Two events whose firing order decides the outcome (Rust only).
         CorpusGame {
@@ -370,7 +353,6 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Prop("@lever-a", "pulled", true), true),
                 (Prop("@lever-b", "pulled", true), true),
             ],
-            in_python: false,
         },
         // A defeat on the only way to the victory (Rust only).
         CorpusGame {
@@ -385,7 +367,6 @@ pub fn corpus() -> Vec<CorpusGame> {
                 (Held("@crown"), false),
                 (Loc("@crown", Some("@vault")), true),
             ],
-            in_python: false,
         },
     ]
 }

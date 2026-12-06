@@ -24,5 +24,4 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 lm = { git = "https://github.com/rocketsurgery-games/lm" }
 
 [dev-dependencies]
-serde_json.workspace = true
 tempfile.workspace = true

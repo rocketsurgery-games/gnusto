@@ -1,8 +1,8 @@
 //! The LLM side of the agent: what the model is told, what it may answer, and
 //! how its answer is read.
 //!
-//! A port of `src/gnusto/llm.py` and the prompts of `src/gnusto/agent.py` and
-//! `commands.py`, over the [`lm`] crate's [`Backend`](lm::Backend):
+//! The LLM client and the prompts of the agent and the commands, over the
+//! [`lm`] crate's [`Backend`](lm::Backend):
 //!
 //! * [`PARSING_ONLY_PROMPT`], [`SUMMARIZE_PROMPT`] and [`HINT_PROMPT`] are the
 //!   Python prompts byte for byte (`src/prompts/*.txt`, dumped from Python and
@@ -289,8 +289,7 @@ pub fn parse_response(reply: &lm::Response) -> AgentResponse {
     }
 }
 
-/// The structured-output schema of [`AgentResponse`]: `AGENT_RESPONSE_SCHEMA`
-/// of `llm.py`.
+/// The structured-output schema of [`AgentResponse`]: `AGENT_RESPONSE_SCHEMA`.
 ///
 /// Every object sets `additionalProperties`, and no `enum` sits on a nullable
 /// type; Anthropic's strict mode rejects both (`gnusto-ntr.30`).

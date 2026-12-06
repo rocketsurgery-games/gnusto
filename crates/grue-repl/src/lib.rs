@@ -1,9 +1,8 @@
-//! The Grue REPL: a port of `src/grue/repl.py`.
+//! The Grue REPL.
 //!
 //! A session is lines of Grue: the REPL's own commands (`look`, `do`, `go`, `wait`, `save`, ...),
 //! the effect constructors (`move`, `set`, ... applied by the runtime's one effect engine), and
-//! any other expression, whose value is printed. The output text is Python's, byte for byte:
-//! `scripts/repl_fixtures.py` records Python's sessions and the `session` test replays them here.
+//! any other expression, whose value is printed. The `session` test runs the binary on scripted sessions.
 //!
 //! [`Repl`] runs one line at a time against any writer, so a front end owns only line reading:
 //! `main.rs` uses `rustyline` on a terminal and plain lines (with Python's `grue> ` prompt

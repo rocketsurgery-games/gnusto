@@ -1,14 +1,6 @@
-//! Saves: the format's rules on small worlds, and cross-implementation
-//! equality on played states of every game.
-//!
-//! `scripts/save_fixtures.py` plays all 720 `.test.grue` tests under Python
-//! and writes a Python save plus a canonical state dump for each. Here every
-//! Python save is loaded, the loaded state must equal Python's dump, and
-//! saving again must give **the same bytes** Python wrote. The Rust save is
-//! then written to `tests/save-fixtures/rust/` for `save_fixtures.py
-//! --verify-rust`, which loads it in Python (Rust -> Python).
+//! Saves: the format's rules on small worlds, and save/load round trips on
+//! the initial state of every game.
 
-use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -20,10 +12,6 @@ use grue::{
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn fixtures() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/save-fixtures")
 }
 
 fn runtime(src: &str) -> Runtime {
@@ -178,58 +166,49 @@ fn files_use_the_slot_directory_and_survive_a_round_trip() {
     assert_eq!(saves.len(), 2);
 }
 
-/// Every Python save of every played test state loads to the state Python
-/// dumped and re-saves to the very same bytes; the Rust save is written out
-/// for the Python half of the check.
+/// Every game's starting state saves, loads into a fresh runtime to the same
+/// state, and saves again to the very same bytes.
 #[test]
-fn python_saves_load_and_resave_byte_identical() {
-    let index = fixtures().join("python/index.json");
-    let Ok(text) = fs::read_to_string(&index) else {
-        panic!(
-            "no {} - run `uv run python scripts/save_fixtures.py` (scripts/check does)",
-            index.display()
-        );
-    };
-    let index: serde_json::Value = serde_json::from_str(&text).unwrap();
-    let out = fixtures().join("rust");
-    let _ = fs::remove_dir_all(&out);
-    fs::create_dir_all(&out).unwrap();
-    let mut games: HashMap<String, Rc<Game>> = HashMap::new();
+fn every_game_round_trips_through_a_save() {
     let mut checked = 0;
-    for entry in index.as_array().unwrap() {
-        let field = |k: &str| entry[k].as_str().unwrap().to_owned();
-        let (world, save, state) = (field("world"), field("save"), field("state"));
-        let game = games
-            .entry(world.clone())
-            .or_insert_with(|| Rc::new(Game::new(load_dir(root().join(&world)).unwrap()).unwrap()))
-            .clone();
-        let python_text = fs::read_to_string(fixtures().join("python").join(&save)).unwrap();
-        let want = fs::read_to_string(fixtures().join("python").join(&state)).unwrap();
-        let mut rt = Runtime::new(game).unwrap();
-        let loaded = load_text(&mut rt, &python_text).unwrap();
-        assert!(loaded.warnings.is_empty(), "{save}: {:?}", loaded.warnings);
+    for entry in fs::read_dir(root().join("games")).unwrap() {
+        let dir = entry.unwrap().path();
+        let has_grue = dir.is_dir()
+            && fs::read_dir(&dir)
+                .unwrap()
+                .any(|e| e.unwrap().path().extension().is_some_and(|x| x == "grue"));
+        if !has_grue {
+            continue;
+        }
+        let game = Rc::new(Game::new(load_dir(&dir).unwrap()).unwrap());
+        let rt = Runtime::new(game.clone()).unwrap();
+        let text = render_save(&rt, &[], &[]).unwrap();
+        let mut other = Runtime::new(game).unwrap();
+        let loaded = load_text(&mut other, &text).unwrap();
+        let name = dir.display();
+        assert!(loaded.warnings.is_empty(), "{name}: {:?}", loaded.warnings);
         assert_eq!(
+            canonical_json(&dump_state(&other)),
             canonical_json(&dump_state(&rt)),
-            want.trim_end(),
-            "{save}: the loaded state differs from Python's"
+            "{name}: the loaded state differs"
         );
-        let rust_text = render_save(&rt, &[], &[]).unwrap();
-        assert_eq!(rust_text, python_text, "{save}: re-saved bytes differ");
-        fs::write(out.join(&save), rust_text).unwrap();
+        assert_eq!(
+            render_save(&other, &[], &[]).unwrap(),
+            text,
+            "{name}: re-saved bytes differ"
+        );
         checked += 1;
     }
-    assert!(checked >= 700, "only {checked} saves checked");
-    println!("save: {checked} Python saves loaded, equal, and re-saved byte-identical");
+    assert!(checked >= 4, "only {checked} games checked");
 }
 
-/// Python's verdict on each value (observed from `save.render_save`): which
-/// values are saved and which are a `SaveError`.
-/// The Rust writer must agree on every one, and what it writes must read back
-/// as the same value.
+/// Which values are saved and which are a `SaveError`: the writer must agree
+/// with this table on every one, and what it writes must read back as the same
+/// value.
 #[test]
-fn the_writer_accepts_and_rejects_the_same_values_as_python() {
+fn the_writer_accepts_and_rejects_these_values() {
     use grue::Mutation;
-    // (kind, text, python saves it)
+    // (kind, text, saves)
     let cases: &[(&str, &str, bool)] = &[
         ("str", "a\tb", true),
         ("str", "a\rb", true),
@@ -267,7 +246,7 @@ fn the_writer_accepts_and_rejects_the_same_values_as_python() {
          (object @me :location @hall :properties (:p nil))",
     );
     let (me, p) = (rt.interp().intern("@me"), rt.interp().intern("p"));
-    for (kind, text, python_saves) in cases {
+    for (kind, text, saves) in cases {
         let n = rt.interp().intern(text);
         let value = match *kind {
             "str" => Value::str(text),
@@ -282,7 +261,7 @@ fn the_writer_accepts_and_rejects_the_same_values_as_python() {
         })
         .unwrap();
         let saved = render_save(&rt, &[], &[]);
-        assert_eq!(saved.is_ok(), *python_saves, "{kind} {text:?}: {saved:?}");
+        assert_eq!(saved.is_ok(), *saves, "{kind} {text:?}: {saved:?}");
         if let Ok(saved) = saved {
             let mut other = runtime(
                 "(world :name \"E\" :player @me)

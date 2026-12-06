@@ -1,8 +1,8 @@
 //! Which model plays which role: Python's model aliases and environment
 //! variables, as an [`lm::Config`].
 //!
-//! A port of `MODEL_ALIASES` and `resolve_llm_config` in `__main__.py`,
-//! `LLMConfig` in `llm.py` and the `/hint` model of `commands.py`.
+//! The model aliases, the resolution of `--model`, the LLM configuration and
+//! the `/hint` model.
 //! [`ModelSetup::resolve`] maps a `--model` argument (an alias or a `LiteLLM`
 //! model id) and the environment onto three roles:
 //!

@@ -1,4 +1,4 @@
-//! Ports of `tests/gnusto/test_state.py` and `src/gnusto/test_state.py`: the
+//! Game state: the
 //! context string, behavior formatting, and what the state extraction shows.
 
 use std::rc::Rc;

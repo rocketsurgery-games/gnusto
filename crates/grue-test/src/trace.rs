@@ -1,6 +1,4 @@
-//! The golden per-step trace (`docs/conformance.md`): a port of
-//! `src/grue/test/trace.py`. Every line is one canonical JSON object; the
-//! bytes must equal what Python writes.
+//! The golden per-step trace (`docs/conformance.md`). Every line is one canonical JSON object.
 
 use grue::{ActionResult, Json, Runtime, canonical_json, dump_state, encode_value};
 use sha2::{Digest, Sha256};

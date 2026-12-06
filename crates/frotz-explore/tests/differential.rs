@@ -1,5 +1,5 @@
 //! Differential-test harness and corpus (comparison mode A: multi-goal
-//! reachability). A port of `tests/frotz/test_differential.py`.
+//! reachability).
 //!
 //! Three things are asserted here:
 //!

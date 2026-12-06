@@ -1,6 +1,6 @@
 //! Gated room-graph reachability.
 //!
-//! A port of `src/frotz/reachability.py`, on [`petgraph`]. The movement
+//! On [`petgraph`]. The movement
 //! instance of the reversibility quotient described in
 //! `docs/design/reachability-quotient.md`. Player movement is a reversible,
 //! local operator, so instead of tracking `@player:location` as one of ~110

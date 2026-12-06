@@ -1,113 +1,15 @@
-//! Conformance for the lints against Python's `grue.lint` and `frotz lint`.
-//!
-//! `tests/fixtures/lint/` (gitignored, written by `scripts/analysis_fixtures.py`)
-//! holds `cases.json` (lint sources with Python's findings and the exact
-//! `frotz lint` text and status, with and without `--strict`) and `games.json`
-//! (`frotz lint games/<game>` for every game). The Rust side prints through
-//! [`lint_report`], the same text `frotz lint` will print.
+//! The lints on small worlds, and on Lurking Horror.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use grue_analysis::{
     LintFinding, Severity, lint_entity_refs, lint_events, lint_property_reads,
-    lint_property_writes, lint_report, lint_world,
+    lint_property_writes, lint_world,
 };
-use serde_json::Value;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
-
-fn fixture(name: &str) -> Value {
-    let path = root()
-        .join("crates/grue-analysis/tests/fixtures/lint")
-        .join(name);
-    assert!(
-        path.is_file(),
-        "no fixtures: run `uv run python scripts/analysis_fixtures.py` (scripts/check does it)"
-    );
-    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
-}
-
-/// What `frotz lint <path>` prints and returns, as (stdout, exit status).
-fn frotz_lint(world: &grue::GrueWorld, path: &str, strict: bool) -> (String, i64) {
-    let label = if world.name.is_empty() {
-        path
-    } else {
-        &world.name
-    };
-    let (text, fails) = lint_report(label, &lint_world(world), strict);
-    (text, i64::from(fails))
-}
-
-#[test]
-fn cases_match_python() {
-    let cases = fixture("cases.json");
-    let cases = cases.as_array().unwrap();
-    let mut failures = Vec::new();
-    for case in cases {
-        let name = case["name"].as_str().unwrap();
-        let source = case["source"].as_str().unwrap();
-
-        // Findings from a world without the built-ins, as `parse_grue` builds.
-        let bare = grue::parse_sources(&[("case.grue", source)]).unwrap();
-        let findings: Vec<[String; 3]> = lint_world(&bare)
-            .into_iter()
-            .map(|f| [f.entity, f.severity.as_str().to_owned(), f.message])
-            .collect();
-        let expected: Vec<[String; 3]> = case["findings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|f| {
-                let f = f.as_array().unwrap();
-                [0, 1, 2].map(|i| f[i].as_str().unwrap().to_owned())
-            })
-            .collect();
-        if findings != expected {
-            failures.push(format!("{name}: findings {findings:#?} vs {expected:#?}"));
-        }
-
-        // The CLI text, from a world with the built-ins merged in.
-        let loaded = grue::load_sources(&[("case.grue", source)]).unwrap();
-        for (strict, stdout, status) in [
-            (false, "stdout", "status"),
-            (true, "strict_stdout", "strict_status"),
-        ] {
-            let (text, code) = frotz_lint(&loaded, "case.grue", strict);
-            if text != case[stdout].as_str().unwrap() || code != case[status].as_i64().unwrap() {
-                failures.push(format!("{name} (strict={strict}): {text:?} {code}"));
-            }
-        }
-    }
-    println!("{} lint cases compared", cases.len());
-    assert!(failures.is_empty(), "lint differs:\n{failures:#?}");
-}
-
-#[test]
-fn games_match_python() {
-    let games = fixture("games.json");
-    let games = games.as_object().unwrap();
-    assert!(!games.is_empty());
-    let mut failures = Vec::new();
-    for (name, runs) in games {
-        let rel = format!("games/{name}");
-        let world = grue::load_dir(root().join(&rel)).unwrap();
-        for (strict, key) in [(false, "normal"), (true, "strict")] {
-            let (text, code) = frotz_lint(&world, &rel, strict);
-            let want = &runs[key];
-            if text != want["stdout"].as_str().unwrap() || code != want["status"].as_i64().unwrap()
-            {
-                failures.push(format!("{name} (strict={strict}): {text:?} {code}"));
-            }
-        }
-    }
-    println!("{} games linted, identical", games.len());
-    assert!(failures.is_empty(), "lint differs:\n{failures:#?}");
-}
-
-// --- the unit tests of tests/grue/test_lint.py ---------------------------------
 
 const BROKEN: &str = r#"
 (world :name "t" :player @p)

@@ -5,9 +5,9 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
-use gnusto::{GameState, KnowledgeGraph, Llm, Llms};
+use gnusto::{Llm, Llms};
 use lm::{Backend, Error, Request, Response};
-use serde_json::{Map, Value as Json, json};
+use serde_json::Value as Json;
 
 /// One scripted exchange: what the model is expected to be sent (if checked),
 /// and what it answers.
@@ -131,137 +131,4 @@ impl Backend for Scripted {
             Err(message) => Err(Error::Transport(message)),
         }
     }
-}
-
-/// Masks the engine's error wording, as `harness_fixtures.mask_errors` does:
-/// the runtime's error messages are free text and conformance compares error
-/// kinds (`docs/conformance.md`). `[game error] <message>` keeps a trailing
-/// ` (error)`.
-pub fn mask_errors(value: &mut Json) {
-    const TAG: &str = "[game error] ";
-    match value {
-        Json::String(s) if s.contains(TAG) => {
-            let mut out = String::new();
-            let mut rest = s.as_str();
-            while let Some(i) = rest.find(TAG) {
-                out.push_str(&rest[..i]);
-                out.push_str(TAG);
-                out.push_str("<message>");
-                let after = &rest[i + TAG.len()..];
-                let line_end = after.find('\n').unwrap_or(after.len());
-                if after[..line_end].ends_with(" (error)") {
-                    out.push_str(" (error)");
-                }
-                rest = &after[line_end..];
-            }
-            out.push_str(rest);
-            *s = out;
-        }
-        Json::Array(items) => items.iter_mut().for_each(mask_errors),
-        Json::Object(map) => map.values_mut().for_each(mask_errors),
-        _ => {}
-    }
-}
-
-/// The knowledge-graph queries `harness_fixtures.kg_outputs` asks.
-pub fn knowledge_outputs(kg: &KnowledgeGraph, state: &GameState, full: bool) -> Json {
-    let first_word = state.room_name.split_whitespace().next().unwrap_or("x");
-    let mut out = Map::new();
-    out.insert("map".into(), json!(kg.map_summary()));
-    out.insert("entities".into(), json!(kg.entities_summary()));
-    out.insert("history".into(), json!(kg.history(None, None, 20)));
-    out.insert("recall_room".into(), json!(kg.recall(&state.room)));
-    out.insert(
-        "history_room".into(),
-        json!(kg.history(None, Some(&state.room), 20)),
-    );
-    out.insert("search_room".into(), json!(kg.search(first_word)));
-    out.insert("search_the".into(), json!(kg.search("the")));
-    let shown: Vec<&str> = state
-        .visible_objects
-        .iter()
-        .take(2)
-        .chain(state.inventory.iter().take(1))
-        .map(|o| o.id.as_str())
-        .collect();
-    let recalled: Map<String, Json> = shown
-        .iter()
-        .map(|id| ((*id).to_owned(), json!(kg.recall(id))))
-        .collect();
-    out.insert("recall_entities".into(), Json::Object(recalled));
-    if full {
-        let nodes: Vec<&String> = kg.nodes.keys().collect();
-        let rooms: Vec<&String> = kg
-            .nodes
-            .iter()
-            .filter(|(_, n)| n.kind == gnusto::NodeKind::Room)
-            .map(|(id, _)| id)
-            .collect();
-        out.insert(
-            "recall_all".into(),
-            Json::Object(
-                nodes
-                    .iter()
-                    .map(|n| ((*n).clone(), json!(kg.recall(n))))
-                    .collect(),
-            ),
-        );
-        out.insert(
-            "history_all".into(),
-            Json::Object(
-                nodes
-                    .iter()
-                    .map(|n| ((*n).clone(), json!(kg.history(Some(n), None, 20))))
-                    .collect(),
-            ),
-        );
-        out.insert(
-            "history_rooms".into(),
-            Json::Object(
-                rooms
-                    .iter()
-                    .map(|n| ((*n).clone(), json!(kg.history(None, Some(n), 20))))
-                    .collect(),
-            ),
-        );
-        let words = ["key", "door", "you", "turn", "@", "xyzzy-no-match"];
-        out.insert(
-            "search_all".into(),
-            Json::Object(
-                words
-                    .iter()
-                    .map(|w| ((*w).to_owned(), json!(kg.search(w))))
-                    .collect(),
-            ),
-        );
-        out.insert("recall_unknown".into(), json!(kg.recall("@nothing-here")));
-    }
-    Json::Object(out)
-}
-
-/// `scripts/tui_fixtures.py`'s `scrub`: `home` becomes `$HOME`, every
-/// `YYYY-MM-DDTHH:MM:SS` becomes `<TIME>`.
-pub fn scrub(text: &str, home: &str) -> String {
-    let text = text.replace(home, "$HOME");
-    let bytes = text.as_bytes();
-    let shape = b"dddd-dd-ddTdd:dd:dd";
-    let is_time = |at: usize| {
-        at + shape.len() <= bytes.len()
-            && shape.iter().enumerate().all(|(i, s)| match s {
-                b'd' => bytes[at + i].is_ascii_digit(),
-                c => bytes[at + i] == *c,
-            })
-    };
-    let mut out = Vec::new();
-    let mut at = 0;
-    while at < bytes.len() {
-        if is_time(at) {
-            out.extend_from_slice(b"<TIME>");
-            at += shape.len();
-        } else {
-            out.push(bytes[at]);
-            at += 1;
-        }
-    }
-    String::from_utf8(out).unwrap()
 }

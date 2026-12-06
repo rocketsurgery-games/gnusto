@@ -1,6 +1,6 @@
 //! A human-readable playthrough transcript: the `make_transcript` tool.
 //!
-//! A port of `scripts/make_transcript.py`. It drives the parse-only agent over
+//! It drives the parse-only agent over
 //! a list of natural-language commands and writes what a player would have
 //! seen: the title, intro and opening room, then each command (`> ...`)
 //! followed by the game's own words, and the destination room when it changes.
@@ -196,7 +196,7 @@ pub fn make_transcript(
     })
 }
 
-/// What `make_transcript.py`'s flags ask for.
+/// What the transcript tool's flags ask for.
 #[derive(Clone, Debug)]
 pub struct Options {
     /// The commands to play (`-c`, or [`WALKTHROUGH`]).

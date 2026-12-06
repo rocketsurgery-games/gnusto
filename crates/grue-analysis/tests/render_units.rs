@@ -1,5 +1,4 @@
-//! The unit tests of `tests/grue/test_render.py` that assert behavior (not the
-//! shape of Python objects), against the same sources. The golden table in
+//! Unit tests of the render model's behavior, on small sources. The golden table in
 //! `render.rs` pins the exact output; these state the intent.
 
 use std::collections::BTreeSet;

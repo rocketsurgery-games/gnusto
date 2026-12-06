@@ -1,4 +1,4 @@
-//! Ports of `src/gnusto/test_knowledge.py`: observing turns, the queries, and
+//! The knowledge graph: observing turns, the queries, and
 //! persistence.
 
 use gnusto::{

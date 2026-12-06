@@ -2,8 +2,7 @@
 //!
 //! Every value has exactly one type. Values are immutable and cheap to clone:
 //! strings, lists, maps and functions are reference counted, and keywords,
-//! symbols and entities are interned [`Name`]s. A port of `src/grue/values.py`
-//! and `src/grue/gmap.py`.
+//! symbols and entities are interned [`Name`]s.
 //!
 //! Python's `==` on values is not the language's; here there is only one
 //! equality, [`PartialEq`] on [`Value`], and it is Grue's `=`: same type and
@@ -105,8 +104,7 @@ impl Value {
 
     /// Python's truthiness, which is what the runtime's own flag reads
     /// (`:invisible`, `:surface`, `:open`, ...) use: `nil`, `false`, `0`, the
-    /// empty string and the empty list are false. A map is always true, as it
-    /// is in `gmap.py`. Grue code never sees this; it uses
+    /// empty string and the empty list are false. A map is always true. Grue code never sees this; it uses
     /// [`is_truthy`](Self::is_truthy).
     #[must_use]
     pub fn is_flag_set(&self) -> bool {

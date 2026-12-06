@@ -1,4 +1,4 @@
-//! The loader: a port of `src/grue/parser.py`.
+//! The loader.
 
 use std::fs;
 use std::io;
@@ -10,12 +10,10 @@ use crate::forms;
 use crate::source::Diagnostic;
 use crate::world::GrueWorld;
 
-/// `src/grue/builtins.grue`: convenience predicates and default behaviors.
+/// `builtins.grue`: convenience predicates and default behaviors.
 ///
-/// Decision: embedded from its Python-side location with `include_str!`, not
-/// copied, so there is one file to edit while both implementations exist. At
-/// cutover the file moves into this crate.
-const BUILTINS: &str = include_str!("../../../src/grue/builtins.grue");
+/// Embedded with `include_str!`, so the file is the one place to edit.
+const BUILTINS: &str = include_str!("builtins.grue");
 const BUILTINS_NAME: &str = "<builtins.grue>";
 
 /// The files `load_dir` loads first, in this order, before any other

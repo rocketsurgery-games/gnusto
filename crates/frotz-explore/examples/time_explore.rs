@@ -2,8 +2,7 @@
 //! time_explore -- games/zork1 2000`.
 //!
 //! Runs [`kernel_report`] (the search plus the answer key), the same work as
-//! Python's `scripts/frotz_timing.py` (loading the game included), so the two
-//! can be compared under one state cap. A third argument `key` also prints the
+//! `frotz analyze` (loading the game included), timed under one state cap. A third argument `key` also prints the
 //! answer key. Without a game, times the corpus.
 //!
 //! Also prints how many of the states found are `victory` and `defeat` states

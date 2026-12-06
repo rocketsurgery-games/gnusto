@@ -1,7 +1,6 @@
 //! The Grue language core: the world model, the loader and the evaluator.
 //!
-//! A port of `src/grue/forms.py`, `src/grue/parser.py` and the pure part of
-//! `src/grue/expr.py`. [`load_dir`] reads a game directory into a
+//! [`load_dir`] reads a game directory into a
 //! [`GrueWorld`]; [`load_sources`] does the same for text already in memory.
 //! Behavior bodies and conditions stay as [`grue_syntax::Expr`] trees, which
 //! [`Interp`] evaluates to [`Value`]s against a [`WorldState`]. The semantics

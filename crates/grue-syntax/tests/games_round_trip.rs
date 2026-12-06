@@ -1,8 +1,6 @@
-//! Conformance: for every `games/**/*.grue`, printing what the Rust reader
-//! reads must equal what Python's `to_string(parse_all(..))` printed.
-//!
-//! The expected output lives in `tests/fixtures/` (gitignored), written by
-//! `scripts/sexpr_fixtures.py`; `scripts/check` regenerates it first.
+//! For every `games/**/*.grue`: the reader accepts the file, and printing what
+//! it read and reading that again prints the same text (the printer's output
+//! is a fixed point of read-then-print).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,58 +18,45 @@ fn collect_grue(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// What the Python fixture script writes: one printed form per line, or
-/// `ERROR: <message at line, col>` if the reader failed.
-fn render(source: &str) -> String {
+/// One printed form per line, or the reader's error message.
+fn render(source: &str) -> Result<String, String> {
     let mut interner = Interner::new();
     match parse_all(source, &mut interner) {
-        Ok(exprs) => exprs
+        Ok(exprs) => Ok(exprs
             .iter()
             .map(|e| to_string(e, &interner) + "\n")
-            .collect(),
-        Err(e) => format!("ERROR: {}\n", e.with_position(source)),
+            .collect()),
+        Err(e) => Err(e.with_position(source).clone()),
     }
 }
 
 #[test]
 fn games_round_trip() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let fixtures = root.join("crates/grue-syntax/tests/fixtures");
-    assert!(
-        fixtures.is_dir(),
-        "no fixtures: run `uv run python scripts/sexpr_fixtures.py` (scripts/check does it)"
-    );
-
     let mut files = Vec::new();
     collect_grue(&root.join("games"), &mut files);
     files.sort();
     assert!(!files.is_empty(), "no .grue files found under games/");
 
-    let mut mismatches = Vec::new();
+    let mut failures = Vec::new();
     let mut forms = 0;
     for path in &files {
-        let rel = path.strip_prefix(&root).unwrap();
-        let expected = fs::read_to_string(fixtures.join(rel))
-            .unwrap_or_else(|_| panic!("missing fixture for {}", rel.display()));
+        let rel = path.strip_prefix(&root).unwrap().display().to_string();
         let source = fs::read_to_string(path).unwrap();
-        let actual = render(&source);
-        forms += actual.lines().count();
-        if actual != expected {
-            mismatches.push(rel.display().to_string());
+        let printed = match render(&source) {
+            Ok(printed) => printed,
+            Err(e) => {
+                failures.push(format!("{rel}: does not read: {e}"));
+                continue;
+            }
+        };
+        forms += printed.lines().count();
+        match render(&printed) {
+            Ok(again) if again == printed => {}
+            Ok(_) => failures.push(format!("{rel}: printing is not a fixed point")),
+            Err(e) => failures.push(format!("{rel}: printed text does not read: {e}")),
         }
     }
     println!("{} files, {forms} lines of output", files.len());
-    assert!(
-        mismatches.is_empty(),
-        "output differs from Python for: {mismatches:#?}"
-    );
-
-    // The fixtures hold nothing for files that no longer exist.
-    let mut fixture_files = Vec::new();
-    collect_grue(&fixtures.join("games"), &mut fixture_files);
-    assert_eq!(
-        fixture_files.len(),
-        files.len(),
-        "stale fixtures: rerun the script"
-    );
+    assert!(failures.is_empty(), "{failures:#?}");
 }

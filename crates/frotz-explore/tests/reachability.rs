@@ -1,5 +1,4 @@
-//! Tests for the gated room-graph reachability core. A port of
-//! `tests/frotz/test_reachability.py`.
+//! Tests for the gated room-graph reachability core.
 
 use std::collections::BTreeSet;
 

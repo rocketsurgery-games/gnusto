@@ -1,4 +1,4 @@
-//! Backward constraint propagation: a port of `src/frotz/backward.py`.
+//! Backward constraint propagation.
 //!
 //! Starting from a terminal condition (a victory or defeat requirement, or a
 //! goal given to `frotz requires`) the analyzer works backwards:
@@ -21,8 +21,7 @@
 //! hashing and so changes from run to run (and with it which branch of the tree
 //! is cut by a cycle or the depth limit). This port fixes the order: behaviors
 //! in the order the effect analysis found them, doors in the order the rooms
-//! name them. `scripts/frotz_analysis_fixtures.py` runs Python with the same
-//! order.
+//! name them, so the output is the same on every run.
 //!
 //! # Not Python's crashes
 //!

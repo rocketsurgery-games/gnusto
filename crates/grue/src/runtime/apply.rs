@@ -1,6 +1,5 @@
 //! Applying an effect list (`docs/grue-semantics.md` section 6): the
-//! `EffectInterpreter` half of `expr.py` and `_process_effect_list` of
-//! `runtime.py`.
+//! effect interpreter and `process_effect_list`.
 //!
 //! [`Runtime::apply_mutation`] matches [`Mutation`] with no `_` arm, so a new
 //! effect head is a compile error here (and in `frotz`'s effect analysis).

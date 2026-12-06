@@ -1,4 +1,4 @@
-//! ZIL-to-Grue converter (port of `src/grue/converter.py`).
+//! ZIL-to-Grue converter.
 //!
 //! Turns [`GameData`] into Grue source for manual refinement: rooms with
 //! exits, objects with flags, locations and properties, and the ZIL source of

@@ -1,6 +1,6 @@
 //! The web server: the Svelte UI's HTTP routes and `/ws` protocol.
 //!
-//! A port of `src/gnusto/web.py`. The UI (`crates/gnusto/webui`) is not ported
+//! The UI (`crates/gnusto/webui`) is not ported
 //! and is served unchanged, so the wire format is Python's byte for byte:
 //!
 //! * `GET /` is the built UI's `index.html`; `/game/theme.css` is the game's

@@ -2,8 +2,7 @@
 //!
 //! These assertions are the anchor for every future abstraction: an
 //! abstraction is sound iff it agrees with this concrete oracle on
-//! goal-reachability for games small enough to enumerate. A port of
-//! `tests/frotz/test_kernel.py`. Games are loaded with the runtime's default
+//! goal-reachability for games small enough to enumerate. Games are loaded with the runtime's default
 //! behaviors (`take`, `drop`, `put`, `go`), exactly as in real play.
 
 use std::collections::BTreeSet;

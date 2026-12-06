@@ -1,14 +1,7 @@
-//! The terminal renderer: `tests/gnusto/test_tui_render.py` ported, and
-//! checked against Python's output.
-//!
-//! * Golden plain-text renders of every block type, with the styles stripped,
-//!   and a separate check of the style mapping (`tui.py`'s style table).
-//! * `render.json` from `scripts/tui_fixtures.py`: Python's `render_block` on
-//!   a Rich console of each width, as lines of styled runs, compared with
-//!   ours run for run. One masked difference: `Splash` is centered here (see
-//!   the script).
+//! The terminal renderer: plain-text renders of every block type, with the
+//! styles stripped, and a separate check of the style mapping.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use gnusto::tui::render::{
     Color, Line, Printed, RenderEnv, Style, StyledText, layout, render_block, style_narrative,
@@ -17,7 +10,6 @@ use gnusto::tui::render::{
 use gnusto::{
     ContentBlock, EntityInfo, ExitDetail, ImageLayout, ImageSize, Intent, Level, RoomEnter,
 };
-use serde_json::Value;
 
 fn env(width: usize) -> RenderEnv {
     RenderEnv {
@@ -68,7 +60,7 @@ fn dash(n: usize) -> String {
     "─".repeat(n)
 }
 
-// --- test_tui_render.py -------------------------------------------------------
+// --- rendering ----------------------------------------------------------------
 
 #[test]
 fn room_enter_projects_structured_exits_and_entities() {
@@ -284,7 +276,7 @@ fn first_runs(block: &ContentBlock) -> Vec<(String, Style)> {
 }
 
 #[test]
-fn the_style_table_of_tui_py() {
+fn the_style_table() {
     let text = |s: &str| s.to_owned();
     let blocks = every_type();
     let of = |name: &str| blocks.iter().find(|b| b.type_name() == name).unwrap();
@@ -414,200 +406,4 @@ fn text_style_can_be_laid_over_another() {
     let text = StyledText::new("ab", "dim").then(&StyledText::new("cd", "bold"));
     assert_eq!(text.plain, "abcd");
     assert_eq!(text.spans, vec![(2, 4, style("bold"))]);
-}
-
-// --- against Python -------------------------------------------------------------
-
-fn fixture(name: &str) -> Value {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/tui-fixtures")
-        .join(name);
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
-        panic!(
-            "{}: {e}; run `uv run python scripts/tui_fixtures.py`",
-            path.display()
-        )
-    });
-    serde_json::from_str(&text).unwrap()
-}
-
-fn text_of(v: &Value, key: &str) -> String {
-    v[key].as_str().unwrap_or_default().to_owned()
-}
-
-fn opt(v: &Value, key: &str) -> Option<String> {
-    v[key].as_str().map(str::to_owned)
-}
-
-fn entities(v: &Value) -> Vec<EntityInfo> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|e| entity(e["id"].as_str().unwrap(), e["name"].as_str().unwrap()))
-        .collect()
-}
-
-/// The block of a fixture case (the JSON is the serde shape).
-fn block_from(v: &Value) -> ContentBlock {
-    let text = text_of(v, "text");
-    let intent = Intent::default();
-    match v["type"].as_str().unwrap() {
-        "room_enter" => ContentBlock::RoomEnter(RoomEnter {
-            room_id: text_of(v, "room_id"),
-            name: text_of(v, "name"),
-            description: text_of(v, "description"),
-            exits: v["exits"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|e| ExitDetail {
-                    direction: text_of(e, "direction"),
-                    destination: text_of(e, "destination"),
-                })
-                .collect(),
-            objects: entities(&v["objects"]),
-            inventory: entities(&v["inventory"]),
-            image: opt(v, "image"),
-        }),
-        "action_result" => ContentBlock::ActionResult { text },
-        "narrate" => ContentBlock::Narrate { text, intent },
-        "speak" => ContentBlock::Speak {
-            text,
-            speaker: text_of(v, "speaker"),
-            manner: opt(v, "manner"),
-            intent,
-        },
-        "think" => ContentBlock::Think { text, intent },
-        "ambient" => ContentBlock::Ambient { text, intent },
-        "reveal" => ContentBlock::Reveal {
-            text,
-            entity: opt(v, "entity"),
-            deploy: None,
-            intent,
-        },
-        "focus" => ContentBlock::Focus {
-            text,
-            entity: opt(v, "entity"),
-            deploy: None,
-            intent,
-        },
-        "caption" => ContentBlock::Caption { text, intent },
-        "splash" => ContentBlock::Splash {
-            text,
-            entity: None,
-            intent,
-        },
-        "sfx" => ContentBlock::Sfx { text, intent },
-        "image" => ContentBlock::Image {
-            src: text_of(v, "src"),
-            alt: text_of(v, "alt"),
-            layout: ImageLayout::Inline,
-            size: ImageSize::Medium,
-        },
-        "system" => ContentBlock::System {
-            text,
-            level: match v["level"].as_str().unwrap() {
-                "warning" => Level::Warning,
-                "error" => Level::Error,
-                _ => Level::Info,
-            },
-        },
-        "debug" => ContentBlock::Debug {
-            label: text_of(v, "label"),
-            content: text_of(v, "content"),
-        },
-        other => panic!("no block of type {other}"),
-    }
-}
-
-fn style_json(style: Style) -> Value {
-    serde_json::json!({
-        "bold": style.bold,
-        "dim": style.dim,
-        "italic": style.italic,
-        "color": style.color.map(|c| match c {
-            Color::Red => "red",
-            Color::Green => "green",
-            Color::Yellow => "yellow",
-            Color::Magenta => "magenta",
-            Color::Cyan => "cyan",
-            Color::BrightGreen => "bright_green",
-        }),
-    })
-}
-
-fn lines_json(lines: &[Line]) -> Value {
-    Value::Array(
-        lines
-            .iter()
-            .map(|l| {
-                Value::Array(
-                    l.runs
-                        .iter()
-                        .map(|r| serde_json::json!([r.text, style_json(r.style)]))
-                        .collect(),
-                )
-            })
-            .collect(),
-    )
-}
-
-/// A splash line without its padding: no leading blank run, no trailing space.
-fn unpad(lines: &mut Value) {
-    for line in lines.as_array_mut().unwrap() {
-        let runs = line.as_array_mut().unwrap();
-        if runs.len() > 1 && runs[0][0].as_str().unwrap().trim().is_empty() {
-            runs.remove(0);
-        }
-        if runs.len() == 1 && runs[0][0].as_str().unwrap().trim().is_empty() {
-            runs.clear();
-        }
-        if let Some(last) = runs.last_mut() {
-            let trimmed = last[0].as_str().unwrap().trim_end().to_owned();
-            last[0] = Value::from(trimmed);
-        }
-    }
-}
-
-#[test]
-fn renders_match_python_run_for_run() {
-    let cases = fixture("render.json");
-    let cases = cases.as_array().unwrap();
-    let (mut blocks, mut rules, mut failures) = (0, 0, Vec::new());
-    for case in cases {
-        let width = usize::try_from(case["width"].as_u64().unwrap()).unwrap();
-        let name = case["name"].as_str().unwrap();
-        let ours: Vec<Line> = if let Some(rule) = case.get("rule") {
-            rules += 1;
-            let item = Printed::Rule {
-                title: opt(rule, "title"),
-                style: Style::parse(rule["style"].as_str().unwrap()),
-            };
-            layout(&item, width)
-        } else {
-            blocks += 1;
-            lines(&block_from(&case["block"]), width)
-        };
-        let mut ours = lines_json(&ours);
-        let mut python = case["lines"].clone();
-        // The one masked difference: our splash is centered, and a centered
-        // line has no trailing space. Compare both without the padding.
-        if name.starts_with("splash_") {
-            unpad(&mut ours);
-            unpad(&mut python);
-        }
-        if ours != python {
-            failures.push(format!(
-                "{name} at {width}:\n  python {python}\n  rust   {ours}"
-            ));
-        }
-    }
-    assert!(
-        failures.is_empty(),
-        "{} of {} renders differ:\n{}",
-        failures.len(),
-        cases.len(),
-        failures[..failures.len().min(8)].join("\n")
-    );
-    println!("{blocks} block renders and {rules} rules identical to Python");
 }

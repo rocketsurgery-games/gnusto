@@ -15,6 +15,3 @@ grue-analysis = { path = "../grue-analysis" }
 grue-syntax = { path = "../grue-syntax" }
 indexmap.workspace = true
 stacker.workspace = true
-
-[dev-dependencies]
-serde_json.workspace = true

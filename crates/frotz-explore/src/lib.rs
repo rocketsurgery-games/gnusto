@@ -2,16 +2,13 @@
 //! corpus, and the gated room-graph reachability core.
 //!
 //! * [`kernel`]: a concrete breadth-first search over a game's exact state
-//!   graph, on [`grue::Runtime`]'s O(1) snapshots (`src/frotz/kernel.py`).
+//!   graph, on [`grue::Runtime`]'s O(1) snapshots.
 //! * [`differential`]: the harness that compares an analysis against the
-//!   kernel over a probe set of goal atoms, and the kernel's *answer key*
-//!   (`src/frotz/differential.py`).
+//!   kernel over a probe set of goal atoms, and the kernel's *answer key*.
 //! * [`corpus`]: tiny games with hand-verified anchor facts, for
-//!   differential-testing a layer the moment it exists (the eight of
-//!   `tests/frotz/corpus.py`, and Rust-only games added since).
+//!   differential-testing a layer the moment it exists .
 //! * [`reachability`]: the gated room graph (reachable rooms, required
-//!   barriers, strongly connected regions) on `petgraph`
-//!   (`src/frotz/reachability.py`); unwired.
+//!   barriers, strongly connected regions) on `petgraph`; unwired.
 //!
 //! The design is in `docs/design/state-graph-kernel.md`; the kernel is the
 //! oracle every abstraction layer must agree with.

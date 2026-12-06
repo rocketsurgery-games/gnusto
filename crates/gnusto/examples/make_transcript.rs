@@ -1,5 +1,4 @@
-//! Generates a human-readable playthrough transcript: `scripts/make_transcript.py`
-//! in Rust, with the same flags.
+//! Generates a human-readable playthrough transcript.
 //!
 //! ```text
 //! cargo run -p gnusto --example make_transcript -- games/zork1 \

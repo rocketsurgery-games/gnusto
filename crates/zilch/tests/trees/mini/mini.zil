@@ -1,4 +1,4 @@
-"MINI for the zilch tests: the mini game from tests/zil/test_extractor.py"
+"MINI for the zilch tests: a minimal game"
 <INSERT-FILE "parts">
 <CONSTANT TITLE "Mini Adventure">
 <GLOBAL SCORE 0>

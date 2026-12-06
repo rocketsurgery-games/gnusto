@@ -1,5 +1,4 @@
-//! ZIL reader and ZIL-to-Grue converter: the Rust port of `src/zil/` and
-//! `src/grue/converter.py` (the `zilch` tool).
+//! ZIL reader and ZIL-to-Grue converter: the `zilch` tool.
 //!
 //! ```
 //! use zilch::{convert_zil_to_grue, extract_game_data, parse};

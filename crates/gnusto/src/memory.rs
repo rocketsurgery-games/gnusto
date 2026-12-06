@@ -2,8 +2,8 @@
 //!
 //! A save holds the game and, beside it, the agent's turn records and
 //! summaries (`:history` and `:summaries`), so a loaded game goes on with the
-//! story the model has been told. A port of the parts of `save_game` /
-//! `load_game` callers in `gnusto` (`commands.py`, `web.py`) that map
+//! story the model has been told. The parts of the `save_game` /
+//! `load_game` callers in `gnusto` (the commands, the web server) that map
 //! `TurnRecord`s to and from the save's data.
 
 use std::path::{Path, PathBuf};

@@ -1,7 +1,6 @@
 //! The scene as pictures: the room block, and which visible entities have art.
 //!
-//! A port of `build_room_block`, `build_scene_context` and
-//! `_resolve_image_url` in `src/gnusto/render.py`.
+//! `build_room_block`, `build_scene_context` and `resolve_image_url`.
 
 use std::path::Path;
 

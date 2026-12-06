@@ -1,4 +1,4 @@
-//! The evaluator: a port of `ExprEvaluator` in `src/grue/expr.py`, implementing
+//! The evaluator, implementing
 //! `docs/grue-semantics.md` sections 1-5 and 8.
 //!
 //! [`Interp`] evaluates [`Expr`] trees to [`Value`]s. Evaluation is pure: it

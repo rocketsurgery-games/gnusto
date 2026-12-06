@@ -1,7 +1,6 @@
 //! The debug view of a turn (`/debug on`, `--debug`): each action as the
 //! Grue form it comes to, and what the engine answered, in the compact format
-//! of `_format_action_sexpr` and `_format_compact_debug` in
-//! `src/gnusto/agent.py`.
+//! of `_format_action_sexpr` and `_format_compact_debug`.
 
 use grue::{ActionResult, Interner, Value, readable};
 

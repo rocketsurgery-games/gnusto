@@ -1,4 +1,4 @@
-//! Abstract syntax tree for ZIL (port of `src/zil/ast.py`).
+//! Abstract syntax tree for ZIL.
 //!
 //! ZIL is Lisp-like: atoms, integers, strings, forms `<OP args...>` (calls),
 //! and lists `(items...)` (data and property lists). Every node carries the

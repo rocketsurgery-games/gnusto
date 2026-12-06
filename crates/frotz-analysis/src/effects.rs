@@ -1,4 +1,4 @@
-//! Effect analysis: a port of `src/frotz/effects.py`.
+//! Effect analysis.
 //!
 //! Scans a world's behaviors, events and the engine's default actions to build
 //! the "def" side of def-use analysis:
@@ -23,15 +23,14 @@
 //! ([`EffectAnalyzer::model_engine_action`]); and [`writes_of`] states what an
 //! already-built `grue::Mutation` writes, again matching every variant. A new
 //! effect head is therefore a compile error here until the analysis models it,
-//! which is what `tests/frotz/test_effects_completeness.py` checked in Python.
+//! which is the drift guard.
 //! The `effects` test also requires the walker and [`writes_of`] to agree.
 //!
 //! # What is not ported
 //!
-//! `state.py`'s `StatePath` is [`StateRef::path`] (the typed enum is the
-//! unified reference), and its `BuiltinRegistry` was never used by any
-//! analyzer. `PathEffectAnalysis` and `get_one_way_flags` serve only the
-//! explorer and `domains.py`, which are replaced by the state-graph kernel.
+//! A state path is [`StateRef::path`] (the typed enum is the unified
+//! reference). The old explorer's path-based analyses are replaced by the
+//! state-graph kernel.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -107,7 +106,7 @@ impl StateRef {
         }
     }
 
-    /// The reference as `state.py`'s `StatePath`: `loc(@key)`,
+    /// The reference as a path: `loc(@key)`,
     /// `prop(@door,locked)`, `queue(hacker-helps)` or `held(@key)`.
     #[must_use]
     pub fn path(&self) -> String {

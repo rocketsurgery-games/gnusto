@@ -1,7 +1,6 @@
 //! The Grue runtime: a game being played.
 //!
-//! A port of `src/grue/runtime.py` (`GrueRuntime`, `GameState`,
-//! `ActionResult`) implementing `docs/grue-semantics.md` sections 6 and 7:
+//! The runtime (`Runtime`, `ActionResult`) implementing `docs/grue-semantics.md` sections 6 and 7:
 //!
 //! * [`Runtime::do_action`]: a player action with redirects (loop-capped) and
 //!   the engine's default behaviors, **atomic** (any error rolls the whole

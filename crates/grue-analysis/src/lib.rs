@@ -1,6 +1,6 @@
 //! Static analyses over a loaded Grue world.
 //!
-//! Ports of `src/grue/reduce.py`, `lint.py`, `mapgraph.py` and `render.py`,
+//! The partial evaluator, the lints, the map graph and the render model,
 //! built on [`grue`]'s world model. Each module is independent; frotz and
 //! filfre pick the ones they need.
 //!

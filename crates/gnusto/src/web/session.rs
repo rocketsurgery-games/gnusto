@@ -3,7 +3,7 @@
 //! The agent loop is blocking (it waits on the model) and the runtime is not
 //! `Send`, so each connection gets one blocking task that owns the session,
 //! reads the client's messages from a channel and writes the replies to
-//! another, in the order `web.py` sent them. A turn is:
+//! another, in the order the UI expects them. A turn is:
 //! blocks as the agent produces them, `scene_context`, then a `room_enter`
 //! block (the room changed) or a `state_update` (it did not), then
 //! `turn_complete`.

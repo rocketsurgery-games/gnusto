@@ -1,6 +1,6 @@
 //! Player actions: `do` with redirects and default behaviors, movement, and
-//! the behaviors a room can attach to actions. A port of `_do_impl`,
-//! `_do_single`, `_do_go` and their helpers in `runtime.py`.
+//! the behaviors a room can attach to actions. `do_impl`,
+//! `do_single`, `do_go` and their helpers.
 //!
 //! Atomicity: only the outermost [`Runtime::do_action`] is a transaction
 //! boundary. Nested redirect calls share it, so a redirect chain that errors

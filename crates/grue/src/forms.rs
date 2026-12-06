@@ -1,4 +1,4 @@
-//! Top-level form handlers: a port of `src/grue/forms.py`.
+//! Top-level form handlers.
 //!
 //! [`dispatch`] reads one top-level form and updates the [`GrueWorld`]. The
 //! Python decorator registry is the `match` in `dispatch`; the compiler now

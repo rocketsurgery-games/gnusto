@@ -1,4 +1,4 @@
-//! The partial evaluator: a port of `src/grue/reduce.py`.
+//! The partial evaluator.
 //!
 //! [`Reducer`] rewrites a Grue expression without running it. It inlines calls
 //! to the world's `defn` functions, substitutes `(def ...)` constants, and folds

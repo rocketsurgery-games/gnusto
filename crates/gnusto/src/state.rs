@@ -1,7 +1,7 @@
 //! The game state the agent sees: what is here, what you carry, where you can
 //! go, and the text it is flattened to for the LLM's context.
 //!
-//! A port of `src/gnusto/state.py`. [`game_state`] reads a [`Runtime`];
+//! [`game_state`] reads a [`Runtime`];
 //! [`GameState::to_context_string`] is the exact string the Python agent puts
 //! in the model's context. Every type is [`Serialize`], and the JSON is the
 //! shape of the Python dataclasses (minus `ObjectInfo.properties`, which

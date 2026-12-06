@@ -1,5 +1,4 @@
-//! The builtins implemented in Rust: a port of the dispatch table in
-//! `src/grue/expr.py`. The ones written in Grue are in `builtins.grue`, which
+//! The builtins implemented in Rust. The ones written in Grue are in `builtins.grue`, which
 //! the loader reads as source.
 //!
 //! A builtin is an ordinary function value ([`Builtin`]): its arguments are
