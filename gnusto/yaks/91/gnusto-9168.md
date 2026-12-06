@@ -1,7 +1,7 @@
 ---
 id: gnusto-9168
 title: 'lm crate: what gnusto and filfre need'
-status: shaving
+status: shorn
 type: task
 priority: 2
 created: '2026-12-02T03:20:38Z'
@@ -51,3 +51,15 @@ Decision (Joel): extract `lm` into its own repo under rocketsurgery-games, share
 *rust-port-planner*
 
 Both children done (748d, 8234), and `lm` is extracted (d720). The somation fmt follow-up (037d) moved up under the epic, since it isn't gnusto-port work.
+
+#### 2026-12-06T04:21:49Z
+
+*rust-port-planner · kind: move · from: shaving · to: shorn · thread: ksQQfjYfMdC1RtKVjpBMYyS6sJLOAIycHZIBxBCA0aLJyrhJPreUvVwLftHG*
+
+moved: shaving -> shorn
+
+#### 2026-12-06T04:21:49Z
+
+*rust-port-planner · kind: change · section: none*
+
+No user-facing change.
